@@ -26,6 +26,11 @@ public struct ParsedHeaders: Sendable, Equatable {
     public var unsubscribeURL: String?
     /// `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058).
     public var unsubscribeOneClick = false
+    public var replyTo: MailAddress?
+    /// Message de diffusion : liste, envoi en nombre ou désabonnement annoncé.
+    public var isBulk = false
+    /// Les en-têtes `Authentication-Results`, dans l'ordre du message.
+    public var authentication: [String] = []
 
     public init() {}
 }
@@ -36,6 +41,7 @@ public enum HeaderParser {
     public static let requestedFields = [
         "FROM", "TO", "CC", "SUBJECT", "DATE", "MESSAGE-ID", "IN-REPLY-TO", "REFERENCES",
         "LIST-UNSUBSCRIBE", "LIST-UNSUBSCRIBE-POST",
+        "REPLY-TO", "LIST-ID", "PRECEDENCE", "AUTHENTICATION-RESULTS",
     ]
 
     public static func parse(_ bytes: [UInt8]) -> ParsedHeaders {
@@ -60,6 +66,15 @@ public enum HeaderParser {
                 result.sentAt = parseDate(value)
             case "list-unsubscribe":
                 result.unsubscribeURL = unsubscribeTarget(value)
+                result.isBulk = true
+            case "reply-to":
+                result.replyTo = parseAddresses(value).first
+            case "list-id":
+                result.isBulk = true
+            case "precedence":
+                if ["bulk", "list"].contains(value.lowercased().trimmingCharacters(in: .whitespaces)) { result.isBulk = true }
+            case "authentication-results":
+                result.authentication.append(value)
             case "list-unsubscribe-post":
                 result.unsubscribeOneClick = value.lowercased().contains("list-unsubscribe=one-click")
             default:

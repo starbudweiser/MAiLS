@@ -66,6 +66,9 @@ struct SidebarView: View {
                     ForEach(model.mainFolders) { folder in
                         MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
                     }
+                    SectionTitle(L("sidebar.filters"))
+                    FilterRow(verdict: .ad, count: model.filterStats.ads)
+                    FilterRow(verdict: .suspect, count: model.filterStats.suspects)
                     if !model.pinnedFolders.isEmpty {
                         SectionTitle(L("sidebar.pinned"))
                         ForEach(model.pinnedFolders) { folder in
@@ -321,7 +324,7 @@ private struct MainFolderRow: View {
     let select: (Int64) -> Void
     @State private var hovering = false
 
-    private var selected: Bool { folder.id == model.selectedFolderID }
+    private var selected: Bool { folder.id == model.selectedFolderID && model.smartFilter == nil }
     private var name: String { model.displayName(for: folder) }
 
     var body: some View {
@@ -332,6 +335,33 @@ private struct MainFolderRow: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", name, folder.unreadCount) : name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// « Publicités » et « Suspects » : la Réception vue à travers le filtrage.
+private struct FilterRow: View {
+    @Environment(AppModel.self) private var model
+    let verdict: Verdict
+    let count: Int
+    @State private var hovering = false
+
+    private var selected: Bool { model.smartFilter == verdict }
+
+    var body: some View {
+        Button { model.selectFilter(verdict) } label: {
+            HStack(spacing: 10) {
+                Tile(symbol: verdict.symbol, color: verdict.color)
+                Text(verdict.title).font(Theme.font(13, selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Theme.textStrong : Theme.text).lineLimit(1)
+                Spacer(minLength: 8)
+                if count > 0 { Text(count.formatted()).font(Theme.font(12)).foregroundStyle(Theme.textMuted) }
+            }
+            .frame(maxHeight: .infinity)
+            .modifier(RowChrome(selected: selected, hovering: hovering))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

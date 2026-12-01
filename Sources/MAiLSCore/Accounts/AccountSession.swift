@@ -288,9 +288,12 @@ public actor AccountSession {
         folderPaths = FolderRole.assign(listing)
         // Tous les dossiers sélectionnables sont enregistrés (donc visibles) ; seuls les cinq principaux ont un rôle et sont suivis en continu.
         var ids: [String: Int64] = [:]
+        // Les indésirables : annoncés par le serveur, sinon reconnus au nom (le filtrage a besoin de ce dossier).
+        let junkPath = (listing.first { $0.selectable && $0.role == "junk" }
+            ?? listing.first { $0.selectable && ["junk", "spam", "indésirables"].contains($0.path.lowercased()) })?.path
         for folder in listing where folder.selectable {
             let mainRole = folderPaths.first(where: { $0.value == folder.path })?.key.rawValue
-            let role = mainRole ?? (folder.role == "junk" ? "junk" : nil)
+            let role = mainRole ?? (folder.path == junkPath ? "junk" : nil)
             ids[folder.path] = try await store.ensureFolder(accountID: accountID, path: folder.path, role: role, delimiter: folder.delimiter).id
         }
         folderIDs = ids
@@ -457,7 +460,57 @@ public actor AccountSession {
                 current = nil
             }
         }
+        if let inbox = folderPaths[.inbox], targets.contains(where: { $0.path == inbox }) {
+            try await completeSignals(session, inbox: inbox, current: &current)
+            try await applyFilter()
+        }
         if syncQueue.isEmpty, bodyRequests.isEmpty { setState(.online(since: Date())) }
+    }
+
+    /// Les messages synchronisés avant le filtrage n'ont pas tous leurs en-têtes : on complète les plus récents de la Réception.
+    private func completeSignals(_ session: IMAPSession, inbox: String, current: inout String?) async throws {
+        guard let folderID = folderIDs[inbox] else { return }
+        var missing = try await store.uidsMissingSignals(folderID: folderID).sorted(by: >)
+        guard !missing.isEmpty else { return }
+        _ = try await session.examine(inbox)
+        current = inbox
+        while !missing.isEmpty {
+            let chunk = Array(missing.prefix(500))
+            missing.removeFirst(chunk.count)
+            guard let low = chunk.last, let high = chunk.first else { break }
+            let raws = try await session.fetchHeaders(uids: low...high)
+            let stored = raws.map {
+                StoredMessage(uid: $0.uid, flags: $0.flags, internalAt: $0.internalAt, size: $0.size, headers: HeaderParser.parse($0.headerBytes))
+            }
+            try await store.setSignals(stored, folderID: folderID, uids: Set(chunk))
+            try await serveBodies(session, whileSyncing: inbox)
+        }
+    }
+
+    /// Juge les nouveaux messages de la Réception et met en file les déplacements décidés (blocage, rangement activé).
+    public func applyFilter() async throws {
+        for move in try await store.runFilter(accountID: accountID) {
+            try await store.enqueue(.move(to: move.target), accountID: accountID, folderID: move.folderID, uids: move.uids)
+        }
+        signalWork()
+    }
+
+    /// Réglage ou correction changée : on rejuge sans attendre la prochaine synchro (les erreurs restent sans effet).
+    public func refilter() async {
+        try? await applyFilter()
+    }
+
+    /// Bloque un expéditeur et, sur demande, range aussi ses messages déjà reçus.
+    public func block(_ sender: BlockedSender, includingExisting: Bool) async throws {
+        try await store.block([sender])
+        guard includingExisting else { return }
+        let role: String = sender.action == .trash ? "trash" : "junk"
+        let folders = try await store.folderSummaries(accountID: accountID)
+        guard let target = folders.first(where: { $0.role == role })?.path else { return }
+        for (folderID, uids) in try await store.messagesFrom(sender.pattern, accountID: accountID) {
+            try await store.enqueue(.move(to: target), accountID: accountID, folderID: folderID, uids: uids)
+        }
+        signalWork()
     }
 
     private func reportProgress(_ path: String, _ fetched: Int) {

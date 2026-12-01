@@ -7,6 +7,8 @@ import WebKit
 /// qu'après confirmation, adresse réelle affichée.
 struct OriginalWebView: NSViewRepresentable {
     let html: String
+    /// Faux pour un message suspect : un clic sur un lien reste sans effet.
+    var linksEnabled = true
     /// Appelé si l'affichage sûr est impossible (règle de blocage refusée par WebKit) : on n'affiche alors rien d'autre qu'un message.
     var onFailure: @MainActor (String) -> Void = { _ in }
 
@@ -26,6 +28,7 @@ struct OriginalWebView: NSViewRepresentable {
 
     func updateNSView(_ web: WKWebView, context: Context) {
         context.coordinator.onFailure = onFailure
+        context.coordinator.linksEnabled = linksEnabled
         context.coordinator.show(html)
     }
 
@@ -33,6 +36,7 @@ struct OriginalWebView: NSViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         weak var web: WKWebView?
         var onFailure: @MainActor (String) -> Void = { _ in }
+        var linksEnabled = true
         private var pendingHTML: String?
         private var shownHTML: String?
         private var ruleListReady = false
@@ -78,7 +82,7 @@ struct OriginalWebView: NSViewRepresentable {
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
-                confirmAndOpen(url)
+                if linksEnabled { confirmAndOpen(url) }
                 return .cancel
             }
             // Seul le document injecté peut se charger.

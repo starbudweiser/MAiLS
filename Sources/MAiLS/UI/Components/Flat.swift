@@ -55,15 +55,17 @@ struct Pill: View {
 struct FlatButtonStyle: ButtonStyle {
     enum Kind { case secondary, primary, destructive }
     var kind: Kind = .secondary
+    /// Bouton de 30 px au texte de 12 : bandeaux du lecteur.
+    var compact = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.font(13, .medium))
+            .font(Theme.font(compact ? 12 : 13, .medium))
             .foregroundStyle(kind == .secondary ? Theme.text : Color.white)
             .lineLimit(1)
-            .padding(.horizontal, 16)
-            .frame(height: 34)
+            .padding(.horizontal, compact ? 11 : 16)
+            .frame(height: compact ? 30 : 34)
             .rounded(fill, radius: Theme.R.button)
             .opacity(enabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -115,6 +117,7 @@ struct Segmented<Value: Hashable>: View {
     let options: [Value]
     let selection: Value
     let label: (Value) -> String
+    var fill = false
     let onSelect: (Value) -> Void
 
     var body: some View {
@@ -126,6 +129,7 @@ struct Segmented<Value: Hashable>: View {
                         .font(Theme.font(12))
                         .foregroundStyle(on ? Theme.text : Theme.textMuted)
                         .padding(.horizontal, 12)
+                        .frame(maxWidth: fill ? .infinity : nil)
                         .frame(height: 26)
                         .rounded(on ? Theme.control : .clear, radius: Theme.R.capsule)
                         .contentShape(Rectangle())
@@ -136,7 +140,7 @@ struct Segmented<Value: Hashable>: View {
         }
         .padding(2)
         .rounded(Theme.sunken, radius: Theme.R.capsule)
-        .fixedSize()
+        .fixedSize(horizontal: !fill, vertical: true)
     }
 }
 

@@ -1,12 +1,30 @@
 import SwiftUI
 
-/// Réglages (⌘,) : apparence et mises à jour, en groupes.
+/// Réglages (⌘,) : trois onglets.
 struct SettingsView: View {
+    private enum Tab: String, CaseIterable { case general, filtering, blocked }
+    @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
     @State private var auto = Updater.shared.autoCheck
 
     var body: some View {
+        VStack(spacing: 8) {
+            Segmented(options: Tab.allCases, selection: tab, label: { L("settings.tab.\($0.rawValue)") }, onSelect: { tab = $0 })
+            switch tab {
+            case .general: general
+            case .filtering: FilterSettingsTab()
+            case .blocked: BlockedSendersTab()
+            }
+        }
+        .padding(20)
+        .frame(width: 760, alignment: .top)
+        .font(Theme.font(13))
+        .foregroundStyle(Theme.text)
+        .background(Theme.bg)
+    }
+
+    private var general: some View {
         VStack(alignment: .leading, spacing: 8) {
             group(L("appearance.title")) {
                 row {
@@ -43,11 +61,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .padding(20)
-        .frame(width: 620, alignment: .leading)
-        .font(Theme.font(13))
-        .foregroundStyle(Theme.text)
-        .background(Theme.bg)
     }
 
     private var status: String {

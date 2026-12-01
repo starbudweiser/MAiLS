@@ -15,6 +15,8 @@ A native macOS mail client written in Swift 6, for one iCloud account. It is par
 - Searches subjects and addresses (`from:`, `to:`, `is:unread`).
 - Shows messages as plain text by default. The original HTML view runs without JavaScript and loads nothing from the network.
 - Archives, moves to Trash, moves back to Inbox and marks as read or unread. A move waits 8 seconds before it reaches the server, so you can undo it.
+- Flags likely phishing and lists the reasons, disables the links of a flagged message, and groups advertising in its own view.
+- Blocks senders or whole domains, and imports the senders you already blocked in Apple Mail.
 - Checks GitHub once a day for a new version.
 
 MAiLS cannot send mail yet.
@@ -22,6 +24,14 @@ MAiLS cannot send mail yet.
 ## Safety
 
 Synchronizing and reading never change your mailbox (`EXAMINE` and `BODY.PEEK`). Only an action you ask for opens a folder for writing. MAiLS never deletes a message for good: delete means move to Trash. The password stays in the macOS Keychain, TLS is required, and the app runs in the macOS sandbox.
+
+## Filtering
+
+All analysis runs on the Mac. By default MAiLS only flags: it moves a message on its own when the sender is blocked, or when you turn on automatic filing in Settings. Filed messages go to Junk or Trash, or to the folder you pick for advertising.
+
+The warnings come from the message headers, links and attachment names. No filter catches everything, so a message with no warning is not necessarily safe.
+
+To import from Apple Mail, choose `com.apple.cmfsyncagent.plist` (in `~/Library/Preferences`) and, if you want, your Mail rules file. MAiLS only reads them. Apple does not document these formats, so a future macOS may break the import.
 
 ## Keyboard
 
@@ -32,6 +42,7 @@ Synchronizing and reading never change your mailbox (`EXAMINE` and `BODY.PEEK`).
 | `#` or `⌫` | Move to Trash |
 | `M` | Read / unread |
 | `Z` | Undo the last move |
+| `⇧⌘B` | Block sender |
 | `⌘F` | Search |
 | `⌘J` | Jump to a folder |
 | `⌥⌘S` | Show or hide the sidebar |

@@ -42,7 +42,7 @@ private struct MessageContent: View {
                     Spacer()
                 } else {
                     // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
-                    OriginalWebView(html: message.originalHTML) { webFailure = $0 }
+                    OriginalWebView(html: message.originalHTML, linksEnabled: !model.linksDisabled) { webFailure = $0 }
                         .background(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
                         .padding(12)
@@ -73,6 +73,7 @@ private struct MessageContent: View {
             }
             .padding(.top, 10)
             notices
+            FilterNotice()
         }
         .padding(.horizontal, 24)
         .padding(.top, 18)
@@ -152,7 +153,7 @@ private struct MessageContent: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L("reader.links")).font(Theme.font(11, .bold)).foregroundStyle(Theme.textMuted)
             ForEach(Array(message.links.enumerated()), id: \.offset) { _, link in
-                Button {
+                if model.linksDisabled { DisabledLink(url: link.url) } else { Button {
                     if let url = URL(string: link.url) { NSWorkspace.shared.open(url) }
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
@@ -169,6 +170,7 @@ private struct MessageContent: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                }
             }
         }
     }

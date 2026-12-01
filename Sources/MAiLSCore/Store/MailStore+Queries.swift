@@ -113,7 +113,7 @@ extension MailStore {
 
     public func page(_ query: MessageQuery, offset: Int, limit: Int) async throws -> [MessageSummary] {
         let (sql, args) = Self.listSQL(
-            query, select: "m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.sent_at, m.flags",
+            query, select: "m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.sent_at, m.flags, COALESCE(m.user_verdict, m.verdict, 0) AS verdict",
             tail: " ORDER BY m.sent_at DESC, m.id DESC LIMIT ? OFFSET ?", extra: [limit, offset])
         return try await pool.read { db in try Row.fetchAll(db, sql: sql, arguments: args).map(Self.summary) }
     }
@@ -132,6 +132,7 @@ extension MailStore {
         }
         if let folderID = query.folderID { sql += " AND m.folder_id = ?"; args.append(folderID) }
         sql += " AND m.hidden = 0"
+        if let filter = query.filter { sql += " AND COALESCE(m.user_verdict, m.verdict) = ?"; args.append(filter.rawValue) }
         if search?.unreadOnly == true { sql += " AND m.flags & 1 = 0" }
         sql += tail
         args += extra
@@ -142,6 +143,6 @@ extension MailStore {
         MessageSummary(
             uid: UInt32(truncatingIfNeeded: row["uid"] as Int64), subject: row["subject"],
             fromName: row["from_name"], fromEmail: row["from_email"], toText: row["to_text"], sentAt: row["sent_at"],
-            flags: MessageFlags(rawValue: row["flags"]))
+            flags: MessageFlags(rawValue: row["flags"]), verdict: Verdict(rawValue: row["verdict"]) ?? .normal)
     }
 }

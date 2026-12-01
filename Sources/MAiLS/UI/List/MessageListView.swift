@@ -164,12 +164,17 @@ struct MessageListView: NSViewRepresentable {
             if model.canMove(toRole: "inbox") { item(L("action.inbox"), #selector(restore)) }
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             item(model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead))
+            menu.addItem(.separator())
+            if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
+            item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
         }
 
         @objc private func archive() { model.move(toRole: "archive") }
         @objc private func trash() { model.move(toRole: "trash") }
         @objc private func restore() { model.move(toRole: "inbox") }
         @objc private func toggleRead() { model.toggleRead() }
+        @objc private func block() { model.requestBlock() }
+        @objc private func toggleAd() { model.toggleAd() }
 
         private func summary(at row: Int) -> MessageSummary? {
             pages[row / Self.pageSize]?[safe: row % Self.pageSize]
@@ -263,11 +268,12 @@ final class MessageCellView: NSTableCellView {
     private let fromField = MessageCellView.label()
     private let dateField = MessageCellView.label()
     private let subjectField = MessageCellView.label()
+    private let badge = BadgeView()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         dateField.alignment = .right
-        [avatar, fromField, dateField, subjectField].forEach(addSubview)
+        [avatar, fromField, dateField, subjectField, badge].forEach(addSubview)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -287,6 +293,7 @@ final class MessageCellView: NSTableCellView {
         dateField.stringValue = ""
         subjectField.stringValue = ""
         avatar.isHidden = true
+        badge.show(.normal)
         setAccessibilityLabel(nil)
     }
 
@@ -316,7 +323,8 @@ final class MessageCellView: NSTableCellView {
         avatar.show(
             initials: Identicon.initials(person),
             colorIndex: Identicon.colorIndex(for: showRecipient ? person : (s.fromEmail ?? person), count: Theme.palette.count), unread: unread)
-        setAccessibilityLabel([unread ? "•" : nil, who, subject, date].compactMap { $0 }.joined(separator: ", "))
+        badge.show(s.verdict)
+        setAccessibilityLabel([unread ? "•" : nil, badge.text, who, subject, date].compactMap { $0 }.joined(separator: ", "))
         needsLayout = true
     }
 
@@ -329,7 +337,10 @@ final class MessageCellView: NSTableCellView {
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
         dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)
         fromField.frame = NSRect(x: textX, y: 9, width: max(0, width - textX - pad - dateWidth - 8), height: 18)
-        subjectField.frame = NSRect(x: textX, y: 31, width: max(0, width - textX - pad), height: 18)
+        let badgeWidth = badge.fittingWidth
+        badge.frame = NSRect(x: textX, y: 32, width: badgeWidth, height: 16)
+        let subjectX = badgeWidth > 0 ? textX + badgeWidth + 6 : textX
+        subjectField.frame = NSRect(x: subjectX, y: 31, width: max(0, width - subjectX - pad), height: 18)
     }
 
     // MARK: Dates (aujourd'hui : heure ; hier ; cette semaine : jour ; sinon : date courte)
@@ -357,6 +368,40 @@ final class MessageCellView: NSTableCellView {
 
 private extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// Étiquette « Pub » ou « Suspect » devant l'objet.
+private final class BadgeView: NSView {
+    private var verdict = Verdict.normal
+    private(set) var text: String?
+
+    override var isFlipped: Bool { true }
+
+    func show(_ verdict: Verdict) {
+        self.verdict = verdict
+        text = switch verdict {
+        case .normal: nil
+        case .ad: L("filter.badge.ad")
+        case .suspect: L("filter.badge.suspect")
+        }
+        isHidden = text == nil
+        needsDisplay = true
+    }
+
+    private static let font = NSFont.systemFont(ofSize: 10, weight: .bold)
+    var fittingWidth: CGFloat {
+        guard let text else { return 0 }
+        return ceil((text as NSString).size(withAttributes: [.font: Self.font]).width) + 12
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let text else { return }
+        let suspect = verdict == .suspect
+        NSColor(suspect ? Theme.destructiveFill : Theme.warning.opacity(0.18)).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
+        let color = suspect ? NSColor.white : NSColor(Theme.warning)
+        (text as NSString).draw(at: NSPoint(x: 6, y: 2), withAttributes: [.font: Self.font, .foregroundColor: color])
+    }
 }
 
 /// Cercle de 32 px aux initiales ; le point de non lu (10 px, cerné de la couleur de la carte) se pose en haut à droite.

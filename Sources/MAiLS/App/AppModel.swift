@@ -39,6 +39,17 @@ final class AppModel {
     /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
     private static let undoDelay: Duration = .seconds(8)
     var readerMode: ReaderMode = .reading
+    // Filtrage (méthodes dans AppModel+Filter.swift).
+    /// Vue « Publicités » ou « Suspects » de la Réception.
+    private(set) var smartFilter: Verdict?
+    var filterStats = FilterStats()
+    var filterSettings = FilterSettings()
+    var blockedSenders: [BlockedSender] = []
+    var trustedSenders: [String] = []
+    /// Avis du filtrage sur le message ouvert.
+    var filterDetail: FilterDetail?
+    /// Feuille « Bloquer cet expéditeur » ouverte sur la fenêtre.
+    var blockRequest: BlockRequest?
     var showSetup = false
     var setupError: String?
     var showRemoveConfirmation = false
@@ -67,6 +78,7 @@ final class AppModel {
             selectedUID = nil
             selectedMessage = nil
             reader = .none
+            filterDetail = nil
             rebuildQuery()
             openSelectedFolderIfNeeded()
             expandAncestorsOfSelection()
@@ -154,8 +166,10 @@ final class AppModel {
         observers.append(Task { [weak self] in
             guard let self else { return }
             await self.refreshFolders()
+            await self.refreshFilterState()
             for await folderID in self.store.changes() {
                 await self.refreshFolders()
+                await self.refreshFilterState()
                 if folderID == self.query?.folderID { self.listRevision += 1 }
             }
         })
@@ -271,7 +285,17 @@ final class AppModel {
     }
 
     func selectFolder(_ id: Int64) {
-        selectedFolderID = id
+        let leavingFilter = smartFilter != nil
+        smartFilter = nil
+        if selectedFolderID != id { selectedFolderID = id } else if leavingFilter { clearSelection(); rebuildQuery() }
+        jumpText = ""
+    }
+
+    /// Ouvre la vue « Publicités » ou « Suspects ».
+    func selectFilter(_ verdict: Verdict) {
+        guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
+        smartFilter = verdict
+        if selectedFolderID != inbox { selectedFolderID = inbox } else { clearSelection(); rebuildQuery() }
         jumpText = ""
     }
 
@@ -374,7 +398,7 @@ final class AppModel {
     private func rebuildQuery() {
         guard let folderID = selectedFolderID else { query = nil; return }
         let parsed = SearchQuery.parse(searchText)
-        query = MessageQuery(folderID: folderID, search: parsed.isEmpty ? nil : parsed)
+        query = MessageQuery(folderID: folderID, search: parsed.isEmpty ? nil : parsed, filter: smartFilter)
         listRevision += 1
     }
 
@@ -417,6 +441,10 @@ final class AppModel {
         selectedMessage = nil
         undoableMoves = []
         selectedFolderID = nil
+        smartFilter = nil
+        filterDetail = nil
+        blockRequest = nil
+        filterStats = FilterStats()
         syncState = .stopped
         showSetup = true
     }
@@ -491,6 +519,7 @@ final class AppModel {
         selectedUID = summary.uid
         selectedMessage = summary
         reader = .loading
+        filterDetail = nil
         openTask?.cancel()
         guard let session, let folderID = selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
         let uid = summary.uid
@@ -501,6 +530,7 @@ final class AppModel {
                 let readable = await Task.detached(priority: .userInitiated) { ReadableMessage.make(from: bytes) }.value
                 guard let self, !Task.isCancelled, self.selectedUID == uid else { return }
                 self.reader = .ready(readable, summary)
+                await self.examine(readable, folderID: folderID, uid: uid)
             } catch is CancellationError {
                 return
             } catch {
@@ -514,7 +544,15 @@ final class AppModel {
         selectedMessage = nil
         selectedUID = nil
         reader = .none
+        filterDetail = nil
         openTask?.cancel()
+    }
+
+    /// Après un classement dans une vue filtrée, la liste passe au message suivant.
+    func advanceAfterJudging(leavingFolder: Bool = false) {
+        guard smartFilter != nil || leavingFolder else { return }
+        advanceSelection = true
+        clearSelection()
     }
 }
 

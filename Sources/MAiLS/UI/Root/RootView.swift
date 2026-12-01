@@ -18,6 +18,7 @@ struct RootView: View {
                     onConfirm: { model.showRemoveConfirmation = false; Task { await model.removeAccount() } },
                     onCancel: { model.showRemoveConfirmation = false })
             }
+            if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
@@ -99,9 +100,10 @@ private struct FolderCapsule: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Tile(symbol: FolderLook.symbol(folder), color: FolderLook.color(folder), size: 28)
+            Tile(symbol: model.smartFilter?.symbol ?? FolderLook.symbol(folder),
+                 color: model.smartFilter?.color ?? FolderLook.color(folder), size: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.displayName(for: folder)).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
+                Text(model.smartFilter?.title ?? model.displayName(for: folder)).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
                 HStack(spacing: 4) {
                     crumbs
                     Text(counts).lineLimit(1).fixedSize()
@@ -136,6 +138,11 @@ private struct FolderCapsule: View {
     }
 
     private var counts: String {
+        switch model.smartFilter {
+        case .ad: return L("filter.counts.ads", model.filterStats.ads.formatted(), model.filterStats.adSenders.formatted())
+        case .suspect: return L("toolbar.counts", model.filterStats.suspects.formatted())
+        default: break
+        }
         guard folder.countsKnown else { return "" }
         let total = folder.messageCount.formatted()
         return folder.unreadCount > 0 && folder.role != nil

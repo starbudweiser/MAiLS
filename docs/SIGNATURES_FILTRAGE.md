@@ -1,6 +1,6 @@
 # Signatures et filtrage : architecture proposée
 
-Proposition du 01/12/2026, à valider avant tout code. Maquettes : `maquettes/signatures.html` et `maquettes/filtrage.html`.
+Maquettes et architecture validées le 01/12/2026. Filtrage codé le même jour (publicités signalées sans déplacement par défaut) ; signatures à faire. Maquettes : `maquettes/signatures.html` et `maquettes/filtrage.html`.
 
 ## Signatures (`MAiLSCore/Signatures`)
 

@@ -50,6 +50,11 @@ struct MAiLSApp: App {
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
                     .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil)
                 Divider()
+                Button(L("filter.block.menu")) { model.requestBlock() }
+                    .keyboardShortcut("b", modifiers: [.command, .shift]).disabled(model.senderToBlock == nil)
+                Button(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd")) { model.toggleAd() }
+                    .disabled(model.selectedMessage == nil)
+                Divider()
                 Button(L("action.undoMove")) { model.undoMove() }
                     .keyboardShortcut("z", modifiers: [.command, .option]).disabled(model.undoableMoves.isEmpty)
             }
@@ -60,7 +65,7 @@ struct MAiLSApp: App {
                 Button(L("menu.removeAccount")) { model.showRemoveConfirmation = true }.disabled(model.account == nil)
             }
         }
-        Settings { SettingsView() }
+        Settings { SettingsView().environment(model) }
     }
 }
 

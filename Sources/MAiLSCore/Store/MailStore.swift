@@ -50,6 +50,8 @@ public struct MessageSummary: Sendable, Equatable {
     public var toText: String?
     public var sentAt: Int64
     public var flags: MessageFlags
+    /// Avis du filtrage (celui de l'utilisateur prime).
+    public var verdict: Verdict = .normal
 }
 
 /// Base locale (SQLite, WAL) : dossiers, messages, index plein texte FTS5.
@@ -167,6 +169,22 @@ public final class MailStore: Sendable {
                 CREATE INDEX pending_ops_message ON pending_ops(folder_id, uid);
                 """)
         }
+        m.registerMigration("v5") { db in
+            // Filtrage : indices tirés des en-têtes, avis par message, expéditeurs bloqués et acceptés, apprentissage local.
+            for column in ["signals INTEGER", "reply_to TEXT", "bulk INTEGER", "auth TEXT", "verdict INTEGER", "reasons TEXT", "user_verdict INTEGER"] {
+                try db.execute(sql: "ALTER TABLE messages ADD COLUMN \(column)")
+            }
+            try db.execute(sql: """
+                CREATE INDEX messages_unjudged ON messages(folder_id) WHERE verdict IS NULL;
+                CREATE INDEX messages_sender ON messages(from_email);
+                CREATE TABLE blocked_senders (
+                    pattern TEXT PRIMARY KEY, name TEXT, source TEXT NOT NULL, action TEXT NOT NULL, created_at INTEGER NOT NULL
+                );
+                CREATE TABLE trusted_senders (pattern TEXT PRIMARY KEY);
+                CREATE TABLE classifier_tokens (token TEXT PRIMARY KEY, ads INTEGER NOT NULL, others INTEGER NOT NULL);
+                CREATE TABLE filter_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                """)
+        }
         return m
     }
 
@@ -188,6 +206,11 @@ public final class MailStore: Sendable {
             try db.execute(
                 sql: "INSERT OR IGNORE INTO folders(account_id, path, role) VALUES (?, ?, ?)",
                 arguments: [accountID, path, role])
+            if let role {
+                try db.execute(
+                    sql: "UPDATE folders SET role = ? WHERE account_id = ? AND path = ? AND role IS NULL",
+                    arguments: [role, accountID, path])
+            }
             if let delimiter {
                 try db.execute(
                     sql: "UPDATE folders SET delimiter = ? WHERE account_id = ? AND path = ? AND IFNULL(delimiter, '') != ?",
@@ -274,10 +297,12 @@ public final class MailStore: Sendable {
         try await pool.write { db in
             let insert = try db.cachedStatement(sql: """
                 INSERT INTO messages(folder_id, uid, message_id, in_reply_to, refs, subject, from_name, from_email,
-                                     to_text, cc_text, sent_at, internal_at, size, flags, unsubscribe_url, unsubscribe_one_click)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     to_text, cc_text, sent_at, internal_at, size, flags, unsubscribe_url, unsubscribe_one_click,
+                                     signals, reply_to, bulk, auth)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
                 ON CONFLICT(folder_id, uid) DO UPDATE SET flags = excluded.flags
                 """)
+            let trusted = try Self.authServers(db, folderID: folderID)
             for m in messages {
                 let h = m.headers
                 try insert.execute(arguments: [
@@ -289,6 +314,7 @@ public final class MailStore: Sendable {
                     h.cc.map(\.email).joined(separator: ", "),
                     h.sentAt ?? m.internalAt, m.internalAt, m.size, m.flags.rawValue,
                     h.unsubscribeURL, h.unsubscribeOneClick ? 1 : 0,
+                    h.replyTo?.email, h.isBulk ? 1 : 0, AuthResults.parse(h.authentication, trusted: trusted).stored,
                 ])
             }
             try Self.reapplyPendingFlags(db, folderID: folderID)

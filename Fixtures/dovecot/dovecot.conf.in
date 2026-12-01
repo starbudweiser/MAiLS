@@ -59,6 +59,9 @@ namespace inbox {
   mailbox Sent {
     special_use = \Sent
   }
+  mailbox Junk {
+    special_use = \Junk
+  }
   mailbox Trash {
     special_use = \Trash
   }

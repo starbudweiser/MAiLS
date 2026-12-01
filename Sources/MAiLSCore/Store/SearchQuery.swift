@@ -60,8 +60,12 @@ public struct MessageQuery: Sendable, Equatable {
     public var folderID: Int64?
     public var search: SearchQuery?
 
-    public init(folderID: Int64?, search: SearchQuery? = nil) {
+    /// Vue « Publicités » ou « Suspects ».
+    public var filter: Verdict?
+
+    public init(folderID: Int64?, search: SearchQuery? = nil, filter: Verdict? = nil) {
         self.folderID = folderID
         self.search = search
+        self.filter = filter
     }
 }

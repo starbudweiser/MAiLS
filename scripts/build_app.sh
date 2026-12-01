@@ -44,6 +44,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSContactsUsageDescription</key><string>MAiLS reads your contacts to show the names of the blocked senders you import.</string>
 $ICON_KEY
 </dict></plist>
 PLIST
