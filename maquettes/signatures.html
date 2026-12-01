@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — signatures</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:16px;font-variant-numeric:tabular-nums}
+.outils{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;margin-bottom:12px;color:#fff}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:4px}
+.groupe button{font:inherit;color:#fff;background:none;border:0;border-radius:4px;padding:5px 12px;cursor:pointer}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+#arrondis{display:none;gap:10px;align-items:center;flex-wrap:wrap}
+#arrondis.on{display:flex}
+#note{color:#e9e5da;font-size:12px;margin-bottom:10px;min-height:16px}
+#cadre{overflow:hidden}
+
+/* ---------- Jetons communs (Socle) ---------- */
+.f{--bg:#ece3d0;--creux:#e6dcc4;--surface:#f7f1e3;--haute:#f7f1e3;--flot:#f7f1e3;--ctl:#e1d6bd;--choisi:#dbcdae;--filet:#d6c9ab;--filet2:#e3d9c1;--fort:#1c180e;--t:#2b2619;--t2:#5c533d;--t3:#5f553e;--acc:#0369a1;--ok:#276038;
+  width:1180px;height:760px;background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;transform-origin:0 0;position:relative}
+.f.sombre{--bg:#131316;--creux:#0c0c0e;--surface:#1c1c1f;--haute:#232327;--flot:#2c2c31;--ctl:#2c2c31;--choisi:#35353a;--filet:#303035;--filet2:#26262a;--fort:#fff;--t:#f5f5f7;--t2:#98989f;--t3:#8a8a92;--acc:#0a84ff;--ok:#30d158}
+.nom i{font-style:normal;color:#FF6B2B}
+.feu{position:absolute;width:14px;height:14px;border-radius:50%;z-index:2}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.etat{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t2);white-space:nowrap}
+.etat::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.coupe{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.texte{padding:24px;font-size:15px;line-height:1.55;max-width:600px}
+.texte p{margin-bottom:16px}
+.adr{display:grid;grid-template-columns:28px 1fr;row-gap:4px;font-size:12px}
+.adr dt{color:var(--t2)}
+.bas{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--t3)}
+.seg{display:flex;gap:2px;background:var(--creux);padding:2px}
+.seg span{padding:5px 12px;font-size:12px;color:var(--t2)}
+.seg span.on{background:var(--ctl);color:var(--t)}
+.msg{flex:none;height:58px;position:relative}
+.msg .haut{display:flex;justify-content:space-between;gap:8px}
+.msg .de{font-weight:500;color:var(--t2)}
+.msg .date{font-size:11px;color:var(--t3);white-space:nowrap}
+.msg .objet{display:block;margin-top:5px;color:var(--t3)}
+.msg.nonlu .de{font-weight:700;color:var(--fort)}
+.msg.nonlu .objet{color:var(--t)}
+.pousse{margin-left:auto}
+
+/* ---------- 1. Socle standard ---------- */
+.socle{display:flex;flex-direction:column}
+.socle .bandeau{height:52px;flex:none;background:var(--haute);border-bottom:1px solid var(--filet);display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:12px;position:relative}
+.socle .nom{position:absolute;left:104px;font-size:15px;font-weight:700;color:var(--fort)}
+.champ{background:var(--creux);color:var(--t3);display:flex;align-items:center;padding:0 12px;white-space:nowrap}
+.bandeau .champ{width:300px;height:28px}
+.socle .btn{width:46px;height:28px;border-radius:4px;background:var(--ctl);display:flex;align-items:center;justify-content:center}
+.socle .corps,.actuel .corps{flex:1;display:flex;min-height:0}
+.socle .corps{padding:12px;gap:12px}
+.socle aside,.socle .liste,.socle .lecture{border:1px solid var(--filet);border-radius:4px}
+aside,.liste,.lecture{display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.socle aside,.actuel aside{width:260px;background:var(--surface)}
+.socle .liste,.actuel .liste{width:300px;background:var(--bg)}
+.socle .lecture,.actuel .lecture{flex:1;background:var(--surface)}
+.filigrane{position:absolute;width:130%;right:-30%;bottom:-62px;color:var(--fort);opacity:.05}
+.socle aside .champ,.actuel aside .champ{height:36px;margin:12px}
+.ligne{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-left:2px solid transparent;font-weight:600;position:relative}
+.ligne b{margin-left:auto;font-weight:400;font-size:11px;color:var(--t2)}
+.ligne .ic{color:var(--t2)}
+.ligne.sel{background:var(--choisi);border-left-color:var(--acc);color:var(--fort)}
+.ligne.arbre{height:28px;gap:8px}
+.chev{width:10px;color:var(--t2);flex:none}
+.section{padding:14px 16px 6px;font-weight:700;color:var(--t2);position:relative}
+.pied{margin-top:auto;padding:12px 16px;font-size:11px;color:var(--t2);position:relative}
+.titrepage{padding:12px 12px 10px;border-bottom:1px solid var(--filet);background:var(--haute)}
+.titrepage h1{font-size:18px;letter-spacing:.025em;color:var(--fort)}
+.titrepage p{font-size:11px;color:var(--t2);margin-top:2px}
+.socle .msg,.actuel .msg{padding:8px 12px 0 27px;border-bottom:1px solid var(--filet2);border-left:2px solid transparent}
+.socle .msg.nonlu::before,.actuel .msg.nonlu::before{content:"";position:absolute;left:10px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.socle .msg.sel,.actuel .msg.sel{background:var(--choisi);border-left-color:var(--acc)}
+.socle .entete,.actuel .entete{padding:16px;border-bottom:1px solid var(--filet)}
+.entete h2{font-size:18px;color:var(--fort);margin-bottom:10px}
+.socle .seg,.actuel .seg{border-radius:4px}.socle .seg span,.actuel .seg span{border-radius:4px}
+.actuel{display:flex;flex-direction:column}
+.actuel .bandeau{height:52px;flex:none;background:var(--haute);border-bottom:1px solid var(--filet);display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:12px;position:relative}
+.actuel .nom{position:absolute;left:104px;font-size:15px;font-weight:700;color:var(--fort)}
+.actuel .btn{width:46px;height:28px;border-radius:4px;background:var(--ctl);display:flex;align-items:center;justify-content:center}
+.actuel aside,.actuel .liste{border-right:1px solid var(--filet)}
+.chemin{height:32px;flex:none;display:flex;align-items:center;padding:0 12px;font-weight:700;border-bottom:1px solid var(--filet);background:var(--haute)}
+
+/* ---------- 2. Flat Mat et 3. Flat Round : surfaces posées ---------- */
+.pose{position:absolute;box-shadow:0 0 0 .5px var(--filet)}
+.panneau{left:8px;top:8px;bottom:8px;width:300px;background:var(--haute);display:flex;flex-direction:column}
+.rangee{height:46px;flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 10px}
+.rond{display:flex;align-items:center;justify-content:center;background:var(--ctl);flex:none}
+.capsule{display:flex;align-items:center;gap:8px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);white-space:nowrap}
+.cherche{background:var(--ctl);color:var(--t2);display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap}
+.carte{left:316px;top:60px;right:8px;bottom:8px;background:var(--surface);display:flex;overflow:hidden}
+.carte .liste{width:330px;border-right:.5px solid var(--filet);padding:6px;gap:2px}
+.carte .lecture{flex:1}
+.carte .entete{padding:18px 24px 14px;border-bottom:.5px solid var(--filet)}
+.barre{position:absolute;left:316px;right:8px;top:8px;height:44px;display:flex;align-items:center;gap:10px}
+.identite{height:44px;padding:0 16px 0 8px}
+.identite b{display:block;font-weight:600}.identite small{display:block;font-size:11px;color:var(--t2)}
+.tuile{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex:none}
+.rang{display:flex;align-items:center;gap:10px;margin:0 10px;padding:0 10px;flex:none;white-space:nowrap}
+.titre{padding:12px 20px 5px;font-size:11px;font-weight:600;color:var(--t2);flex:none}
+.compte{margin-left:auto;font-size:12px;color:var(--t2)}
+.piedp{margin-top:auto;display:flex;gap:8px;padding:8px 10px 10px}
+.piedp .capsule{flex:1;height:34px;padding:0 14px;background:var(--ctl);box-shadow:none}
+.piedp small{color:var(--t2);font-size:12px}
+
+/* Flat Mat */
+.mat .panneau{border-radius:13px}
+.mat .carte{border-radius:12px}
+.mat .rond{width:36px;height:36px;border-radius:50%;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.mat .rangee .rond{width:30px;height:30px;border-radius:8px;background:none;box-shadow:none;color:var(--t2)}
+.mat .piedp .rond{width:30px;height:30px;margin-top:2px;box-shadow:none;background:none}
+.mat .cherche{height:30px;margin:0 10px 4px;border-radius:999px}
+.mat .capsule{border-radius:999px}
+.mat .barre .cherche{height:36px;width:260px;margin:0;border-radius:999px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.mat .tuile{border-radius:27%;background:var(--ctl)}
+.mat .rang{height:32px;border-radius:10px}
+.mat .rang.sel{background:var(--choisi)}
+.mat .rang .tuile{width:22px;height:22px}
+.mat .rang .tuile .ic{width:13px;height:13px}
+.mat .pastille{margin-left:auto;min-width:20px;height:18px;border-radius:999px;background:#ff453a;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.mat .msg{padding:9px 10px 0 24px;border-radius:10px}
+.mat .msg.sel{background:var(--choisi)}
+.mat .msg.nonlu::before{content:"";position:absolute;left:9px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.mat .seg{border-radius:999px}.mat .seg span{border-radius:999px}
+
+/* Flat Round (rayon réglable) */
+.round{--r:12px}
+.round .panneau,.round .carte{border-radius:var(--r)}
+.round .rond{width:36px;height:36px;border-radius:calc(var(--r)*1.5);background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.round .rangee .rond{width:30px;height:30px;border-radius:calc(var(--r)*.75);background:none;box-shadow:none;color:var(--t2)}
+.round .piedp .rond{width:34px;height:34px;box-shadow:none;background:var(--ctl)}
+.round .cherche{height:32px;margin:0 10px 4px;border-radius:calc(var(--r)*1.5)}
+.round .capsule{border-radius:calc(var(--r)*1.5)}
+.round .piedp .capsule{border-radius:calc(var(--r)*.75)}
+.round .barre .cherche{height:36px;width:260px;margin:0;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.round .tuile{border-radius:calc(var(--r)*.75);color:#fff}
+.round .rang{height:36px;border-radius:var(--r)}
+.round .rang.sel{background:var(--choisi);font-weight:600}
+.round .rang .tuile{width:24px;height:24px}
+.round .rang .tuile .ic{width:14px;height:14px}
+.round .pastille{margin-left:auto;min-width:22px;height:20px;border-radius:calc(var(--r)*.75);background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.round .msg{padding:10px 10px 0 52px;border-radius:var(--r)}
+.round .msg.sel{background:var(--choisi)}
+.avatar{position:absolute;left:10px;top:13px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.round .msg.nonlu .avatar::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--surface)}
+.round .seg{border-radius:calc(var(--r)*1.5)}.round .seg span{border-radius:calc(var(--r)*1.5)}
+.etiquette{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:calc(var(--r)*.75);background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-size:11px;font-weight:600;white-space:nowrap}
+
+body{padding:20px}
+.f,.sombre{color-scheme:light}.f.sombre{color-scheme:dark}
+.round{--r:8px}
+section.ecran{margin-bottom:28px}
+section.ecran h3{color:#fff;font-size:14px;margin-bottom:4px}
+section.ecran p.exp{color:#e9e5da;font-size:12px;margin-bottom:10px}
+.cadre{overflow:hidden}
+.neuf{display:inline-block;background:#fbbf24;color:#1a1a1a;border-radius:4px;font-size:11px;font-weight:700;padding:1px 6px;margin-left:8px}
+.round .panneau,.round .carte{border-radius:var(--r)}
+.defile{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.outil{width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
+.titre.avec{display:flex;align-items:center;gap:4px;padding-right:16px}
+.titre.avec span:first-child{margin-right:auto}
+.round .rang.deux{height:44px}
+.rang.deux small{display:block;font-size:11px;color:var(--t2);font-weight:400}
+.rang.survol{background:color-mix(in srgb,var(--choisi) 55%,transparent)}
+.round .cherche.actif,.round .barre .cherche.actif{box-shadow:0 0 0 2px var(--acc);color:var(--fort)}
+.chemin2 em{font-style:normal;color:var(--acc)}
+.vide{flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);text-align:center;padding:24px}
+.bouton{height:34px;border:0;border-radius:calc(var(--r)*.75);background:var(--ctl);color:var(--t);font:500 13px -apple-system,sans-serif;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.sombre .bouton{background:rgba(255,255,255,.1)}
+.bouton.pri,.sombre .bouton.pri{background:var(--acc);color:#fff}
+.bouton.danger,.sombre .bouton.danger{background:#d70015;color:#fff}
+.voile{position:absolute;inset:0;background:rgba(43,38,25,.24);z-index:5}
+.sombre .voile{background:rgba(0,0,0,.34)}
+.feuille{position:absolute;z-index:6;left:50%;top:30px;transform:translateX(-50%);width:460px;background:var(--flot);border-radius:calc(var(--r)*2.25);box-shadow:0 0 0 .5px var(--filet),0 12px 32px rgba(0,0,0,.22);padding:24px 24px 20px}
+.feuille h2{font-size:19px;color:var(--fort);letter-spacing:-.01em}
+.feuille p{font-size:12.5px;color:var(--t2);margin:6px 0 16px;line-height:1.45}
+.feuille label{display:block;font-size:12px;font-weight:600;color:var(--t2);margin:12px 0 6px}
+.saisie{height:36px;border-radius:calc(var(--r)*1.5);background:var(--ctl);display:flex;align-items:center;padding:0 12px}
+.lien{color:var(--acc);font-size:12px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.erreur{color:#9e2c1b;font-size:12px;margin-top:12px}.sombre .erreur{color:#ff453a}
+.avis{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.round .etiquette.alerte{background:color-mix(in srgb,#ff9f0a 18%,transparent);color:#764b06}
+.sombre.round .etiquette.alerte{color:#ff9f0a}
+.bloc{margin:0 24px 14px}
+.bloc h4{font-size:11px;color:var(--t2);margin-bottom:6px}
+.ligneb{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 14px;background:var(--ctl);border-radius:var(--r);margin-bottom:6px;font-size:13px}
+.ligneb small{margin-left:auto;color:var(--t2)}
+.original{margin:12px;border-radius:var(--r);background:#fff;color:#111;flex:1;padding:24px;font-size:14px;line-height:1.5}
+.cadre-image{height:90px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;margin-bottom:16px}
+.reglages{width:620px;height:430px;margin:0 auto}
+.reglages .tete{height:52px;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--fort);position:relative;border-bottom:.5px solid var(--filet)}
+.corpsr{padding:20px;display:flex;flex-direction:column;gap:8px}
+.gt{font-size:12px;font-weight:600;color:var(--t2);padding:0 8px;margin-top:8px}
+.groupef{background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 .5px var(--filet)}
+.lg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border-bottom:.5px solid var(--filet)}
+.lg:last-child{border-bottom:0}
+.interrupteur{width:38px;height:23px;border-radius:999px;background:#30d158;position:relative;flex:none}
+.interrupteur::after{content:"";position:absolute;right:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff}
+.dialogues{display:flex;gap:40px;justify-content:center;align-items:center;height:100%}
+.dialogue{width:320px;background:var(--flot);border-radius:calc(var(--r)*2.25);box-shadow:0 0 0 .5px var(--filet),0 12px 32px rgba(0,0,0,.22);padding:24px;text-align:center}
+.dialogue h2{font-size:16px;color:var(--fort);margin-bottom:8px}
+.dialogue p{font-size:12.5px;color:var(--t2);line-height:1.45;margin-bottom:8px}
+.icone{width:64px;height:64px;margin:0 auto 14px;display:block}
+.fond{width:1180px;height:520px}
+.masquee .barre{left:96px}.masquee .carte{left:8px}
+.masquee .carte .liste{width:360px}
+.invite{position:absolute;left:316px;right:8px;top:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--t2)}
+
+.sg .panneau{width:260px}
+.sg .barre{left:276px}
+.editeur{position:absolute;left:276px;top:60px;bottom:8px;width:380px;background:var(--surface);border-radius:8px;box-shadow:0 0 0 .5px var(--filet);display:flex;flex-direction:column;padding:12px 16px 14px;overflow:hidden}
+.apercu{position:absolute;left:664px;right:8px;top:60px;bottom:8px;background:var(--surface);border-radius:8px;box-shadow:0 0 0 .5px var(--filet);display:flex;flex-direction:column;padding:14px 16px}
+.gr{font-size:11px;font-weight:600;color:var(--t2);margin:12px 0 6px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.cp label{display:block;font-size:11px;color:var(--t2);margin:0 0 3px}
+.cp .saisie{height:30px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.cp.large{grid-column:1/-1}
+.lettre{background:#fff;color:#222;border-radius:8px;padding:20px;font:13px/1.45 -apple-system,Helvetica,Arial,sans-serif}
+.lettre .avant{color:#555;margin-bottom:18px}
+.lettre table,.sig table{border-collapse:collapse}
+.sig{width:440px;font-family:Helvetica,Arial,sans-serif;color:#222;line-height:1.4;--a:#12355b}
+.pastilles{display:flex;gap:8px}
+.pastilles i{width:22px;height:22px;border-radius:50%;display:block;box-shadow:0 0 0 1px var(--t3)}
+.pastilles i.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.barrebas{display:flex;gap:8px;margin-top:auto;padding-top:12px;justify-content:flex-end;align-items:center}
+.onglets{display:flex;width:100%;border-radius:12px}.onglets span{flex:1;text-align:center;padding:5px 4px;border-radius:9px}
+.reseau{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.reseau .saisie{flex:1;height:30px;font-size:12px;white-space:nowrap;overflow:hidden}
+.poignee{color:var(--t3);font-size:13px;letter-spacing:-2px}
+.choix{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.choix div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;border-radius:8px;background:var(--ctl);font-size:10px;color:var(--t2)}
+.choix div.on{box-shadow:0 0 0 2px var(--acc);color:var(--fort)}
+.styles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.styles div{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0 6px;border-radius:8px;background:#fff;font-size:10px;color:#555}
+.styles div.on{box-shadow:0 0 0 2px var(--acc)}
+.grille{position:absolute;left:276px;right:8px;top:60px;bottom:8px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:10px}
+.mod{background:var(--surface);border-radius:8px;box-shadow:0 0 0 .5px var(--filet);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.mod.sel{box-shadow:0 0 0 2px var(--acc)}
+.mod span.t{font-size:12px;font-weight:600;color:var(--fort);display:flex;justify-content:space-between;padding:0 2px}
+.mod span.t small{font-weight:400;color:var(--t2)}
+.vignette{flex:1;min-height:0;background:#fff;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vignette>div{zoom:.5;flex:none}
+.feuille .saisie{background:var(--surface);box-shadow:0 0 0 .5px var(--filet)}
+.interrupteur.off::after{right:auto;left:2px}
+.planche-f.f{height:auto;background:none;overflow:visible}
+.planche{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%}
+.planche figure{display:flex;flex-direction:column}
+.planche figcaption{color:#fff;font-size:12px;margin-bottom:6px}
+.planche .lettre{flex:1;display:flex;align-items:center;justify-content:center;min-height:240px;padding:28px}
+.feuille.large{width:760px}.feuille.xl{width:1040px}
+.src{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:8px;background:var(--surface);box-shadow:0 0 0 .5px var(--filet);margin-bottom:8px}
+.src b{display:block;font-weight:600;color:var(--fort)}.src small{color:var(--t2);font-size:12px}
+.src .bouton{margin-left:auto}
+.rev{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trouve{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 10px;border-radius:6px;background:var(--surface);box-shadow:0 0 0 .5px var(--filet);margin-bottom:5px;font-size:12.5px;white-space:nowrap}
+.trouve em{font-style:normal;color:var(--t2);width:78px;flex:none;font-size:11px}
+.case{margin-left:auto;width:16px;height:16px;border-radius:4px;background:var(--acc);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.case.non{background:var(--ctl)}
+.doute{margin-left:auto;font-size:10.5px;font-weight:600;color:#764b06;background:rgba(255,159,10,.18);padding:1px 6px;border-radius:4px}
+.sombre .doute{color:#ff9f0a}.doute+.case{margin-left:0}
+.cadrage{width:420px;height:420px;border-radius:8px;overflow:hidden;position:relative;background:#000;flex:none}
+.cadrage img{position:absolute;width:112%;left:-6%;top:-8%}
+.cadrage .masque{position:absolute;left:60px;top:44px;width:300px;height:300px;border-radius:50%;box-shadow:0 0 0 600px rgba(0,0,0,.58),0 0 0 2px #fff}
+.cadrage .tiers{position:absolute;left:60px;top:44px;width:300px;height:300px;border-radius:50%;overflow:hidden;background:linear-gradient(#fff6,#fff6) 100px 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 200px 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 0 100px/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 200px/100% 1px no-repeat}
+.cadrage small{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-size:11.5px}
+.curseur{height:4px;border-radius:2px;background:var(--ctl);position:relative;margin:10px 8px 14px}
+.curseur::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v);background:var(--acc);border-radius:2px}
+.curseur::after{content:"";position:absolute;left:var(--v);top:-7px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.zone{position:absolute;border:1.5px dashed #0a84ff;border-radius:4px}
+.zone b{position:absolute;left:-1px;top:-17px;background:#0a84ff;color:#fff;font:600 10px -apple-system,sans-serif;padding:2px 6px;border-radius:4px 4px 0 0;white-space:nowrap}
+.interdoc{font-size:11.5px;color:var(--t2);line-height:1.5;margin-top:10px}
+/* filtrage */
+.msg .marque{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:6px;vertical-align:1px}
+.marque.pub{background:rgba(118,75,6,.14);color:#764b06}.sombre .marque.pub{background:rgba(255,159,10,.18);color:#ff9f0a}
+.marque.dgr{background:#d70015;color:#fff}
+.danger-bloc{margin-top:12px;border-radius:8px;background:rgba(215,0,21,.1);box-shadow:0 0 0 1px rgba(215,0,21,.45);padding:12px 14px}
+.danger-bloc h5{display:flex;align-items:center;gap:8px;font-size:13px;color:#b00012}.sombre .danger-bloc h5{color:#ff6961}
+.danger-bloc ul{margin:8px 0 10px 24px;font-size:12px;line-height:1.7;color:var(--t)}
+.danger-bloc .bouton{height:30px;font-size:12px}
+.neutre{color:var(--t2);text-decoration:line-through}
+.reglages{width:760px;height:auto;margin:0 auto;padding-bottom:20px}
+.reglages .tete{gap:2px}
+.lg small{display:block;color:var(--t2);font-size:11.5px;margin-top:2px}
+.lg .bouton{height:28px;font-size:12px}
+.origine{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--ctl);color:var(--t2);white-space:nowrap}
+.tableau .lg{min-height:40px;padding:6px 14px}
+.tableau .lg>span:first-child{margin-right:auto}
+</style></head><body>
+<div class="outils"><div class="groupe"><button data-t="clair">Clair sable</button><button data-t="sombre">Sombre</button><button data-t="auto">Auto</button></div><span style="color:#e9e5da">Flat Round Design, arrondis « Doux » (8 px)</span></div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="boite" viewBox="0 0 16 16"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4"/></symbol>
+  <symbol id="envoi" viewBox="0 0 16 16"><path d="M14 2L2 7l5 2 2 5zM7 9l7-7"/></symbol>
+  <symbol id="page" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zM9 2v3h3"/></symbol>
+  <symbol id="archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6 9h4"/></symbol>
+  <symbol id="corbeille" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 10h6.6L12 4"/></symbol>
+  <symbol id="dossier" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14V13H2z"/></symbol>
+  <symbol id="recharger" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M11.5 1.5v3h-3"/></symbol>
+  <symbol id="loupe" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+  <symbol id="laterale" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 3v10"/></symbol>
+  <symbol id="reglages" viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/><circle cx="10" cy="5" r="2" fill="var(--haute)"/><circle cx="6" cy="11" r="2" fill="var(--haute)"/></symbol>
+<symbol id="epingle" viewBox="0 0 16 16"><path d="M6 2h4l-.5 4.5L12 9H4l2.5-2.5zM8 9v5"/></symbol>
+  <symbol id="replier" viewBox="0 0 16 16"><path d="M3 2.5h10M8 14V6M5 9l3-3 3 3"/></symbol>
+  <symbol id="oeil" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="oeilbarre" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM2.5 13.5l11-11"/></symbol>
+</svg>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="signe" viewBox="0 0 16 16"><path d="M2 12c3-1 3-8 5-8s0 7 2 7 2-3 3-3 1 2 2 2M2 14.5h12"/></symbol><symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol><symbol id="importer" viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></symbol><symbol id="ecrire" viewBox="0 0 16 16"><path d="M9 3H3v10h10V7M7 9l6.5-6.5"/></symbol><symbol id="toile" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c-4 4-4 8 0 12M8 2c4 4 4 8 0 12"/></symbol><symbol id="image" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M3 12l4-4 3 3 2-2 2 2"/><circle cx="11" cy="6" r="1"/></symbol><symbol id="apprendre" viewBox="0 0 16 16"><path d="M8 2l1.5 4.5L14 8l-4.500 1.500L8 14 6.500 9.500 2 8l4.500-1.500z"/></symbol><symbol id="bouclier" viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2.5 5-5 6-2.500-1-5-3-5-6V4z"/></symbol><symbol id="interdit" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M4 4l8 8"/></symbol><symbol id="alerte" viewBox="0 0 16 16"><path d="M8 2.500L14.500 13.500H1.500zM8 6.500v3M8 11.500v.01"/></symbol><symbol id="annonce" viewBox="0 0 16 16"><path d="M3 6v4h2l6 3V3L5 6zM13 6.500v3M5 10l1 4"/></symbol></svg><div id="pages"></div>
+<script>
+const ic=n=>`<svg class="ic"><use href="#${n}"/></svg>`;
+const nom=`<span class="nom">MA<i>i</i>LS</span>`;
+const appicone=`<svg class="icone" viewBox="0 0 256 256"><rect x="10" y="10" width="236" height="236" rx="52" fill="#16181D"/><rect x="44" y="70" width="168" height="120" rx="18" fill="#FF6B2B"/><path d="M62 100L128 150 194 100" fill="none" stroke="#16181D" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const feux=(x,y)=>["#ff5f57","#febc2e","#28c840"].map((c,i)=>`<span class="feu" style="left:${x+i*23}px;top:${y}px;background:${c}"></span>`).join("");
+const principaux=[["boite","Réception",74,"#0a84ff"],["envoi","Envoyés",0,"#30b0c7"],["page","Brouillons",3,"#ff9f0a"],["archive","Archive",0,"#5e5ce6"],["corbeille","Corbeille",0,"#ff453a"]];
+const tuile=(i,c)=>`<span class="tuile" style="background:${c}">${ic(i)}</span>`;
+const rang=(o)=>`<div class="rang${o.sel?" sel":""}${o.survol?" survol":""}${o.sous?" deux":""}" style="padding-left:${10+(o.prof||0)*14}px">${o.chev!==undefined?`<span class="chev">${o.chev}</span>`:""}${tuile(o.i,o.c)}<span class="coupe">${o.n}${o.sous?`<small class="coupe">${o.sous}</small>`:""}</span>${o.epingle?`<span class="outil pousse">${ic("epingle")}</span>`:o.compte?(o.pastille?`<span class="pastille">${o.compte}</span>`:`<span class="compte">${o.compte}</span>`):""}</div>`;
+const mains=sel=>principaux.map(([i,n,c,coul])=>rang({i,n,c:coul,compte:c||"",pastille:n==="Réception",sel:n===sel})).join("");
+const enteteDossiers=masque=>`<div class="titre avec"><span>Dossiers</span><span class="outil" title="Tout replier">${ic("replier")}</span><span class="outil" title="Masquer les dossiers vides">${ic(masque?"oeilbarre":"oeil")}</span></div>`;
+const arbreSimple=()=>[["ADMINISTRATIONS",73,"#bf5af2"],["EMPLOI",11,"#248a3d"],["PERSONNEL",21,"#5e5ce6"],["PROFESSIONNEL",12,"#30b0c7"]].map(([n,c,coul])=>rang({i:"dossier",n,c:coul,compte:c,chev:"›"})).join("");
+function panneau(contenu,saisie){return `<aside class="pose panneau"><div class="rangee"><span class="rond" title="Masquer la barre latérale">${ic("laterale")}</span></div><div class="cherche${saisie?" actif":""}">${ic("loupe")}${saisie||"Aller à un dossier…"}</div><div class="defile">${contenu}</div><div class="piedp"><div class="capsule">${nom}<small>demo · 50 dossiers</small></div><span class="rond" title="Réglages">${ic("reglages")}</span></div></aside>`}
+const msgs=[["Chloé Martin","Devis pour la maquette du nouveau site",1,"#bf5af2"],["Support Facture","Votre facture de novembre",1,"#ff9f0a"],["Anna Rossi","Réunion de jeudi décalée à 15 h",1,"#30b0c7"],["Maria García","Photos de la livraison",0,"#5e5ce6"],["Zoë Müller","Re: Budget de fin d'année",0,"#248a3d"],["Newsletter Hebdo","Les nouveautés de la semaine",1,"#ff453a"],["José Álvarez","Contrat signé, à archiver",0,"#5e5ce6"],["Renée Léger","Confirmation de rendez-vous",0,"#30b0c7"],["Atelier Nord","Commande expédiée",0,"#ff9f0a"],["Camille Petit","Invitation pour le 12 décembre",0,"#bf5af2"]];
+const liste=(m,sel=0)=>m.map(([d,o,u,c],k)=>`<div class="msg${u?" nonlu":""}${k===sel?" sel":""}"><span class="avatar" style="background:${c}">${d.split(" ").map(x=>x[0]).join("")}</span><div class="haut"><span class="de coupe">${d}</span><span class="date">${k<2?"01/12/2026":"Hier"}</span></div><span class="objet coupe">${o}</span></div>`).join("");
+const entete=(titre,de,mode,avis="")=>`<div class="entete"><h2>${titre}</h2><dl class="adr"><dt>De</dt><dd>${de}</dd><dt>À</dt><dd>moi@exemple.fr</dd></dl><div class="bas"><span>mardi 1 décembre 2026 à 11:39</span><div class="seg"><span class="${mode?"":"on"}">Lecture</span><span class="${mode?"on":""}">Original</span></div></div>${avis}</div>`;
+const lecture=()=>entete("Devis pour la maquette du nouveau site","Chloé Martin &lt;chloe@exemple.fr&gt;",0)+`<div class="texte"><p>Bonjour,</p><p>Voici le devis pour la maquette du nouveau site. Il couvre les écrans principaux, deux séries de retours et la livraison des fichiers sources.</p><p>Dis-moi si le calendrier te convient, je bloque la semaine dès ton accord.</p><p>Bonne journée,<br>Chloé</p></div>`;
+function barre(o){return `<div class="barre">${o.bouton?`<span class="rond" title="Afficher la barre latérale">${ic("laterale")}</span>`:""}<div class="capsule identite">${tuile(o.i,o.c)}<span><b>${o.n}</b><small class="chemin2">${o.sous}</small></span></div><span class="pousse"></span>${o.etat||'<span class="etiquette">● À jour</span>'}<div class="cherche${o.q?" actif":""}">${ic("loupe")}${o.q||"Rechercher"}<span class="pousse">${o.q?"✕":"⌘F"}</span></div><span class="rond" title="Actualiser">${ic("recharger")}</span></div>`}
+const carte=(l,d)=>`<div class="pose carte"><section class="liste">${l}</section><main class="lecture">${d}</main></div>`;
+const reception={i:"boite",c:"#0a84ff",n:"Réception",sous:"33 367 messages · 74 non lus"};
+const base=()=>feux(22,24)+panneau(`<div class="titre">Boîtes</div>${mains("Réception")}${enteteDossiers()}${arbreSimple()}`)+barre(reception)+carte(liste(msgs),lecture());
+
+
+const P={nom:"Camille Moreau",poste:"Directrice artistique",societe:"Atelier Nord",tel:"+33 4 93 00 00 00",mob:"+33 6 00 00 00 00",mail:"camille@atelier-nord.example",web:"atelier-nord.example",adr:"12 rue des Arts, 06000 Nice"};
+const plein={
+ tel:"M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z",
+ mobile:"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h8V5zm4 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
+ mail:"M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 3.2V17h16V8.2l-8 5.3zM5.4 7l6.6 4.4L18.6 7z",
+ lieu:"M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+ linkedin:"M4 9h3.6v11H4zM5.8 3.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM10 9h3.4v1.6c.6-1 1.9-1.9 3.7-1.9 3 0 3.9 1.9 3.9 4.8V20h-3.6v-5.8c0-1.5-.3-2.6-1.8-2.6-1.7 0-2 1.2-2 2.7V20H10z",
+ x:"M3.8 4h4.8l3.9 5.4L17.2 4H20l-6.2 7.1L20.500 20h-4.8l-4.2-5.800L6.4 20H3.600l6.600-7.500zm2.900 1.500 9.900 13h1.100l-9.900-13z",
+ facebook:"M13.5 22v-8.500H16.300l.5-3.300h-3.300V8.100c0-1 .5-1.8 1.900-1.8H17V3.400S15.800 3.200 14.600 3.200c-2.500 0-4.100 1.500-4.100 4.300v2.700H7.600v3.300h2.9V22z",
+ youtube:"M21.600 7.200a2.500 2.500 0 0 0-1.8-1.8C18.200 5 12 5 12 5s-6.200 0-7.800.4a2.500 2.500 0 0 0-1.800 1.800C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.8-.4a2.5 2.5 0 0 0 1.800-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.200 3z",
+ github:"M12 2C6.500 2 2 6.500 2 12c0 4.400 2.900 8.200 6.800 9.500.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.500-1.1-1.500-.9-.6.1-.6.1-.6 1 .1 1.500 1 1.500 1 .9 1.500 2.400 1.100 2.900.800.100-.6.4-1.100.600-1.300-2.200-.300-4.600-1.100-4.600-5 0-1.100.400-2 1-2.700-.100-.200-.400-1.300.100-2.700 0 0 .800-.300 2.800 1a9.400 9.400 0 0 1 5 0c1.900-1.300 2.700-1 2.700-1 .600 1.400.200 2.400.100 2.700.600.700 1 1.600 1 2.700 0 3.900-2.300 4.700-4.600 5 .400.300.7.900.7 1.900V21c0 .3.2.6.7.5A10 10 0 0 0 22 12c0-5.500-4.500-10-10-10z",
+ tiktok:"M13.500 3h3c.300 2.300 1.800 3.800 4 4v3c-1.500 0-2.800-.4-4-1.2V15a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.1a3 3 0 1 0 2 2.8z",
+ bluesky:"M12 11C10.900 8.900 8 5 5.200 3.300 2.700 1.800 2 2.500 2 5.200c0 .5.3 4.5.5 5.1.7 2.300 3.100 2.9 5.3 2.500-3.8.6-4.8 2.800-2.700 5 4 4.1 5.700-1 6.100-2.3.1-.2.1-.4.8 0 .4 1.300 2.100 6.400 6.100 2.300 2.100-2.200 1.100-4.4-2.7-5 2.200.4 4.600-.2 5.3-2.500.2-.6.5-4.6.5-5.1 0-2.7-.7-3.4-3.2-1.9C16 5 13.100 8.900 12 11z",
+};
+const traits={
+ web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5.500 5.500-5.500 12.500 0 18M12 3c5.500 5.500 5.500 12.500 0 18"/>',
+ instagram:'<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.200 6.800v.01" stroke-width="3"/>',
+ whatsapp:'<path d="M3.500 20.500l1.300-4.300A8.500 8.500 0 1 1 8 19.200z"/><path d="M9 8.500c0 4 2.500 6.500 6.500 6.500l.8-1.8-2.3-1-1 1c-1.500-.6-2.5-1.7-3-3l1-1-1-2.200z"/>',
+ dribbble:'<circle cx="12" cy="12" r="9"/><path d="M5.500 6c5 4 8 9 9.500 14.5M3 12c6 0 12-1.500 15.500-6M9 20.500c2-5 6.5-8 12-7"/>',
+ agenda:'<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 2.500v5M16 2.500v5"/>',
+};
+const texteG={behance:"Be",mastodon:"m"};
+function g(n,t=16,c="currentColor"){
+ if(plein[n])return `<svg width="${t}" height="${t}" viewBox="0 0 24 24" style="display:block;flex:none"><path d="${plein[n]}" fill="${c}" fill-rule="evenodd"/></svg>`;
+ if(traits[n])return `<svg width="${t}" height="${t}" viewBox="0 0 24 24" style="display:block;flex:none" fill="none" stroke="${c}" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${traits[n]}</svg>`;
+ return `<svg width="${t}" height="${t}" viewBox="0 0 24 24" style="display:block;flex:none"><text x="12" y="18" text-anchor="middle" font-family="Helvetica,Arial" font-weight="800" font-size="${texteG[n].length>1?15:20}" fill="${c}">${texteG[n]}</text></svg>`;
+}
+const marques={linkedin:"#0a66c2",instagram:"#d62976",x:"#111111",facebook:"#1877f2",youtube:"#e60023",github:"#24292f",behance:"#1769ff",dribbble:"#ea4c89",tiktok:"#111111",whatsapp:"#128c4a",bluesky:"#1185fe",mastodon:"#5b4be1"};
+const A="var(--a)";
+const disc=(n,o={})=>{const t=o.t||24,r=o.r===undefined?"50%":o.r+"px";return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${t}px;height:${t}px;border-radius:${r};background:${o.bg||A};${o.bord?`border:1.5px solid ${o.bord};`:""}flex:none">${g(n,o.i||Math.round(t*.56),o.fg||"#fff")}</span>`};
+const reseaux=(o={},l=["linkedin","instagram","x"],sens="row",ecart=6)=>`<span style="display:inline-flex;flex-direction:${sens};gap:${ecart}px">${l.map(n=>disc(n,o)).join("")}</span>`;
+const photo=(t,r="50%",extra="",h)=>`<img src="img/portrait.png" alt="" style="display:block;width:${t}px;height:${h||t}px;object-fit:cover;object-position:50% 18%;border-radius:${r};flex:none;${extra}">`;
+const logo=(t=44,c=A,f="#fff")=>`<svg width="${t}" height="${t}" viewBox="0 0 48 48" style="display:block;flex:none"><rect width="48" height="48" rx="10" style="fill:${c}"/><path d="M11 35V13l13 17V13" fill="none" style="stroke:${f}" stroke-width="4.500" stroke-linejoin="round"/><path d="M30 35l7-22 0 22" fill="none" style="stroke:${f}" stroke-width="3" stroke-linejoin="round" opacity=".65"/></svg>`;
+const info=(n,t,o={})=>`<tr><td style="padding:2px 8px 2px 0;vertical-align:middle">${o.plat?g(n,13,o.c||A):disc(n,{t:o.d||18,i:10,bg:o.bg||A,fg:o.fg||"#fff",r:o.r})}</td><td style="padding:2px 0;font-size:11.5px;color:${o.txt||"#333"};white-space:nowrap;vertical-align:middle">${t}</td></tr>`;
+const infos=(o={},l=["mobile","mail","web"])=>`<table>${l.map(n=>info(n,{tel:P.tel,mobile:P.mob,mail:P.mail,web:P.web,lieu:P.adr}[n],o)).join("")}</table>`;
+const banniere=(titre,sous,bouton,fond,encre,accent,l=440)=>`<div style="width:${l}px;height:86px;border-radius:8px;overflow:hidden;position:relative;background:${fond}"><svg width="${l}" height="86" viewBox="0 0 440 86" preserveAspectRatio="xMaxYMid slice" style="position:absolute;inset:0"><circle cx="396" cy="12" r="52" style="fill:${accent}" opacity=".9"/><circle cx="330" cy="92" r="34" style="fill:${accent}" opacity=".45"/><g stroke="#fff" stroke-width="1" opacity=".4" fill="none"><circle cx="396" cy="12" r="38"/><circle cx="396" cy="12" r="24"/></g></svg><div style="position:absolute;left:16px;top:14px"><div style="font-family:Georgia,serif;font-size:18px;color:${encre}">${titre}</div><div style="font-size:11px;color:${encre};opacity:.82;margin-top:2px">${sous}</div></div><span style="position:absolute;right:16px;bottom:14px;background:#fff;color:#111;font-size:11px;font-weight:700;border-radius:14px;padding:6px 14px;display:flex;gap:6px;align-items:center">${g("agenda",12,"#111")}${bouton}</span></div>`;
+const GE="font-family:Georgia,'Times New Roman',serif";
+const surt=(t,c=A)=>`<div style="font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:${c}">${t}</div>`;
+const M={
+ vitrine:()=>`<div class="sig"><table style="width:100%"><tr><td style="width:96px;vertical-align:middle">${photo(84)}</td><td style="vertical-align:middle"><div style="${GE};font-size:21px;color:#111">${P.nom}</div><div style="font-size:12.5px;color:#333;margin-bottom:6px">${P.poste} · ${P.societe}</div>${infos({plat:1})}</td><td style="width:28px;vertical-align:middle">${reseaux({t:26},["linkedin","instagram","x"],"column",7)}</td></tr></table><div style="margin-top:12px">${banniere("Portes ouvertes","Jeudi 12 décembre, à l'atelier","Réserver",A,"#fff","#e0a43b")}</div></div>`,
+ aplat:()=>`<div class="sig" style="border-radius:10px;overflow:hidden;border:1px solid #e3e3e3"><table style="width:100%"><tr><td style="width:134px;background:${A};text-align:center;padding:18px 0;vertical-align:middle"><div style="display:inline-block">${photo(78,"50%","border:3px solid #fff")}</div><div style="${GE};color:#fff;font-size:13px;margin-top:8px">${P.societe}</div></td><td style="padding:16px 18px;vertical-align:middle"><div style="font-size:18px;font-weight:700;color:#111">${P.nom}</div>${surt(P.poste)}<div style="height:9px"></div>${infos({r:5,d:19},["mobile","mail","web","lieu"])}<div style="margin-top:10px">${reseaux({t:22,r:5})}</div></td></tr></table></div>`,
+ colonnes:()=>`<div class="sig"><table><tr><td style="text-align:center;padding-right:20px;vertical-align:middle"><div style="display:inline-block">${logo(62)}</div><div style="${GE};font-size:12px;color:#111;margin-top:7px;white-space:nowrap">${P.societe}</div></td><td style="border-left:2px solid ${A};padding-left:20px;vertical-align:middle"><div style="font-size:18px;font-weight:700;color:#111">${P.nom}</div><div style="font-size:12px;color:#666;margin-bottom:8px">${P.poste}</div>${infos({},["tel","mobile","mail","web","lieu"])}<div style="margin-top:10px">${reseaux({t:22},["linkedin","behance","instagram","youtube"])}</div></td></tr></table></div>`,
+ socle:()=>`<div class="sig"><table style="width:100%"><tr><td style="width:88px;vertical-align:middle">${photo(76,"12px")}</td><td style="vertical-align:middle"><div style="font-size:18px;font-weight:700;color:#111">${P.nom}</div><div style="font-size:12px;color:${A};font-weight:700">${P.poste}</div><div style="margin-top:6px">${infos({plat:1},["mobile","mail"])}</div></td><td style="vertical-align:middle;text-align:right">${logo(46)}</td></tr></table><div style="margin-top:12px;background:${A};border-radius:8px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:11.5px"><span style="display:flex;gap:7px;align-items:center">${g("web",13,"#fff")}${P.web}</span>${reseaux({t:22,bg:"#fff",fg:A},["linkedin","instagram","x","youtube"])}</div></div>`,
+ carte:()=>`<div class="sig" style="width:400px;border-radius:12px;overflow:hidden;border:1px solid #e3e3e3"><div style="height:54px;background:${A};position:relative"><div style="position:absolute;right:14px;top:12px;${GE};color:#fff;font-size:15px">${P.societe}</div></div><div style="padding:0 18px 14px"><div style="margin-top:-32px;position:relative;display:inline-block">${photo(72,"50%","border:4px solid #fff")}</div><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px"><div><div style="font-size:18px;font-weight:700;color:#111">${P.nom}</div><div style="font-size:12px;color:#666">${P.poste}</div></div>${reseaux({t:24,bg:"#fff",fg:A,bord:A})}</div><div style="border-top:1px solid #eee;margin-top:10px;padding-top:8px">${infos({plat:1},["mobile","mail","web","lieu"])}</div></div></div>`,
+ portrait:()=>`<div class="sig"><table><tr><td style="padding-right:20px;vertical-align:top">${photo(112,"6px","",146)}</td><td style="vertical-align:top;padding-top:2px"><div style="${GE};font-size:24px;color:#111">${P.nom}</div>${surt(`${P.poste} · ${P.societe}`)}<div style="width:40px;height:2px;background:${A};margin:10px 0"></div>${infos({bg:"#fff",fg:A,d:18},["mobile","mail","web"])}<div style="margin-top:8px">${reseaux({t:23,bg:"#f0f1f3",fg:"#222"},["linkedin","behance","instagram"])}</div></td></tr></table></div>`,
+ nuit:()=>`<div class="sig" style="background:#14171d;border-radius:12px;padding:18px 20px"><table style="width:100%"><tr><td style="width:94px;vertical-align:middle">${photo(78,"50%","border:2px solid #e0a43b")}</td><td style="vertical-align:middle"><div style="font-size:18px;font-weight:700;color:#fff">${P.nom}</div>${surt(P.poste,"#e0a43b")}<div style="margin-top:8px">${infos({plat:1,c:"#e0a43b",txt:"#dfe2e8"})}</div></td><td style="vertical-align:middle;width:28px">${reseaux({t:26,bg:"#262b34",fg:"#fff"},["linkedin","instagram","x"],"column",7)}</td></tr></table></div>`,
+ manuscrite:()=>`<div class="sig"><div style="font-family:'Snell Roundhand','Apple Chancery',cursive;font-size:34px;color:${A};line-height:1.1">Camille Moreau</div><div style="display:flex;gap:14px;align-items:center;border-top:1px solid #ddd;padding-top:11px;margin-top:6px">${photo(52)}<div><div style="font-size:13px;font-weight:700;color:#111">${P.poste}, ${P.societe}</div><div style="display:flex;gap:14px;font-size:11.5px;color:#444;margin-top:4px;align-items:center"><span style="display:flex;gap:5px">${g("mobile",12,A)}${P.mob}</span><span style="display:flex;gap:5px">${g("web",12,A)}${P.web}</span></div></div></div></div>`,
+ campagne:()=>`<div class="sig"><div style="display:flex;align-items:center;gap:12px">${logo(40)}<div style="flex:1"><div style="font-size:15px;font-weight:700;color:#111">${P.nom}</div><div style="font-size:11.5px;color:#666">${P.poste} · ${P.mob}</div></div>${reseaux({t:24,bg:marques.linkedin},["linkedin"])} ${reseaux({t:24,bg:marques.instagram},["instagram"])} ${reseaux({t:24,bg:marques.youtube},["youtube"])}</div><div style="margin-top:12px">${banniere("Notre nouveau catalogue","40 projets, 12 métiers","Découvrir","#e9dfcc","#2b2619","#b4410e")}</div><div style="font-size:9.5px;color:#999;margin-top:7px;line-height:1.4">Ce message et ses pièces jointes sont destinés à la personne désignée. Merci de nous prévenir en cas d'erreur.</div></div>`,
+ compact:()=>`<div class="sig" style="border-left:3px solid ${A};padding-left:12px"><div><b style="font-size:13.5px;color:#111">${P.nom}</b><span style="font-size:12px;color:#666"> &nbsp;${P.poste}, ${P.societe}</span></div><div style="display:flex;gap:14px;font-size:11.5px;color:#444;margin-top:5px;align-items:center"><span style="display:flex;gap:5px">${g("mobile",12,A)}${P.mob}</span><span style="display:flex;gap:5px">${g("web",12,A)}${P.web}</span>${reseaux({t:18},["linkedin","instagram"],"row",4)}</div></div>`,
+};
+const MODELES=[["vitrine","Vitrine","photo, réseaux, bannière"],["aplat","Aplat","bloc de couleur"],["colonnes","Colonnes","logo et filet"],["socle","Pied de couleur","barre du bas"],["carte","Carte","en-tête et photo"],["portrait","Portrait","photo en hauteur"],["nuit","Nuit","fond sombre"],["manuscrite","Manuscrite","paraphe"],["campagne","Campagne","bannière et mention"],["compact","Compact","pour les réponses"]];
+const lettre=(m,avant=true,style="")=>`<div class="lettre" style="${style}">${avant?`<div class="avant">Bonjour,<br>Voici le document demandé.<br>Bien à vous,</div>`:""}${M[m]()}</div>`;
+
+const listeS=sel=>`<aside class="pose panneau"><div class="rangee"></div><div class="titre">Signatures</div>${[["Professionnelle","Vitrine · par défaut"],["Courte","Compact · réponses"],["Événement","Campagne · jusqu'au 12/12"]].map(([n,s],k)=>rang({i:"signe",c:["#0a84ff","#30b0c7","#bf5af2"][k],n,sous:s,sel:k===sel})).join("")}<div class="titre">Mes modèles appris</div>${rang({i:"apprendre",c:"#ff9f0a",n:"Cabinet Rivage",sous:"depuis une capture"})}<div class="piedp"><div class="capsule" style="justify-content:center">${ic("plus")}Nouvelle signature</div><span class="rond" title="Reprendre une signature existante">${ic("importer")}</span></div></aside>`;
+const barreS=g_=>`<div class="barre"><div class="capsule identite">${tuile("signe","#0a84ff")}<span><b>Professionnelle</b><small>Utilisée par défaut</small></span></div><span class="pousse"></span><div class="seg" style="border-radius:12px"><span class="${g_?"":"on"}">Contenu</span><span class="${g_?"on":""}">Modèles</span></div><span class="bouton">${ic("apprendre")}Apprendre d'un exemple…</span><span class="bouton">${ic("importer")}Reprendre…</span></div>`;
+const champ=(l,v,large)=>`<div class="cp${large?" large":""}"><label>${l}</label><div class="saisie">${v}</div></div>`;
+const onglets=k=>`<div class="seg onglets">${["Identité","Réseaux","Photo","Bannière","Style"].map((t,i)=>`<span class="${i===k?"on":""}">${t}</span>`).join("")}</div>`;
+const edIdentite=()=>`${onglets(0)}<div class="gr">Identité</div><div class="duo">${champ("Prénom et nom",P.nom)}${champ("Fonction",P.poste)}${champ("Société",P.societe)}${champ("Service","")}</div><div class="gr">Contact</div><div class="duo">${champ("Téléphone",P.tel)}${champ("Mobile",P.mob)}${champ("E-mail",P.mail,1)}${champ("Site web",P.web)}${champ("Prise de rendez-vous","")}${champ("Adresse",P.adr,1)}</div><div class="gr">Mention en bas</div><div class="saisie" style="height:30px;font-size:12.5px;color:var(--t2)">Facultatif : mention légale, horaires…</div>`;
+const tousReseaux=[["linkedin","LinkedIn",1],["instagram","Instagram",1],["x","X",1],["facebook","Facebook"],["youtube","YouTube"],["behance","Behance"],["dribbble","Dribbble"],["github","GitHub"],["tiktok","TikTok"],["whatsapp","WhatsApp"],["bluesky","Bluesky"],["mastodon","Mastodon"]];
+const edReseaux=()=>`${onglets(1)}<div class="gr">Vos réseaux (glisser pour ordonner)</div>${[["linkedin","linkedin.com/in/camille-moreau"],["instagram","instagram.com/camille.dessine"],["x","x.com/camillemoreau"]].map(([n,u])=>`<div class="reseau"><span class="poignee">⋮⋮</span>${disc(n,{t:26,bg:"#12355b"})}<div class="saisie">${u}</div><span class="outil">✕</span></div>`).join("")}<div class="gr">Ajouter</div><div class="choix">${tousReseaux.map(([n,t,on])=>`<div class="${on?"on":""}">${disc(n,{t:28,bg:marques[n]})}${t}</div>`).join("")}</div><div class="gr">Style des icônes</div><div class="styles">${[["Rond",{},1],["Arrondi",{r:6}],["Contour",{bg:"#fff",fg:"#12355b",bord:"#12355b"}],["Marques",{bg:"#0a66c2"}],["Glyphe",{bg:"transparent",fg:"#12355b",i:18}]].map(([t,o,on])=>`<div class="${on?"on":""}">${disc("linkedin",Object.assign({t:28,bg:"#12355b"},o))}${t}</div>`).join("")}</div><div class="interdoc">Dessins vectoriels, convertis en images nettes (écrans Retina) et joints au message. Quatre réseaux au plus restent lisibles.</div>`;
+const apercu=m=>`<section class="apercu"><div class="titre" style="padding:0 0 8px">Aperçu chez le destinataire</div>${lettre(m,true,"padding:18px 14px;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden")}<div class="barrebas"><span style="font-size:11px;color:var(--t2);margin-right:auto">Images jointes, aucun lien distant</span><span class="bouton">Copier</span><span class="bouton pri">Enregistrer</span></div></section>`;
+const fond=(ed=edIdentite,m="vitrine")=>feux(22,24)+listeS(0)+barreS(0)+`<section class="editeur">${ed()}</section>`+apercu(m);
+const voile=c=>fond()+`<div class="voile"></div>${c}`;
+const cadrage=()=>`<div class="feuille xl" style="width:820px"><h2>Cadrer la photo</h2><p>Faites glisser l'image pour la placer. L'original n'est pas modifié.</p><div style="display:flex;gap:20px"><div class="cadrage"><img src="img/portrait.png" alt=""><div class="masque"></div><div class="tiers"></div><small>Glisser pour déplacer · pincer ou molette pour zoomer</small></div><div style="flex:1"><div class="gr" style="margin-top:0">Forme</div><div class="seg onglets"><span class="on">Rond</span><span>Arrondi</span><span>Carré</span><span>Portrait</span></div><div class="gr">Zoom</div><div class="curseur" style="--v:38%"></div><div class="gr">Redresser</div><div class="curseur" style="--v:50%"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="bouton">Centrer sur le visage</span><span class="bouton">Pivoter 90°</span></div><div class="gr">Réglages</div><div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px">Noir et blanc<span class="interrupteur off" style="background:var(--ctl)"></span></div><div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-top:10px">Liseré de la couleur<span class="interrupteur"></span></div><div class="gr">Taille réelle</div><div style="background:#fff;border-radius:8px;padding:12px;display:flex;gap:18px;align-items:center;--a:#12355b">${photo(84)}${photo(56)}${photo(40)}</div></div></div><div class="actions"><span class="bouton" style="margin-right:auto">Changer d'image…</span><span class="bouton">Annuler</span><span class="bouton pri">Utiliser cette photo</span></div></div>`;
+const zone=(x,y,l,h,t)=>`<div class="zone" style="left:${x}px;top:${y}px;width:${l}px;height:${h}px"><b>${t}</b></div>`;
+const exemple=()=>`<div style="position:relative;background:#fff;border-radius:8px;height:340px;overflow:hidden"><div style="position:absolute;left:20px;top:40px;width:480px;--a:#1f6f54"><div class="sig" style="--a:#1f6f54;width:480px"><table style="width:100%"><tr><td style="width:106px">${photo(92,"50%","filter:grayscale(1)")}</td><td><div style="${GE};font-size:22px">Hélène Rivage</div><div style="font-size:12.5px;margin-bottom:7px">Avocate associée</div>${infos({plat:1},["tel","mail","web"]).replace(P.tel,"+33 1 00 00 00 00").replace(P.mail,"h.rivage@rivage.example").replace(P.web,"rivage.example")}</td><td style="width:30px">${reseaux({t:28},["linkedin","x","facebook"],"column",8)}</td></tr></table><div style="margin-top:20px">${banniere("Matinale juridique","Le 22 janvier à Lyon","S'inscrire",A,"#fff","#a8cfbd",480)}</div></div></div>${zone(18,40,100,104,"Photo ronde")}${zone(126,36,250,126,"Nom, fonction, contacts")}${zone(464,36,40,114,"Réseaux")}${zone(18,184,486,92,"Bannière")}</div>`;
+const apprendre=()=>`<div class="feuille xl"><h2>Apprendre d'un exemple</h2><p>MAiLS étudie la mise en page d'une signature que vous lui donnez et en fait un modèle à vos informations. L'analyse se fait sur ce Mac.</p><div class="seg" style="width:max-content;margin-bottom:12px"><span class="on">Image ou capture</span><span>Fichier HTML ou .eml</span><span>Code collé</span><span>Adresse d'une page web</span><span>Message reçu</span></div><div style="display:grid;grid-template-columns:526px 1fr;gap:18px"><div>${exemple()}<div class="interdoc">Seuls la disposition, les couleurs, les polices et le style des icônes sont repris. Les textes, la photo et le logo de l'exemple ne sont jamais réutilisés.</div></div><div><div class="titre" style="padding:0 0 6px">Ce que MAiLS a compris</div>${[["Disposition","Photo à gauche, texte, réseaux en colonne"],["Couleurs",'<span class="pastilles"><i style="background:#1f6f54"></i><i style="background:#a8cfbd"></i><i style="background:#222"></i></span>'],["Polices","Nom avec empattements, texte sans"],["Contacts","Pictogrammes sans fond"],["Réseaux","Disques pleins, en colonne"],["Bannière","Pleine largeur, bouton à droite"]].map(([l,v])=>`<div class="trouve" style="min-height:38px"><em>${l}</em><span class="coupe">${v}</span><span class="case">✓</span></div>`).join("")}<div class="cp" style="margin-top:10px"><label>Nom du modèle</label><div class="saisie">Cabinet Rivage</div></div></div></div><div class="actions"><span style="margin-right:auto;font-size:12px;color:var(--t2);align-self:center">Reconstitution proche, à retoucher si besoin</span><span class="bouton">Annuler</span><span class="bouton pri">Créer le modèle</span></div></div>`;
+const sources=()=>`<div class="feuille large"><h2>Reprendre une signature existante</h2><p>MAiLS lit la source que vous choisissez et en extrait les informations, sur ce Mac uniquement. La source n'est pas modifiée.</p>${[["envoi","#30b0c7","Mes messages envoyés","Les signatures repérées en bas de vos derniers envois.","Analyser"],["boite","#0a84ff","Apple Mail","Vous choisissez le dossier des signatures de Mail.","Choisir le dossier…"],["page","#ff9f0a","Un fichier","Signature de Mail, page HTML, message .eml ou carte .vcf.","Choisir un fichier…"],["ecrire","#5e5ce6","Coller un texte","Une signature copiée depuis n'importe quelle application.","Coller"]].map(([i,c,t,s,b])=>`<div class="src">${tuile(i,c)}<span><b>${t}</b><small>${s}</small></span><span class="bouton">${b}</span></div>`).join("")}<div class="actions"><span class="bouton">Annuler</span></div></div>`;
+const trouve=(l,v,o={})=>`<div class="trouve"><em>${l}</em><span class="coupe">${v}</span>${o.doute?`<span class="doute">à vérifier</span>`:""}<span class="case${o.non?" non":""}">${o.non?"":"✓"}</span></div>`;
+const revue=()=>`<div class="feuille large" style="width:900px"><h2>Informations trouvées</h2><p>3 signatures différentes repérées dans vos messages envoyés. Décochez ce que vous ne voulez pas reprendre.</p><div class="seg" style="width:max-content;margin-bottom:12px"><span class="on">La plus utilisée (86 messages)</span><span>Variante 2 (14)</span><span>Variante 3 (3)</span></div><div class="rev"><div><div class="titre" style="padding:0 0 6px">Signature d'origine</div><div class="lettre" style="font-size:12.5px">--<br>Camille Moreau<br>Directrice artistique - ATELIER NORD<br>12 rue des Arts 06000 NICE<br>Tél. 04 93 00 00 00 / 06 00 00 00 00<br>camille@atelier-nord.example<br>www.atelier-nord.example<br><span style="color:#777">Pensez à l'environnement avant d'imprimer.</span></div></div><div>${trouve("Nom",P.nom)}${trouve("Fonction",P.poste)}${trouve("Société","Atelier Nord",{doute:1})}${trouve("Téléphone",P.tel)}${trouve("Mobile",P.mob)}${trouve("E-mail",P.mail)}${trouve("Site web",P.web)}${trouve("Adresse",P.adr)}${trouve("Mention","Pensez à l'environnement…",{non:1})}</div></div><div class="actions"><span class="bouton">Retour</span><span class="bouton pri">Créer la signature</span></div></div>`;
+const galerie=()=>feux(22,24)+listeS(0)+barreS(1)+`<div class="grille">${MODELES.map(([m,n,d])=>`<div class="mod${m==="vitrine"?" sel":""}"><span class="t">${n}<small>${d}</small></span><div class="vignette"><div>${M[m]()}</div></div></div>`).join("")}<div class="mod"><span class="t">Cabinet Rivage<small>appris</small></span><div class="vignette"><div style="--a:#1f6f54">${M.vitrine().replace('class="sig"','class="sig" style="--a:#1f6f54"')}</div></div></div><div class="mod" style="align-items:center;justify-content:center;gap:10px;color:var(--t2);font-size:12px;text-align:center">${ic("apprendre")}Apprendre d'un exemple…</div></div>`;
+const planche=()=>`<div class="planche">${MODELES.map(([m,n,d])=>`<figure><figcaption><b>${n}</b> · ${d}</figcaption>${lettre(m,false)}</figure>`).join("")}</div>`;
+const ecrans=[
+["Planche des modèles, taille réelle","Dix modèles avec les mêmes informations fictives. La couleur, la photo, le logo, les réseaux et la bannière sont réglables dans chacun.",planche,"planche-f"],
+["Fenêtre Signatures","Liste à gauche, contenu au centre, aperçu à droite, mis à jour à la frappe.",()=>fond(),"sg"],
+["Réseaux sociaux","Douze réseaux, cinq styles d'icônes vectorielles.",()=>fond(edReseaux),"sg"],
+["Importer et cadrer une photo","Depuis un fichier, Photos ou un glisser-déposer ; MAiLS place d'abord le cadre sur le visage.",()=>voile(cadrage()),"sg"],
+["Apprendre d'un exemple","Une capture, un fichier, du code ou une page web : MAiLS en tire un modèle modifiable.",()=>voile(apprendre()),"sg"],
+["Choisir un modèle","La galerie reprend vos informations ; les modèles appris s'ajoutent à la suite.",galerie,"sg"],
+["Reprendre une signature existante","Quatre sources, toujours à votre demande.",()=>voile(sources()),"sg"],
+["Vérifier les informations extraites","Rien n'est repris sans votre accord ; ce qui est incertain est signalé.",()=>voile(revue()),"sg"],
+];
+const q=new URLSearchParams(location.search);
+let theme=q.get("theme")||"sombre";
+function dessiner(){
+  const sombre=theme==="auto"?matchMedia("(prefers-color-scheme: dark)").matches:theme==="sombre";
+  const s=q.get("s");
+  document.getElementById("pages").innerHTML=ecrans.map(([t,e,f,cl],k)=>s&&+s!==k+1?"":`<section class="ecran"><h3>${k+1}. ${t}</h3><p class="exp">${e}</p><div class="cadre"><div class="f round ${sombre?"sombre":""} ${cl||""}">${f()}</div></div></section>`).join("");
+  ajuster();
+}
+function ajuster(){document.querySelectorAll(".cadre").forEach(c=>{const f=c.firstElementChild,w=f.offsetWidth,h=f.offsetHeight,k=Math.min(1,c.clientWidth/w);f.style.transform=`scale(${k})`;f.style.margin=k<1?"0":"0 auto";c.style.height=h*k+"px"})}
+addEventListener("resize",ajuster);
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{theme=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-pressed",x===b));dessiner()});
+document.querySelector(`[data-t="${theme}"]`).setAttribute("aria-pressed","true");
+dessiner();
+</script></body></html>
