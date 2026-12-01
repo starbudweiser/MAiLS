@@ -36,7 +36,7 @@
 "status.offline" = "Offline: %@";
 "status.authFailed" = "Password refused";
 "setup.title" = "Add your iCloud account";
-"setup.explain" = "MAiLS reads your iCloud mail without ever changing it. Use an app-specific password, not your Apple ID password. It’s kept in your Keychain.";
+"setup.explain" = "MAiLS changes your iCloud mail only when you ask it to. Use an app-specific password, not your Apple Account password. It is kept in the Keychain.";
 "setup.address" = "iCloud address";
 "setup.password" = "App-specific password";
 "setup.help" = "Create an app-specific password";
@@ -59,7 +59,7 @@
 "about.tagline" = "A macOS mail client: simple, readable, safe and light.";
 "about.authors" = "Stéphan Le Gac Savoye";
 "about.license" = "All rights reserved.";
-"about.disclaimer" = "MAiLS reads your mail without ever changing it.";
+"about.disclaimer" = "MAiLS changes your mail only when you ask it to.";
 "about.credit" = "Made with Claude Code.";
 "date.yesterday" = "Yesterday";
 
@@ -120,3 +120,13 @@
 "appearance.theme" = "Theme";
 "upd.autoShort" = "Check automatically (once a day)";
 "upd.downloadShort" = "Download";
+"menu.message" = "Message";
+"action.archive" = "Archive";
+"action.trash" = "Move to Trash";
+"action.inbox" = "Move back to Inbox";
+"action.markRead" = "Mark as Read";
+"action.markUnread" = "Mark as Unread";
+"action.undoMove" = "Undo Move";
+"action.failed.title" = "The server refused the action";
+"action.failed.message" = "The message was put back. %@";
+"action.failed.ok" = "OK";

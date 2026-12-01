@@ -144,6 +144,7 @@ class Folder:
         self.flags = {}            # uid -> set de drapeaux
         self.expunged = set()
         self.cache = {}
+        self.moved = {}            # uid -> (en-têtes, corps) des messages arrivés par COPY ou MOVE
 
     @property
     def uidnext(self):
@@ -152,7 +153,16 @@ class Folder:
     def uids(self):
         return [u for u in range(1, self.count + 1) if u not in self.expunged]
 
+    def receive(self, source, uid):
+        """Ajoute au dossier une copie du message `uid` de `source`, avec ses drapeaux."""
+        content, flags = source.message(uid), set(source.flag_set(uid))
+        self.count += 1
+        self.moved[self.count] = content
+        self.flags[self.count] = flags
+
     def message(self, uid):
+        if uid in self.moved:
+            return self.moved[uid]
         m = self.cache.get(uid)
         if m is None:
             h, b = gen_message(self.name, uid)
@@ -209,7 +219,8 @@ def internal_date(uid):
 
 
 class Server:
-    def __init__(self, inbox_count, extra_folders=False, tree=False):
+    def __init__(self, inbox_count, extra_folders=False, tree=False, no_move=False):
+        self.capabilities = "IMAP4rev1 IDLE UIDPLUS ENABLE CHILDREN" + ("" if no_move else " MOVE")
         self.folders = {
             "INBOX": Folder("INBOX", inbox_count),
             "Sent": Folder("Sent", 120, r"\Sent"),
@@ -264,7 +275,7 @@ class Server:
                 w.write(f"* {len(folder.uids())} EXISTS\r\n".encode())
 
     async def handle(self, reader, writer):
-        writer.write(b"* OK [CAPABILITY IMAP4rev1 IDLE UIDPLUS ENABLE CHILDREN] Serveur de test MAiLS pret.\r\n")
+        writer.write(f"* OK [CAPABILITY {self.capabilities}] Serveur de test MAiLS pret.\r\n".encode())
         selected = None
         authed = False
         while True:
@@ -292,13 +303,13 @@ class Server:
             log_command(cmd, args.partition(" ")[0] if cmd == "UID" else "")
             try:
                 if cmd == "CAPABILITY":
-                    out(b"* CAPABILITY IMAP4rev1 IDLE UIDPLUS ENABLE CHILDREN\r\n")
+                    out(f"* CAPABILITY {self.capabilities}\r\n".encode())
                     out(f"{tag} OK Capability completed.\r\n".encode())
                 elif cmd == "LOGIN":
                     m = re.match(r'"?([^" ]+)"? "?([^" ]+)"?$', args)
                     if m and m.group(1) == "test" and m.group(2) == "test":
                         authed = True
-                        out(f"{tag} OK [CAPABILITY IMAP4rev1 IDLE UIDPLUS ENABLE CHILDREN] Logged in\r\n".encode())
+                        out(f"{tag} OK [CAPABILITY {self.capabilities}] Logged in\r\n".encode())
                     else:
                         out(f"{tag} NO [AUTHENTICATIONFAILED] Authentication failed.\r\n".encode())
                 elif not authed and cmd not in ("LOGOUT", "NOOP"):
@@ -358,6 +369,28 @@ class Server:
                             cur = cur | new if m.group(2) == "+" else cur - new if m.group(2) == "-" else new
                             selected.flags[u] = cur
                         out(f"{tag} OK Store completed\r\n".encode())
+                    elif sub in ("COPY", "MOVE"):
+                        spec, _, name = subargs.strip().partition(" ")
+                        target = self.folders.get(name.strip().strip('"'))
+                        if sub == "MOVE" and "MOVE" not in self.capabilities.split():
+                            out(f"{tag} BAD Unsupported UID command\r\n".encode())
+                        elif target is None:
+                            out(f"{tag} NO [TRYCREATE] Mailbox doesn't exist\r\n".encode())
+                        else:
+                            uids = parse_set(spec, selected)
+                            for u in uids:
+                                target.receive(selected, u)
+                            if sub == "MOVE":
+                                for u in uids:
+                                    selected.expunged.add(u)
+                                    out(f"* {u} EXPUNGE\r\n".encode())
+                            self.notify_exists(target)
+                            out(f"{tag} OK {sub.title()} completed\r\n".encode())
+                    elif sub == "EXPUNGE":
+                        for u in parse_set(subargs.strip(), selected):
+                            if r"\Deleted" in selected.flag_set(u):
+                                selected.expunged.add(u)
+                        out(f"{tag} OK Expunge completed\r\n".encode())
                     else:
                         out(f"{tag} BAD Unsupported UID command\r\n".encode())
                 elif cmd == "NOOP":
@@ -451,12 +484,13 @@ async def main():
     ap.add_argument("--log", default=None)
     ap.add_argument("--extra-folders", action="store_true", help="ajoute Factures, « Été » et Junk")
     ap.add_argument("--tree", action="store_true", help="ajoute un gros arbre de dossiers sur 6 niveaux")
+    ap.add_argument("--no-move", action="store_true", help="n'annonce pas MOVE (essai du repli COPY + UID EXPUNGE)")
     args = ap.parse_args()
     global LOG_PATH
     LOG_PATH = args.log
     if LOG_PATH:
         open(LOG_PATH, "w").close()
-    srv = Server(args.messages, args.extra_folders, args.tree)
+    srv = Server(args.messages, args.extra_folders, args.tree, args.no_move)
     server = await asyncio.start_server(srv.handle, "127.0.0.1", args.port, limit=1 << 20)
     print(f"prêt 127.0.0.1:{args.port} INBOX={args.messages}", flush=True)
     async with server:

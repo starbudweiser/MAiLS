@@ -10,7 +10,7 @@
 5. **Mode lecture par défaut** (texte épuré), bascule vers l'original.
 
 ## 1. Principes (dans l'ordre de tes critères)
-1. **Sécurité par construction** : ce que l'appli ne peut pas faire n'est pas dans le code (V0 sans aucune commande qui modifie le serveur ; pas de JavaScript ; pas de contenu distant ; secrets seulement au Trousseau).
+1. **Sécurité par construction** : ce que l'appli ne peut pas faire n'est pas dans le code (la synchro et la lecture ne modifient rien ; seules les actions demandées écrivent, et aucune n’efface définitivement ; pas de JavaScript ; pas de contenu distant ; secrets seulement au Trousseau).
 2. **Simplicité** : une seule base de données, pas de service, pas de démon, pas de réglage obligatoire.
 3. **Légèreté** : démarrage depuis la base locale (la liste s'affiche avant tout réseau), mémoire bornée, pas de polling.
 4. **Lisibilité** : mode lecture par défaut (voir § 6).
@@ -41,7 +41,7 @@ Les corps ne sont jamais téléchargés en masse : à l'ouverture d'un message, 
 - **Démarrage** : ouvre la base → affiche la liste (aucun réseau) → synchronise en arrière-plan.
 - **Synchro** (éprouvée) : récents d'abord, par fenêtres de 1 000, reprenable (`sync_floor`), incrémentale (`uid_next`), `UIDVALIDITY` géré, drapeaux et suppressions réconciliés. À ajouter : CONDSTORE/QRESYNC quand le serveur les annonce (supprime la passe complète sur les drapeaux), IDLE sur INBOX avec renouvellement avant 29 min, reconnexion avec attente croissante.
 - **Lecture d'un message** : cache → sinon téléchargement → MIME → nettoyage → affichage (§ 6). N'altère jamais l'état sur le serveur (`BODY.PEEK`, pas de `\Seen` implicite : le « lu » est une action explicite et locale d'abord).
-- **Actions (V1)** : mise à jour **locale immédiate**, enregistrée dans `pending_ops`, rejouée vers le serveur (`UID STORE`, `UID MOVE`), annulable tant que non confirmée ; en cas de refus, retour arrière visible.
+- **Actions (V1)** : mise à jour **locale immédiate**, enregistrée dans `pending_ops` (migration v4), rejouée vers le serveur par la connexion de travail après `SELECT` (`UID STORE`, `UID MOVE`, à défaut `UID COPY` + `UID EXPUNGE` des seuls UID visés ; refus sans MOVE ni UIDPLUS). Un déplacement attend 8 s, pendant lesquelles il s'annule. Hors ligne, l'action attend la reconnexion. Refus du serveur : l'action est défaite et une alerte le dit. `UIDVALIDITY` changé : l'action est abandonnée. Aucune suppression définitive.
 - **Envoi (V2)** : message écrit dans `outbox`, délai d'annulation de 10 s, puis SMTP ; une copie en « Envoyés » ; jamais d'envoi sans trace locale.
 - **Recherche** : FTS5 locale (`from:`, `to:`, `has:attachment`, `is:unread`) ; la saisie est neutralisée (aucune syntaxe FTS5 ne peut la faire échouer).
 - **Erreurs** : chaque compte a un état visible (connecté, hors ligne, mot de passe refusé). Aucune erreur n'est avalée en silence.
@@ -69,7 +69,7 @@ Un acteur `AccountSession` par compte : il possède ses connexions IMAP (une pou
 
 ## 8. Versions
 - **V0 — lecture seule** : comptes (Trousseau), synchro, liste, lecteur, recherche. Utilisée une semaine à côté d'Apple Mail avant d'aller plus loin.
-- **V1 — actions** : lu/non lu, archiver, corbeille, drapeau (file `pending_ops`).
+- **V1 — actions** (faite le 01/12/2026) : lu/non lu, archiver, corbeille, retour en Réception, annulation (file `pending_ops`). Le drapeau est prêt dans le moteur, pas encore dans l'interface (repère à maquetter).
 - **V2 — envoi** : rédaction, SMTP, annulation 10 s, signature.
 - **V3 — productivité** : palette ⌘K, snooze, rappels de suivi, désabonnement en un clic (RFC 8058), nettoyage par expéditeur.
 

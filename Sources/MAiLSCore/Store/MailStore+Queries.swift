@@ -83,7 +83,7 @@ extension MailStore {
             try Row.fetchAll(db, sql: """
                 SELECT f.id, f.path, f.role, f.uid_validity, f.pinned, f.delimiter, f.last_sync_at, f.status_messages, f.status_unseen,
                        COUNT(m.id) AS total, COALESCE(SUM(CASE WHEN m.flags & 1 = 0 THEN 1 ELSE 0 END), 0) AS unread
-                FROM folders f LEFT JOIN messages m ON m.folder_id = f.id
+                FROM folders f LEFT JOIN messages m ON m.folder_id = f.id AND m.hidden = 0
                 WHERE f.account_id = ? GROUP BY f.id
                 """, arguments: [accountID]).map { row in
                 // Compteurs lus par STATUS : toujours les plus récents quand ils existent (une synchro du dossier les efface,
@@ -131,6 +131,7 @@ extension MailStore {
             sql = "SELECT \(select) FROM messages m WHERE 1 = 1"
         }
         if let folderID = query.folderID { sql += " AND m.folder_id = ?"; args.append(folderID) }
+        sql += " AND m.hidden = 0"
         if search?.unreadOnly == true { sql += " AND m.flags & 1 = 0" }
         sql += tail
         args += extra

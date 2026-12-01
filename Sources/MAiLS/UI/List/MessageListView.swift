@@ -34,6 +34,10 @@ struct MessageListView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let table = ListTableView()
+        table.model = model
+        let menu = NSMenu()
+        menu.delegate = context.coordinator
+        table.menu = menu
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("message"))
         column.resizingMask = .autoresizingMask
         table.addTableColumn(column)
@@ -63,7 +67,7 @@ struct MessageListView: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
         static let pageSize = 200
         let model: AppModel
         weak var table: NSTableView?
@@ -108,6 +112,14 @@ struct MessageListView: NSViewRepresentable {
                 self.inFlight = []
                 self.suppressSelection = true
                 table.reloadData()
+                let advance = self.model.takeAdvanceSelection()
+                if advance, selected >= 0, count > 0 {
+                    table.deselectAll(nil)  // sinon la même ligne reste « choisie » et le nouveau message ne s'ouvre pas
+                    self.suppressSelection = false
+                    self.model.setListCount(count)
+                    await self.select(row: min(selected, count - 1))
+                    return
+                }
                 if keepSelection, selected >= 0 {
                     // Les nouveaux messages arrivent en haut : la ligne choisie descend d'autant.
                     let moved = selected + (count - oldCount)
@@ -120,6 +132,44 @@ struct MessageListView: NSViewRepresentable {
                 self.model.setListCount(count)
             }
         }
+
+        /// Choisit une ligne dont la page n'est peut-être pas encore chargée : le message s'ouvre.
+        private func select(row: Int) async {
+            guard let query else { return }
+            let page = row / Self.pageSize
+            let gen = generation
+            let rows = (try? await model.store.page(query, offset: page * Self.pageSize, limit: Self.pageSize)) ?? []
+            guard gen == generation, let table else { return }
+            pages[page] = rows
+            table.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: 0))
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            table.scrollRowToVisible(row)
+        }
+
+        // MARK: Menu contextuel
+
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            menu.removeAllItems()
+            guard let table, table.clickedRow >= 0 else { return }
+            // Le menu agit sur la ligne cliquée : elle devient la ligne choisie.
+            table.selectRowIndexes(IndexSet(integer: table.clickedRow), byExtendingSelection: false)
+            guard model.selectedMessage != nil else { return }
+            func item(_ title: String, _ action: Selector) {
+                let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                entry.target = self
+                menu.addItem(entry)
+            }
+            if model.canMove(toRole: "archive") { item(L("action.archive"), #selector(archive)) }
+            if model.canMove(toRole: "trash") { item(L("action.trash"), #selector(trash)) }
+            if model.canMove(toRole: "inbox") { item(L("action.inbox"), #selector(restore)) }
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            item(model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead))
+        }
+
+        @objc private func archive() { model.move(toRole: "archive") }
+        @objc private func trash() { model.move(toRole: "trash") }
+        @objc private func restore() { model.move(toRole: "inbox") }
+        @objc private func toggleRead() { model.toggleRead() }
 
         private func summary(at row: Int) -> MessageSummary? {
             pages[row / Self.pageSize]?[safe: row % Self.pageSize]
@@ -167,18 +217,25 @@ struct MessageListView: NSViewRepresentable {
     }
 }
 
-/// `J` et `K` descendent et montent dans la liste (comme dans le PRD) ; les flèches fonctionnent déjà.
+/// Clavier de la liste : `J` / `K` (ou les flèches) pour se déplacer, `E` archiver, `#` ou ⌫ corbeille, `M` lu / non lu,
+/// `Z` annuler le dernier déplacement.
 private final class ListTableView: NSTableView {
+    weak var model: AppModel?
+
     override func keyDown(with event: NSEvent) {
         guard let chars = event.charactersIgnoringModifiers, event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
             return super.keyDown(with: event)
         }
-        switch chars {
+        switch event.characters == "#" ? "#" : chars {
         case "j", "k":
             let target = selectedRow + (chars == "j" ? 1 : -1)
             guard target >= 0, target < numberOfRows else { return }
             selectRowIndexes(IndexSet(integer: target), byExtendingSelection: false)
             scrollRowToVisible(target)
+        case "e": if !event.isARepeat { model?.move(toRole: "archive") }
+        case "#", "\u{7F}": if !event.isARepeat { model?.move(toRole: "trash") }
+        case "m": if !event.isARepeat { model?.toggleRead() }
+        case "z": if !event.isARepeat { model?.undoMove() }
         default:
             super.keyDown(with: event)
         }

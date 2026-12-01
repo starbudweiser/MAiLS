@@ -36,7 +36,7 @@
 "status.offline" = "Hors ligne : %@";
 "status.authFailed" = "Mot de passe refusé";
 "setup.title" = "Ajouter votre compte iCloud";
-"setup.explain" = "MAiLS lit votre courrier iCloud sans jamais le modifier. Utilisez un mot de passe d’application, pas le mot de passe de votre identifiant Apple. Il est gardé dans le Trousseau.";
+"setup.explain" = "MAiLS ne modifie votre courrier iCloud que lorsque vous le demandez. Utilisez un mot de passe d’application, pas le mot de passe de votre identifiant Apple. Il est gardé dans le Trousseau.";
 "setup.address" = "Adresse iCloud";
 "setup.password" = "Mot de passe d’application";
 "setup.help" = "Créer un mot de passe d’application";
@@ -59,7 +59,7 @@
 "about.tagline" = "Client de messagerie pour macOS : simple, lisible, sûr et léger.";
 "about.authors" = "Stéphan Le Gac Savoye";
 "about.license" = "Tous droits réservés.";
-"about.disclaimer" = "MAiLS lit votre courrier sans jamais le modifier.";
+"about.disclaimer" = "MAiLS ne modifie votre courrier que lorsque vous le demandez.";
 "about.credit" = "Fait avec Claude Code.";
 "date.yesterday" = "Hier";
 
@@ -120,3 +120,13 @@
 "appearance.theme" = "Thème";
 "upd.autoShort" = "Rechercher automatiquement (une fois par jour)";
 "upd.downloadShort" = "Télécharger";
+"menu.message" = "Message";
+"action.archive" = "Archiver";
+"action.trash" = "Mettre à la corbeille";
+"action.inbox" = "Replacer dans la Réception";
+"action.markRead" = "Marquer comme lu";
+"action.markUnread" = "Marquer comme non lu";
+"action.undoMove" = "Annuler le déplacement";
+"action.failed.title" = "Action refusée par le serveur";
+"action.failed.message" = "Le message a été remis à sa place. %@";
+"action.failed.ok" = "OK";

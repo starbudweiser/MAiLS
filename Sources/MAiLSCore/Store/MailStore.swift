@@ -148,6 +148,25 @@ public final class MailStore: Sendable {
             try db.execute(sql: "ALTER TABLE folders ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
             try db.execute(sql: "ALTER TABLE folders ADD COLUMN delimiter TEXT")
         }
+        m.registerMigration("v4") { db in
+            // Actions de l'utilisateur en attente du serveur : appliquées tout de suite ici, annulables tant qu'elles ne sont pas parties.
+            try db.execute(sql: "ALTER TABLE messages ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: """
+                CREATE TABLE pending_ops (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                    folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+                    uid_validity INTEGER NOT NULL,
+                    uid INTEGER NOT NULL,
+                    kind TEXT NOT NULL,
+                    value INTEGER NOT NULL DEFAULT 0,
+                    target TEXT,
+                    not_before REAL NOT NULL,
+                    claimed INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX pending_ops_message ON pending_ops(folder_id, uid);
+                """)
+        }
         return m
     }
 
@@ -237,6 +256,7 @@ public final class MailStore: Sendable {
     private func wipeNow(folderID: Int64) async throws {
         try await pool.write { db in
             try db.execute(sql: "DELETE FROM messages WHERE folder_id = ?", arguments: [folderID])
+            try db.execute(sql: "DELETE FROM pending_ops WHERE folder_id = ?", arguments: [folderID])  // les UID visés n'existent plus
             try db.execute(
                 sql: "UPDATE folders SET uid_next = NULL, sync_floor = NULL WHERE id = ?", arguments: [folderID])
         }
@@ -271,6 +291,7 @@ public final class MailStore: Sendable {
                     h.unsubscribeURL, h.unsubscribeOneClick ? 1 : 0,
                 ])
             }
+            try Self.reapplyPendingFlags(db, folderID: folderID)
         }
     }
 
@@ -308,20 +329,21 @@ public final class MailStore: Sendable {
                 try del.execute(arguments: [folderID, Int64(uid)])
                 removed += 1
             }
+            try Self.reapplyPendingFlags(db, folderID: folderID)
             return (updated, removed)
         }
     }
 
     public func messageCount(folderID: Int64) async throws -> Int {
         try await pool.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM messages WHERE folder_id = ?", arguments: [folderID]) ?? 0
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM messages WHERE folder_id = ? AND hidden = 0", arguments: [folderID]) ?? 0
         }
     }
 
     public func unreadCount(folderID: Int64) async throws -> Int {
         try await pool.read { db in
             try Int.fetchOne(
-                db, sql: "SELECT COUNT(*) FROM messages WHERE folder_id = ? AND flags & 1 = 0", arguments: [folderID]) ?? 0
+                db, sql: "SELECT COUNT(*) FROM messages WHERE folder_id = ? AND hidden = 0 AND flags & 1 = 0", arguments: [folderID]) ?? 0
         }
     }
 

@@ -53,6 +53,31 @@ struct DovecotTests {
         #expect(before == after, "la lecture a modifié la boîte (drapeaux ou fichiers)")
     }
 
+    /// Les commandes d'écriture sur un vrai serveur : drapeau, déplacement par MOVE et par le repli, retour à l'état de départ.
+    @Test(arguments: [true, false]) func actionsSurUnVraiServeur(useMove: Bool) async throws {
+        try await IMAPSession.withSession(endpoint: endpoint) { session in
+            try await session.login(username: "test", password: "test")
+            var features = try await session.features()
+            #expect(features.move && features.uidPlus)
+            if !useMove { features.move = false }
+            let source = try await session.select("Sent")
+            let uid = try #require(try await session.fetchAllFlags().keys.max())
+            try await session.setFlag(.flagged, to: true, uids: [uid])
+            #expect(try await session.fetchAllFlags()[uid]?.contains(.flagged) == true)
+            try await session.setFlag(.flagged, to: false, uids: [uid])
+            #expect(try await session.fetchAllFlags()[uid]?.contains(.flagged) == false)
+
+            let junkBefore = try await session.status("Trash").messages
+            try await session.move(uids: [uid], to: "Trash", features: features)
+            #expect(try await session.fetchAllFlags()[uid] == nil)
+            #expect(try await session.status("Trash").messages == junkBefore + 1)
+            let moved = try await session.select("Trash")
+            try await session.move(uids: [moved.uidNext - 1], to: "Sent", features: features)
+            #expect(try await session.status("Trash").messages == junkBefore)
+            #expect(try await session.status("Sent").messages == source.exists)
+        }
+    }
+
     @Test func idleSeReveille() async throws {
         // Livre un message dans Trash (non utilisé ailleurs) et attend la notification IDLE.
         let maildir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

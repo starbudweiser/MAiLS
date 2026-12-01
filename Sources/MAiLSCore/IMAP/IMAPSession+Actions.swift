@@ -1,0 +1,64 @@
+import Foundation
+import IMAPCommands
+import NIOIMAP
+
+/// Les seules commandes qui modifient le serveur. Chacune répond à une action explicite de l'utilisateur (voir `AccountSession.perform`).
+/// Aucune suppression définitive : « supprimer » déplace vers la Corbeille.
+extension IMAPSession {
+    public struct Features: Sendable, Equatable {
+        public var move: Bool
+        public var uidPlus: Bool
+    }
+
+    public func features() async throws -> Features {
+        try await connection.send(.capability) { _, responses in
+            var features = Features(move: false, uidPlus: false)
+            for try await response in responses {
+                switch response {
+                case .untagged(.capabilityData(let list)):
+                    features = Features(move: list.contains(.move), uidPlus: list.contains(.uidPlus))
+                case .tagged(let tagged):
+                    do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("CAPABILITY : \(tagged.state)") }
+                default:
+                    break
+                }
+            }
+            return features
+        }
+    }
+
+    /// Ajoute ou retire un drapeau (`UID STORE ±FLAGS.SILENT`). Le dossier doit être ouvert par `select`.
+    public func setFlag(_ flag: MessageFlags, to value: Bool, uids: [UInt32]) async throws {
+        let imapFlags: [Flag] = flag == .seen ? [.seen] : flag == .flagged ? [.flagged] : []
+        guard !imapFlags.isEmpty, let set = Self.set(uids) else { return }
+        let change: StoreFlags = value ? .add(silent: true, list: imapFlags) : .remove(silent: true, list: imapFlags)
+        try await run(.uidStore(.set(set), [], .flags(change)), "UID STORE")
+    }
+
+    /// Déplace des messages du dossier ouvert vers `path` : `UID MOVE`, ou à défaut copie, marquage et `UID EXPUNGE` **de ces seuls UID**.
+    /// Sans MOVE ni UIDPLUS, on refuse : un `EXPUNGE` global effacerait aussi des messages que personne n'a demandé d'effacer.
+    public func move(uids: [UInt32], to path: String, features: Features) async throws {
+        guard let set = Self.set(uids) else { return }
+        let target = MailboxName(Array(path.utf8))
+        if features.move {
+            try await run(.uidMove(.set(set), target), "UID MOVE")
+        } else if features.uidPlus {
+            try await run(.uidCopy(.set(set), target), "UID COPY")
+            try await run(.uidStore(.set(set), [], .flags(.add(silent: true, list: [.deleted]))), "UID STORE")
+            try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
+        } else {
+            throw MoteurError.commandFailed("Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS).")
+        }
+    }
+
+    private func run(_ command: Command, _ name: String) async throws {
+        let tagged = try await connection.send(command) { _, responses in try await responses.waitForCompletion() }
+        do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("\(name) : \(tagged.state)") }
+    }
+
+    private static func set(_ uids: [UInt32]) -> MessageIdentifierSetNonEmpty<UID>? {
+        var set = MessageIdentifierSet<UID>()
+        for uid in uids where uid > 0 { set.formUnion(MessageIdentifierSet(UID(rawValue: uid))) }
+        return MessageIdentifierSetNonEmpty(set: set)
+    }
+}

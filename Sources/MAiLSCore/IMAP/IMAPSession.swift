@@ -72,8 +72,8 @@ public struct RawHeaderMessage: Sendable {
     public var headerBytes: [UInt8]
 }
 
-/// Une session IMAP ouverte (un compte, une connexion). Lecture seule par conception : les dossiers
-/// s'ouvrent en `EXAMINE`, et cette version n'expose aucune commande qui modifie le serveur.
+/// Une session IMAP ouverte (un compte, une connexion). La synchro et la lecture ouvrent les dossiers en `EXAMINE` ;
+/// seules les actions demandées par l'utilisateur ouvrent un dossier en écriture (voir `IMAPSession+Actions.swift`).
 public struct IMAPSession: Sendable {
     let connection: IMAPConnection
     let endpoint: ServerEndpoint
@@ -153,8 +153,16 @@ public struct IMAPSession: Sendable {
 
     /// Ouvre un dossier **en lecture seule** (`EXAMINE`).
     public func examine(_ path: String) async throws -> MailboxStatus {
-        let name = MailboxName(Array(path.utf8))
-        return try await connection.send(.examine(name)) { _, responses in
+        try await open(path, command: .examine(MailboxName(Array(path.utf8))), name: "EXAMINE")
+    }
+
+    /// Ouvre un dossier en écriture (`SELECT`) : réservé aux actions de l'utilisateur.
+    public func select(_ path: String) async throws -> MailboxStatus {
+        try await open(path, command: .select(MailboxName(Array(path.utf8))), name: "SELECT")
+    }
+
+    private func open(_ path: String, command: Command, name commandName: String) async throws -> MailboxStatus {
+        try await connection.send(command) { _, responses in
             var exists: Int?
             var uidNext: UID?
             var uidValidity: UIDValidity?
@@ -169,14 +177,14 @@ public struct IMAPSession: Sendable {
                     default: break
                     }
                 case .tagged(let tagged):
-                    do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("EXAMINE \(path) : \(tagged.state)") }
+                    do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("\(commandName) \(path) : \(tagged.state)") }
                 default:
                     break
                 }
             }
-            guard let exists else { throw MoteurError.protocolViolation("EXAMINE sans EXISTS") }
-            guard let uidNext else { throw MoteurError.protocolViolation("EXAMINE sans UIDNEXT") }
-            guard let uidValidity else { throw MoteurError.protocolViolation("EXAMINE sans UIDVALIDITY") }
+            guard let exists else { throw MoteurError.protocolViolation("\(commandName) sans EXISTS") }
+            guard let uidNext else { throw MoteurError.protocolViolation("\(commandName) sans UIDNEXT") }
+            guard let uidValidity else { throw MoteurError.protocolViolation("\(commandName) sans UIDVALIDITY") }
             return MailboxStatus(exists: exists, uidNext: uidNext.rawValue, uidValidity: UInt32(uidValidity))
         }
     }

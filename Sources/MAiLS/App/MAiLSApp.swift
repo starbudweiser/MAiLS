@@ -23,6 +23,8 @@ struct MAiLSApp: App {
             RootView().environment(model)
         }
         .defaultSize(width: 1180, height: 760)
+        .defaultLaunchBehavior(.presented)  // la fenêtre principale s'ouvre à chaque lancement, même si elle était fermée
+        .restorationBehavior(.disabled)
         .windowResizability(.contentMinSize)  // la taille choisie par l'utilisateur ne change jamais d'elle-même
         .windowStyle(.hiddenTitleBar)
         .commands {
@@ -38,6 +40,18 @@ struct MAiLSApp: App {
             CommandGroup(replacing: .sidebar) {
                 Button(model.sidebarHidden ? L("sidebar.show") : L("sidebar.hide")) { model.toggleSidebar() }
                     .keyboardShortcut("s", modifiers: [.command, .option])
+            }
+            CommandMenu(L("menu.message")) {
+                Button(L("action.archive")) { model.move(toRole: "archive") }
+                    .keyboardShortcut("a", modifiers: [.command, .control]).disabled(!model.canMove(toRole: "archive"))
+                Button(L("action.trash")) { model.move(toRole: "trash") }.disabled(!model.canMove(toRole: "trash"))
+                Button(L("action.inbox")) { model.move(toRole: "inbox") }.disabled(!model.canMove(toRole: "inbox"))
+                Divider()
+                Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
+                    .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil)
+                Divider()
+                Button(L("action.undoMove")) { model.undoMove() }
+                    .keyboardShortcut("z", modifiers: [.command, .option]).disabled(model.undoableMoves.isEmpty)
             }
             CommandMenu(L("menu.account")) {
                 Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("r")

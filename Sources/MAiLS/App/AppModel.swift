@@ -31,6 +31,13 @@ final class AppModel {
     private(set) var listCount = 0
     private(set) var reader: ReaderState = .none
     private(set) var selectedUID: UInt32?
+    private(set) var selectedMessage: MessageSummary?
+    /// Déplacements encore annulables (le plus récent en dernier).
+    private(set) var undoableMoves: [[Int64]] = []
+    /// Après un déplacement, la liste choisit le message qui prend la place.
+    private var advanceSelection = false
+    /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
+    private static let undoDelay: Duration = .seconds(8)
     var readerMode: ReaderMode = .reading
     var showSetup = false
     var setupError: String?
@@ -58,6 +65,7 @@ final class AppModel {
         didSet {
             guard oldValue != selectedFolderID else { return }
             selectedUID = nil
+            selectedMessage = nil
             reader = .none
             rebuildQuery()
             openSelectedFolderIfNeeded()
@@ -136,6 +144,11 @@ final class AppModel {
             for await state in await newSession.states() {
                 guard let self else { return }
                 self.apply(state)
+            }
+        })
+        observers.append(Task { [weak self] in
+            for await message in await newSession.actionFailures() {
+                self?.showActionFailure(message)
             }
         })
         observers.append(Task { [weak self] in
@@ -401,9 +414,74 @@ final class AppModel {
         query = nil
         reader = .none
         selectedUID = nil
+        selectedMessage = nil
+        undoableMoves = []
         selectedFolderID = nil
         syncState = .stopped
         showSetup = true
+    }
+
+    // MARK: Actions sur le message choisi
+
+    private func folder(role: String) -> FolderSummary? { folders.first { $0.role == role } }
+
+    /// Vrai si le message choisi peut aller dans le dossier de ce rôle (il existe et on n'y est pas déjà).
+    func canMove(toRole role: String) -> Bool {
+        guard selectedMessage != nil, let target = folder(role: role), let current = selectedFolder else { return false }
+        // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
+        if role == "inbox" { return ["archive", "trash", "junk"].contains(current.role) }
+        return target.id != current.id
+    }
+
+    func move(toRole role: String) {
+        guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = selectedFolderID,
+              let uid = selectedMessage?.uid
+        else { return }
+        advanceSelection = true
+        clearSelection()
+        Task {
+            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: [uid], delay: Self.undoDelay),
+                  !ids.isEmpty
+            else { return }
+            undoableMoves.append(ids)
+            try? await Task.sleep(for: Self.undoDelay)
+            undoableMoves.removeAll { $0 == ids }
+        }
+    }
+
+    func undoMove() {
+        guard let session, let ids = undoableMoves.popLast() else { return }
+        Task { _ = try? await session.undo(ids) }
+    }
+
+    /// Rend vrai une seule fois après un déplacement (lu par la liste quand elle se recharge).
+    func takeAdvanceSelection() -> Bool {
+        defer { advanceSelection = false }
+        return advanceSelection
+    }
+
+    var selectedIsRead: Bool { selectedMessage?.flags.contains(.seen) ?? false }
+
+    func toggleRead() {
+        guard let session, let folderID = selectedFolderID, var message = selectedMessage else { return }
+        let read = !message.flags.contains(.seen)
+        if read { message.flags.insert(.seen) } else { message.flags.remove(.seen) }
+        selectedMessage = message
+        let uid = message.uid
+        Task { try? await session.perform(.seen(read), folderID: folderID, uids: [uid]) }
+    }
+
+    /// Le serveur a refusé : l'action est déjà défaite, on le dit sur la fenêtre.
+    private func showActionFailure(_ detail: String) {
+        let alert = NSAlert()
+        alert.messageText = L("action.failed.title")
+        alert.informativeText = L("action.failed.message", detail)
+        alert.addButton(withTitle: L("action.failed.ok"))
+        if let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
+            alert.beginSheetModal(for: window)
+        } else {
+            alert.runModal()
+        }
     }
 
     // MARK: Lecture d'un message
@@ -411,6 +489,7 @@ final class AppModel {
     func open(_ summary: MessageSummary) {
         guard selectedUID != summary.uid || reader.isNone else { return }
         selectedUID = summary.uid
+        selectedMessage = summary
         reader = .loading
         openTask?.cancel()
         guard let session, let folderID = selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
@@ -432,6 +511,7 @@ final class AppModel {
     }
 
     func clearSelection() {
+        selectedMessage = nil
         selectedUID = nil
         reader = .none
         openTask?.cancel()

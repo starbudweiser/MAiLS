@@ -3,7 +3,7 @@ import Foundation
 /// Le moteur d'un compte, de bout en bout : deux connexions IMAP (une pour le travail, une pour IDLE sur la Réception),
 /// synchro continue des cinq dossiers principaux, tous les autres dossiers listés et synchronisés à l'ouverture
 /// (`openFolder`), ouverture des messages à la demande, reconnexion automatique avec attente croissante.
-/// Lecture seule : rien ici ne modifie le serveur (voir `IMAPSession`).
+/// Le serveur n'est modifié que par les actions explicites de l'utilisateur (`perform`).
 public actor AccountSession {
     public enum State: Sendable, Equatable {
         case stopped
@@ -48,6 +48,9 @@ public actor AccountSession {
     }
     private var bodyRequests: [BodyRequest] = []
     private var syncQueue: [SyncRequest] = []
+
+    private var failureListeners: [UUID: AsyncStream<String>.Continuation] = [:]
+    private var wakeTask: Task<Void, Never>?
 
     private var workWaiter: CheckedContinuation<Void, Never>?
     private var workPending = false
@@ -98,11 +101,40 @@ public actor AccountSession {
     public func stop() {
         tasks.forEach { $0.cancel() }
         tasks = []
+        wakeTask?.cancel()
         failPending(MoteurError.offline)
         signalWork()
         wakeCredentialWaiters()
         setState(.stopped)
     }
+
+    /// Action de l'utilisateur : appliquée tout de suite dans la base, envoyée au serveur après `delay` (le temps de l'annuler).
+    /// Hors ligne, elle attend la reconnexion. Rend les identifiants à passer à `undo`.
+    @discardableResult
+    public func perform(_ action: MailAction, folderID: Int64, uids: [UInt32], delay: Duration = .zero) async throws -> [Int64] {
+        let seconds = Double(delay.components.seconds) + Double(delay.components.attoseconds) / 1e18
+        let ids = try await store.enqueue(
+            action, accountID: accountID, folderID: folderID, uids: uids, notBefore: Date().addingTimeInterval(seconds))
+        signalWork()
+        return ids
+    }
+
+    /// Annule des actions pas encore envoyées. Rend le nombre d'actions défaites (0 : trop tard).
+    @discardableResult
+    public func undo(_ ids: [Int64]) async throws -> Int {
+        try await store.cancelOps(ids)
+    }
+
+    /// Messages à montrer quand le serveur refuse une action (elle a alors été défaite ici).
+    public func actionFailures() -> AsyncStream<String> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream<String>.makeStream()
+        failureListeners[id] = continuation
+        continuation.onTermination = { [weak self] _ in Task { await self?.removeFailureListener(id) } }
+        return stream
+    }
+
+    private func removeFailureListener(_ id: UUID) { failureListeners.removeValue(forKey: id) }
 
     /// Resynchronisation complète demandée par l'utilisateur.
     public func refresh() {
@@ -229,10 +261,12 @@ public actor AccountSession {
             do {
                 try await IMAPSession.withSession(endpoint: config.endpoint) { session in
                     try await session.login(username: config.username, password: password)
+                    let features = try await session.features()
                     try await self.discoverFolders(session)
                     backoff = 2
+                    try await self.store.releaseOps(accountID: self.accountID)
                     self.queueSync(role: nil, reconcile: true)
-                    try await self.serveLoop(session)
+                    try await self.serveLoop(session, features: features)
                 }
             } catch {
                 if Task.isCancelled || error is CancellationError { break }
@@ -285,13 +319,75 @@ public actor AccountSession {
         try await store.setFolderStatuses(accountID: accountID, results)
     }
 
-    private func serveLoop(_ session: IMAPSession) async throws {
+    /// Envoie au serveur les actions arrivées à échéance, dossier par dossier. Rend faux s'il n'y avait rien.
+    private func runPendingOps(_ session: IMAPSession, features: IMAPSession.Features) async throws -> Bool {
+        let ops = try await store.claimDueOps(accountID: accountID)
+        guard !ops.isEmpty else { return false }
+        var remaining = ops[...]
+        while let first = remaining.first {
+            // Un lot : mêmes dossier, validité et action, dans l'ordre des demandes.
+            let batch = Array(remaining.prefix { $0.folderID == first.folderID && $0.uidValidity == first.uidValidity && $0.action == first.action })
+            remaining = remaining.dropFirst(batch.count)
+            do {
+                let status = try await session.select(first.folderPath)
+                guard status.uidValidity == first.uidValidity else {
+                    try await store.failOps(batch.map(\.id))  // les UID visés ne désignent plus les mêmes messages
+                    continue
+                }
+                let uids = batch.map(\.uid)
+                switch first.action {
+                case .seen(let on): try await session.setFlag(.seen, to: on, uids: uids)
+                case .flagged(let on): try await session.setFlag(.flagged, to: on, uids: uids)
+                case .move(let target): try await session.move(uids: uids, to: target, features: features)
+                }
+                try await store.completeOps(batch)
+                if case .move(let target) = first.action { refreshAfterMove(to: target) }
+            } catch let error as MoteurError {
+                switch error {
+                case .commandFailed, .protocolViolation:
+                    try await store.failOps(batch.map(\.id))
+                    for listener in failureListeners.values { listener.yield(Self.describe(error)) }
+                default:
+                    throw error  // connexion perdue : les actions seront reprises après la reconnexion
+                }
+            }
+        }
+        return true
+    }
+
+    /// La destination d'un déplacement : on la resynchronise si elle est suivie, sinon on relit ses compteurs.
+    private func refreshAfterMove(to path: String) {
+        if let role = folderPaths.first(where: { $0.value == path })?.key {
+            queueSync(role: role, reconcile: false)
+        } else if openedPaths.contains(path) {
+            queueSync(role: nil, path: path, reconcile: false)
+        } else if folderIDs[path] != nil, !statusQueue.contains(path) {
+            statusQueue.append(path)
+        }
+    }
+
+    /// Réveille la boucle quand la prochaine action différée arrive à échéance.
+    private func scheduleWake() async throws {
+        wakeTask?.cancel()
+        guard let next = try await store.nextOpDate(accountID: accountID) else { return }
+        wakeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0.05, next.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            await self?.signalWork()
+        }
+    }
+
+    private func serveLoop(_ session: IMAPSession, features: IMAPSession.Features) async throws {
         var current: String?
         while true {
             try Task.checkCancellation()
             if !bodyRequests.isEmpty {
                 let request = bodyRequests.removeFirst()
                 current = try await serve(request, session, current: current)
+                continue
+            }
+            if try await runPendingOps(session, features: features) {
+                current = nil  // un dossier a été ouvert en écriture : on le rouvrira en lecture au besoin
                 continue
             }
             if !syncQueue.isEmpty {
@@ -304,6 +400,7 @@ public actor AccountSession {
                 continue
             }
             if case .online = state {} else { setState(.online(since: Date())) }
+            try await scheduleWake()
             await waitForWork()
             if reconnectRequested { reconnectRequested = false; throw MoteurError.offline }
         }
