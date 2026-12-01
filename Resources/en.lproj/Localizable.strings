@@ -104,3 +104,8 @@
 "upd.err.download" = "The download failed.";
 "upd.err.signature" = "The update’s signature is not valid.";
 "upd.err.version" = "The update does not match the announced version.";
+
+"appearance.title" = "Appearance";
+"appearance.dark" = "Dark";
+"appearance.light" = "Light";
+"appearance.system" = "System";

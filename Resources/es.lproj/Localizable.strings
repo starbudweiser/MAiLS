@@ -104,3 +104,8 @@
 "upd.err.download" = "La descarga ha fallado.";
 "upd.err.signature" = "La firma de la actualización no es válida.";
 "upd.err.version" = "La actualización no corresponde a la versión anunciada.";
+
+"appearance.title" = "Apariencia";
+"appearance.dark" = "Oscuro";
+"appearance.light" = "Claro";
+"appearance.system" = "Sistema";

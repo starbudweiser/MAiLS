@@ -5,6 +5,7 @@
 // Dépendances à copier avec ce fichier (appli de barre de menus) : WindowPresent.swift (window.present()), BrandStyle.swift
 // (coloration de la lettre minuscule du nom, règle « Nom de l'appli ») et BrandName.swift (Brand.name : à remplacer par le nom de l'appli).
 import AppKit
+import SwiftUI
 
 /// Fenêtre « À propos » : version, auteurs, licence. Textes dans les fichiers de langue (L).
 /// Fenêtre à nous plutôt que le panneau standard, dont la zone de texte a une hauteur fixe qui rogne les textes longs.
@@ -76,6 +77,8 @@ enum About {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = L("about.menu")
         window.isReleasedWhenClosed = false
+        window.backgroundColor = NSColor(Socle.C.surface)  // pas d'autre clair que le sable (règle Socle)
+        window.titlebarAppearsTransparent = true
         let content = NSView()
         content.addSubview(stack)
         NSLayoutConstraint.activate([

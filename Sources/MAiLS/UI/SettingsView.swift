@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Réglages (⌘,) : mise à jour automatique et manuelle.
-struct UpdateSettingsView: View {
+/// Réglages (⌘,) : apparence, mise à jour automatique et manuelle.
+struct SettingsView: View {
+    @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
     @State private var auto = Updater.shared.autoCheck
 
@@ -19,6 +20,11 @@ struct UpdateSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Socle.M.space3) {
+            Text(L("appearance.title")).socle(Socle.T.title).foregroundStyle(Socle.C.textStrong)
+            SocleSegmented(
+                options: Appearance.allCases, selection: appearance, label: { $0.label }, tone: { _ in .neutral },
+                onSelect: { appearance = $0; $0.apply() })
+            Rectangle().fill(Socle.C.border).frame(height: 1)
             Text(L("upd.title")).socle(Socle.T.title).foregroundStyle(Socle.C.textStrong)
             Toggle(L("upd.auto"), isOn: $auto)
                 .socle(Socle.T.body)

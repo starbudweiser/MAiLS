@@ -7,7 +7,7 @@ struct MAiLSApp: App {
 
     init() {
         _ = NSApplication.shared  // Socle.apply() a besoin de NSApp, pas encore créé à ce stade
-        Socle.apply()
+        Appearance.saved.apply()
         Socle.brand(Brand.name, color: Brand.logoColor)
         do {
             _model = State(initialValue: try AppModel.makeDefault())
@@ -43,7 +43,7 @@ struct MAiLSApp: App {
                 Button(L("menu.removeAccount")) { model.showRemoveConfirmation = true }.disabled(model.account == nil)
             }
         }
-        Settings { UpdateSettingsView() }
+        Settings { SettingsView() }
     }
 }
 

@@ -7,13 +7,13 @@ Référence : `/Volumes/SKYRIM/TOOLS/DESIGN/Socle` (README, `tokens.json`) ; ver
 - Zéro transparence, zéro flou (`Material`, `NSVisualEffectView` interdits), zéro ombre portée, zéro dégradé. Surfaces mates séparées par des filets de 1 px.
 - Aucune valeur de couleur, de police ou de dimension en dur dans les vues : tout vient de `Sources/MAiLS/UI/Socle.swift` (`Socle.C.*` couleurs, `Socle.M.*` mesures, `Socle.T.*` styles de texte, boutons `SocleButtonStyle`, champs `.socleField()`).
 - `Socle.swift` est **généré** (ne pas le modifier à la main). Il est tenu à jour automatiquement : `Socle/sync_apps.sh` (lancé par le hook après toute modification de Socle) inclut ce projet via `EXTRA_SWIFT_APPS`. À la main : `/Volumes/SKYRIM/TOOLS/DESIGN/Socle/sync_apps.sh`.
-- Thème sombre par défaut (`Socle.apply()`), clair et système disponibles.
+- Thème sombre par défaut ; réglage « Apparence » (⌘,) : Sombre, Clair (sable de Socle, seul clair), Système (`UI/Appearance.swift`). Rôles de Socle : chrome (bandeau, barre latérale, panneau de lecture) en `surfaceRaised` / `surface`, liste des messages en `bg`, ligne choisie en `surfaceSelected`.
 
 ## 2. Traduction pour un client mail
 | Besoin | Socle |
 |---|---|
 | Fond de fenêtre / liste / lecture | `bg` · `surface` · `bg` (lecture sur `surface` en 15 px `Socle.T.reading`) |
-| Barre latérale, barre d'en-tête | `surfaceRaised`, barre de 40 px (`Socle.M.sizeBar`) sur toute la largeur |
+| Barre latérale, haut de fenêtre | `surfaceRaised` ; bandeau de titre « Mix 2 » de 52 px (`UI/TitleBand.swift`, copie du modèle Socle `swift/TitleBand.swift`), actions de 28 px |
 | Ligne survolée / sélectionnée | `surfaceHover` / `surfaceSelected` + filet d'accent de 2 px à gauche |
 | Non lu | pastille 7 px `accent` ; sujet en `labelStrong` |
 | Appel principal d'un écran (un seul) : Rédiger, Envoyer, Enregistrer | `action` (ambre), libellé `onAction` |

@@ -23,7 +23,7 @@ struct MessageColumn: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Socle.C.surface)
+        .background(Socle.C.bg)
     }
 
     private var currentRole: String? { model.folders.first(where: { $0.id == model.selectedFolderID })?.role }
@@ -266,6 +266,18 @@ final class MessageCellView: NSTableCellView {
 
     override var isFlipped: Bool { true }
 
+    /// Une couleur de calque est figée à sa pose : on la reprend quand le thème change.
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        paintDot()
+    }
+
+    private func paintDot() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            dot.layer?.backgroundColor = NSColor(Socle.C.accent).cgColor
+        }
+    }
+
     private static func label(_ font: NSFont) -> NSTextField {
         let f = NSTextField(labelWithString: "")
         f.font = font
@@ -301,7 +313,7 @@ final class MessageCellView: NSTableCellView {
         subjectField.textColor = NSColor(unread ? Socle.C.text : Socle.C.textSubtle)
         dateField.textColor = NSColor(Socle.C.textSubtle)
         dot.isHidden = !unread
-        dot.layer?.backgroundColor = NSColor(Socle.C.accent).cgColor
+        paintDot()
         setAccessibilityLabel([unread ? "•" : nil, who, subject, date].compactMap { $0 }.joined(separator: ", "))
         needsLayout = true
     }

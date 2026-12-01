@@ -104,3 +104,8 @@
 "upd.err.download" = "Le téléchargement a échoué.";
 "upd.err.signature" = "La signature de la mise à jour n’est pas valide.";
 "upd.err.version" = "La mise à jour ne correspond pas à la version annoncée.";
+
+"appearance.title" = "Apparence";
+"appearance.dark" = "Sombre";
+"appearance.light" = "Clair";
+"appearance.system" = "Système";

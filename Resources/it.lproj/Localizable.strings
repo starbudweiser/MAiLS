@@ -104,3 +104,8 @@
 "upd.err.download" = "Il download è fallito.";
 "upd.err.signature" = "La firma dell’aggiornamento non è valida.";
 "upd.err.version" = "L’aggiornamento non corrisponde alla versione annunciata.";
+
+"appearance.title" = "Aspetto";
+"appearance.dark" = "Scuro";
+"appearance.light" = "Chiaro";
+"appearance.system" = "Sistema";

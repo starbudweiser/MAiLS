@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — les trois designs</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:16px;font-variant-numeric:tabular-nums}
+.outils{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;margin-bottom:12px;color:#fff}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:4px}
+.groupe button{font:inherit;color:#fff;background:none;border:0;border-radius:4px;padding:5px 12px;cursor:pointer}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+#arrondis{display:none;gap:10px;align-items:center;flex-wrap:wrap}
+#arrondis.on{display:flex}
+#note{color:#e9e5da;font-size:12px;margin-bottom:10px;min-height:16px}
+#cadre{overflow:hidden}
+
+/* ---------- Jetons communs (Socle) ---------- */
+.f{--bg:#ece3d0;--creux:#e6dcc4;--surface:#f7f1e3;--haute:#f7f1e3;--flot:#f7f1e3;--ctl:#e1d6bd;--choisi:#dbcdae;--filet:#d6c9ab;--filet2:#e3d9c1;--fort:#1c180e;--t:#2b2619;--t2:#5c533d;--t3:#5f553e;--acc:#0369a1;--ok:#276038;
+  width:1180px;height:760px;background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;transform-origin:0 0;position:relative}
+.f.sombre{--bg:#131316;--creux:#0c0c0e;--surface:#1c1c1f;--haute:#232327;--flot:#2c2c31;--ctl:#2c2c31;--choisi:#35353a;--filet:#303035;--filet2:#26262a;--fort:#fff;--t:#f5f5f7;--t2:#98989f;--t3:#8a8a92;--acc:#0a84ff;--ok:#30d158}
+.nom i{font-style:normal;color:#FF6B2B}
+.feu{position:absolute;width:14px;height:14px;border-radius:50%;z-index:2}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.etat{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t2);white-space:nowrap}
+.etat::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.coupe{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.texte{padding:24px;font-size:15px;line-height:1.55;max-width:600px}
+.texte p{margin-bottom:16px}
+.adr{display:grid;grid-template-columns:28px 1fr;row-gap:4px;font-size:12px}
+.adr dt{color:var(--t2)}
+.bas{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--t3)}
+.seg{display:flex;gap:2px;background:var(--creux);padding:2px}
+.seg span{padding:5px 12px;font-size:12px;color:var(--t2)}
+.seg span.on{background:var(--ctl);color:var(--t)}
+.msg{flex:none;height:58px;position:relative}
+.msg .haut{display:flex;justify-content:space-between;gap:8px}
+.msg .de{font-weight:500;color:var(--t2)}
+.msg .date{font-size:11px;color:var(--t3);white-space:nowrap}
+.msg .objet{display:block;margin-top:5px;color:var(--t3)}
+.msg.nonlu .de{font-weight:700;color:var(--fort)}
+.msg.nonlu .objet{color:var(--t)}
+.pousse{margin-left:auto}
+
+/* ---------- 1. Socle standard ---------- */
+.socle{display:flex;flex-direction:column}
+.socle .bandeau{height:52px;flex:none;background:var(--haute);border-bottom:1px solid var(--filet);display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:12px;position:relative}
+.socle .nom{position:absolute;left:104px;font-size:15px;font-weight:700;color:var(--fort)}
+.champ{background:var(--creux);color:var(--t3);display:flex;align-items:center;padding:0 12px;white-space:nowrap}
+.bandeau .champ{width:300px;height:28px}
+.socle .btn{width:46px;height:28px;border-radius:4px;background:var(--ctl);display:flex;align-items:center;justify-content:center}
+.socle .corps,.actuel .corps{flex:1;display:flex;min-height:0}
+.socle .corps{padding:12px;gap:12px}
+.socle aside,.socle .liste,.socle .lecture{border:1px solid var(--filet);border-radius:4px}
+aside,.liste,.lecture{display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.socle aside,.actuel aside{width:260px;background:var(--surface)}
+.socle .liste,.actuel .liste{width:300px;background:var(--bg)}
+.socle .lecture,.actuel .lecture{flex:1;background:var(--surface)}
+.filigrane{position:absolute;width:130%;right:-30%;bottom:-62px;color:var(--fort);opacity:.05}
+.socle aside .champ,.actuel aside .champ{height:36px;margin:12px}
+.ligne{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-left:2px solid transparent;font-weight:600;position:relative}
+.ligne b{margin-left:auto;font-weight:400;font-size:11px;color:var(--t2)}
+.ligne .ic{color:var(--t2)}
+.ligne.sel{background:var(--choisi);border-left-color:var(--acc);color:var(--fort)}
+.ligne.arbre{height:28px;gap:8px}
+.chev{width:10px;color:var(--t2);flex:none}
+.section{padding:14px 16px 6px;font-weight:700;color:var(--t2);position:relative}
+.pied{margin-top:auto;padding:12px 16px;font-size:11px;color:var(--t2);position:relative}
+.titrepage{padding:12px 12px 10px;border-bottom:1px solid var(--filet);background:var(--haute)}
+.titrepage h1{font-size:18px;letter-spacing:.025em;color:var(--fort)}
+.titrepage p{font-size:11px;color:var(--t2);margin-top:2px}
+.socle .msg,.actuel .msg{padding:8px 12px 0 27px;border-bottom:1px solid var(--filet2);border-left:2px solid transparent}
+.socle .msg.nonlu::before,.actuel .msg.nonlu::before{content:"";position:absolute;left:10px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.socle .msg.sel,.actuel .msg.sel{background:var(--choisi);border-left-color:var(--acc)}
+.socle .entete,.actuel .entete{padding:16px;border-bottom:1px solid var(--filet)}
+.entete h2{font-size:18px;color:var(--fort);margin-bottom:10px}
+.socle .seg,.actuel .seg{border-radius:4px}.socle .seg span,.actuel .seg span{border-radius:4px}
+.actuel{display:flex;flex-direction:column}
+.actuel .bandeau{height:52px;flex:none;background:var(--haute);border-bottom:1px solid var(--filet);display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:12px;position:relative}
+.actuel .nom{position:absolute;left:104px;font-size:15px;font-weight:700;color:var(--fort)}
+.actuel .btn{width:46px;height:28px;border-radius:4px;background:var(--ctl);display:flex;align-items:center;justify-content:center}
+.actuel aside,.actuel .liste{border-right:1px solid var(--filet)}
+.chemin{height:32px;flex:none;display:flex;align-items:center;padding:0 12px;font-weight:700;border-bottom:1px solid var(--filet);background:var(--haute)}
+
+/* ---------- 2. Flat Mat et 3. Flat Round : surfaces posées ---------- */
+.pose{position:absolute;box-shadow:0 0 0 .5px var(--filet)}
+.panneau{left:8px;top:8px;bottom:8px;width:300px;background:var(--haute);display:flex;flex-direction:column}
+.rangee{height:46px;flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 10px}
+.rond{display:flex;align-items:center;justify-content:center;background:var(--ctl);flex:none}
+.capsule{display:flex;align-items:center;gap:8px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);white-space:nowrap}
+.cherche{background:var(--ctl);color:var(--t2);display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap}
+.carte{left:316px;top:60px;right:8px;bottom:8px;background:var(--surface);display:flex;overflow:hidden}
+.carte .liste{width:330px;border-right:.5px solid var(--filet);padding:6px;gap:2px}
+.carte .lecture{flex:1}
+.carte .entete{padding:18px 24px 14px;border-bottom:.5px solid var(--filet)}
+.barre{position:absolute;left:316px;right:8px;top:8px;height:44px;display:flex;align-items:center;gap:10px}
+.identite{height:44px;padding:0 16px 0 8px}
+.identite b{display:block;font-weight:600}.identite small{display:block;font-size:11px;color:var(--t2)}
+.tuile{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex:none}
+.rang{display:flex;align-items:center;gap:10px;margin:0 10px;padding:0 10px;flex:none;white-space:nowrap}
+.titre{padding:12px 20px 5px;font-size:11px;font-weight:600;color:var(--t2);flex:none}
+.compte{margin-left:auto;font-size:12px;color:var(--t2)}
+.piedp{margin-top:auto;display:flex;gap:8px;padding:8px 10px 10px}
+.piedp .capsule{flex:1;height:34px;padding:0 14px;background:var(--ctl);box-shadow:none}
+.piedp small{color:var(--t2);font-size:12px}
+
+/* Flat Mat */
+.mat .panneau{border-radius:13px}
+.mat .carte{border-radius:12px}
+.mat .rond{width:36px;height:36px;border-radius:50%;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.mat .rangee .rond{width:30px;height:30px;border-radius:8px;background:none;box-shadow:none;color:var(--t2)}
+.mat .piedp .rond{width:30px;height:30px;margin-top:2px;box-shadow:none;background:none}
+.mat .cherche{height:30px;margin:0 10px 4px;border-radius:999px}
+.mat .capsule{border-radius:999px}
+.mat .barre .cherche{height:36px;width:260px;margin:0;border-radius:999px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.mat .tuile{border-radius:27%;background:var(--ctl)}
+.mat .rang{height:32px;border-radius:10px}
+.mat .rang.sel{background:var(--choisi)}
+.mat .rang .tuile{width:22px;height:22px}
+.mat .rang .tuile .ic{width:13px;height:13px}
+.mat .pastille{margin-left:auto;min-width:20px;height:18px;border-radius:999px;background:#ff453a;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.mat .msg{padding:9px 10px 0 24px;border-radius:10px}
+.mat .msg.sel{background:var(--choisi)}
+.mat .msg.nonlu::before{content:"";position:absolute;left:9px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.mat .seg{border-radius:999px}.mat .seg span{border-radius:999px}
+
+/* Flat Round (rayon réglable) */
+.round{--r:12px}
+.round .panneau,.round .carte{border-radius:var(--r)}
+.round .rond{width:36px;height:36px;border-radius:calc(var(--r)*1.5);background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.round .rangee .rond{width:30px;height:30px;border-radius:calc(var(--r)*.75);background:none;box-shadow:none;color:var(--t2)}
+.round .piedp .rond{width:34px;height:34px;box-shadow:none;background:var(--ctl)}
+.round .cherche{height:32px;margin:0 10px 4px;border-radius:calc(var(--r)*1.5)}
+.round .capsule{border-radius:calc(var(--r)*1.5)}
+.round .piedp .capsule{border-radius:calc(var(--r)*.75)}
+.round .barre .cherche{height:36px;width:260px;margin:0;background:var(--haute);box-shadow:0 0 0 .5px var(--filet)}
+.round .tuile{border-radius:calc(var(--r)*.75);color:#fff}
+.round .rang{height:36px;border-radius:var(--r)}
+.round .rang.sel{background:var(--choisi);font-weight:600}
+.round .rang .tuile{width:24px;height:24px}
+.round .rang .tuile .ic{width:14px;height:14px}
+.round .pastille{margin-left:auto;min-width:22px;height:20px;border-radius:calc(var(--r)*.75);background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.round .msg{padding:10px 10px 0 52px;border-radius:var(--r)}
+.round .msg.sel{background:var(--choisi)}
+.avatar{position:absolute;left:10px;top:13px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.round .msg.nonlu .avatar::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--surface)}
+.round .seg{border-radius:calc(var(--r)*1.5)}.round .seg span{border-radius:calc(var(--r)*1.5)}
+.etiquette{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:calc(var(--r)*.75);background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-size:11px;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="outils">
+  <div class="groupe" data-g="design">
+    <button data-v="socle" aria-pressed="true">Socle standard</button>
+    <button data-v="mat" aria-pressed="false">Flat Mat</button>
+    <button data-v="round" aria-pressed="false">Flat Round</button>
+    <button data-v="actuel" aria-pressed="false">(version actuelle)</button>
+  </div>
+  <div class="groupe" data-g="theme">
+    <button data-v="sable" aria-pressed="true">Clair sable</button>
+    <button data-v="sombre" aria-pressed="false">Sombre</button>
+  </div>
+  <div id="arrondis">
+    <label>Arrondis <input type="range" id="r" min="0" max="24" value="12"> <output id="rv">12 px</output></label>
+    <div class="groupe" data-g="rayon">
+      <button data-v="4" aria-pressed="false">Net</button><button data-v="8" aria-pressed="false">Doux</button><button data-v="12" aria-pressed="true">mFRAMES</button><button data-v="18" aria-pressed="false">Rond</button><button data-v="24" aria-pressed="false">Très rond</button>
+    </div>
+  </div>
+</div>
+<div id="note"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="boite" viewBox="0 0 16 16"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4"/></symbol>
+  <symbol id="envoi" viewBox="0 0 16 16"><path d="M14 2L2 7l5 2 2 5zM7 9l7-7"/></symbol>
+  <symbol id="page" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zM9 2v3h3"/></symbol>
+  <symbol id="archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6 9h4"/></symbol>
+  <symbol id="corbeille" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 10h6.6L12 4"/></symbol>
+  <symbol id="dossier" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14V13H2z"/></symbol>
+  <symbol id="recharger" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M11.5 1.5v3h-3"/></symbol>
+  <symbol id="loupe" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+  <symbol id="laterale" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 3v10"/></symbol>
+  <symbol id="reglages" viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/><circle cx="10" cy="5" r="2" fill="var(--haute)"/><circle cx="6" cy="11" r="2" fill="var(--haute)"/></symbol>
+</svg>
+
+<div id="cadre"></div>
+
+<script>
+const ic=n=>`<svg class="ic"><use href="#${n}"/></svg>`;
+const nom=`<span class="nom">MA<i>i</i>LS</span>`;
+const dossiers=[["boite","Réception",74,"#0a84ff"],["envoi","Envoyés",0,"#30b0c7"],["page","Brouillons",3,"#ff9f0a"],["archive","Archive",0,"#5e5ce6"],["corbeille","Corbeille",0,"#ff453a"]];
+const arbre=[["ADMINISTRATIONS",73,"#bf5af2"],["EMPLOI",11,"#30b158"],["PERSONNEL",21,"#5e5ce6"],["PROFESSIONNEL",12,"#30b0c7"]];
+const msgs=[["Chloé Martin","Devis pour la maquette du nouveau site",1,1,"#bf5af2"],["Support Facture","Votre facture de novembre",1,0,"#ff9f0a"],["Anna Rossi","Réunion de jeudi décalée à 15 h",1,0,"#30b0c7"],["Maria García","Photos de la livraison",0,0,"#5e5ce6"],["Zoë Müller","Re: Budget de fin d'année",0,0,"#248a3d"],["Newsletter Hebdo","Les nouveautés de la semaine",1,0,"#ff453a"],["José Álvarez","Contrat signé, à archiver",0,0,"#5e5ce6"],["Renée Léger","Confirmation de rendez-vous",0,0,"#30b0c7"],["Atelier Nord","Commande expédiée",0,0,"#ff9f0a"],["Camille Petit","Invitation pour le 12 décembre",0,0,"#bf5af2"]];
+const messages=(n,avatar)=>msgs.slice(0,n).map(([d,o,u,s,c])=>`<div class="msg${u?" nonlu":""}${s?" sel":""}">${avatar?`<span class="avatar" style="background:${c}">${d.split(" ").map(m=>m[0]).join("")}</span>`:""}<div class="haut"><span class="de coupe">${d}</span><span class="date">01/12/2026</span></div><span class="objet coupe">${o}</span></div>`).join("");
+const feux=(x,y)=>["#ff5f57","#febc2e","#28c840"].map((c,i)=>`<span class="feu" style="left:${x+i*23}px;top:${y}px;background:${c}"></span>`).join("");
+const lecture=etat=>`<div class="entete"><h2>Devis pour la maquette du nouveau site</h2><dl class="adr"><dt>De</dt><dd>Chloé Martin &lt;chloe@exemple.fr&gt;</dd><dt>À</dt><dd>moi@exemple.fr</dd></dl><div class="bas"><span>mardi 1 décembre 2026 à 11:39</span><div class="seg"><span class="on">Lecture</span><span>Original</span></div></div></div>
+<div class="texte"><p>Bonjour,</p><p>Voici le devis pour la maquette du nouveau site. Il couvre les écrans principaux, deux séries de retours et la livraison des fichiers sources.</p><p>Dis-moi si le calendrier te convient, je bloque la semaine dès ton accord.</p><p>Bonne journée,<br>Chloé</p></div>`;
+
+function socle(actuel){
+  const l=dossiers.map(([i,n,c],k)=>`<div class="ligne${k?"":" sel"}">${ic(i)}${n}${c?`<b>${c}</b>`:""}</div>`).join("");
+  const a=arbre.map(([n,c])=>`<div class="ligne arbre"><span class="chev">›</span>${ic("dossier")}<span class="coupe">${n}</span><b>${c}</b></div>`).join("");
+  const filigrane=actuel?"":`<svg class="filigrane" viewBox="38 64 180 132" aria-hidden="true"><mask id="m"><rect x="44" y="70" width="168" height="120" rx="18" fill="#fff"/><path d="M62 100L128 150 194 100" fill="none" stroke="#000" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></mask><rect x="44" y="70" width="168" height="120" rx="18" fill="currentColor" mask="url(#m)"/></svg>`;
+  return `<header class="bandeau">${feux(20,19)}${nom}<span class="etat">À jour</span><span class="champ">Rechercher (from:, to:, is:unread)</span><span class="btn">${ic("recharger")}</span></header>
+  <div class="corps"><aside>${filigrane}<div class="champ">Aller à un dossier…</div>${l}<div class="section">Dossiers</div>${a}<div class="pied">demo · 50 dossiers</div></aside>
+  <section class="liste">${actuel?`<div class="chemin">Réception</div>`:`<div class="titrepage"><h1>Réception</h1><p>33 367 messages · 74 non lus</p></div>`}${messages(10)}</section>
+  <main class="lecture">${lecture()}</main></div>`;
+}
+
+function pose(rond){
+  const tuile=(i,c)=>`<span class="tuile"${rond?` style="background:${c}"`:""}>${ic(i)}</span>`;
+  const l=dossiers.map(([i,n,c,coul],k)=>`<div class="rang${k?"":" sel"}">${tuile(i,coul)}${n}${c?(k?`<span class="compte">${c}</span>`:`<span class="pastille">${c}</span>`):""}</div>`).join("");
+  const a=arbre.map(([n,c,coul])=>`<div class="rang"><span class="chev">›</span>${tuile("dossier",coul)}<span class="coupe">${n}</span><span class="compte">${c}</span></div>`).join("");
+  return `${feux(22,24)}
+  <aside class="pose panneau"><div class="rangee"><span class="rond">${ic("laterale")}</span></div><div class="cherche">${ic("loupe")}Aller à un dossier…</div><div class="titre">Boîtes</div>${l}<div class="titre">Dossiers</div>${a}
+    <div class="piedp"><div class="capsule">${nom}<small>demo · 50 dossiers</small></div><span class="rond">${ic("reglages")}</span></div></aside>
+  <div class="barre"><div class="capsule identite"><span class="tuile"${rond?' style="background:#0a84ff"':""}>${ic("boite")}</span><span><b>Réception</b><small>33 367 messages · 74 non lus</small></span></div>
+    <span class="pousse"></span>${rond?`<span class="etiquette">● À jour</span>`:`<span class="etat">À jour</span>`}<div class="cherche">${ic("loupe")}Rechercher<span class="pousse">⌘F</span></div><span class="rond">${ic("recharger")}</span></div>
+  <div class="pose carte"><section class="liste">${messages(10,rond)}</section><main class="lecture">${lecture()}</main></div>`;
+}
+
+const notes={
+  socle:"Outil dense et plat : bandeau de 52 px, colonnes à angles presque droits, accent bleu, filigrane de l'enveloppe. Le plus proche de l'appli actuelle.",
+  mat:"Apparence d'une appli Apple : panneau et carte arrondis posés sur le fond, capsules à la place de la barre, couleurs système.",
+  round:"Flat Mat plus arrondi et plus coloré : tuiles de dossiers, avatars, états en pilules. Le curseur règle le niveau d'arrondi.",
+  actuel:"Rappel de ce que MAiLS affiche aujourd'hui."
+};
+const etat={design:"socle",theme:"sable",rayon:12};
+const cadre=document.getElementById("cadre");
+function dessiner(){
+  const d=etat.design;
+  cadre.innerHTML=`<div class="f ${d} ${etat.theme}" style="--r:${etat.rayon}px">${d==="mat"?pose(false):d==="round"?pose(true):socle(d==="actuel")}</div>`;
+  document.getElementById("note").textContent=notes[d];
+  document.getElementById("arrondis").classList.toggle("on",d==="round");
+  ajuster();
+}
+function ajuster(){const f=cadre.firstElementChild;if(!f)return;const k=Math.min(1,cadre.clientWidth/1180);f.style.transform=`scale(${k})`;cadre.style.height=760*k+"px"}
+addEventListener("resize",ajuster);
+function rayon(v){etat.rayon=+v;document.getElementById("r").value=v;document.getElementById("rv").textContent=v+" px";
+  document.querySelectorAll('[data-g=rayon] button').forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==v));
+  const f=cadre.firstElementChild;if(f)f.style.setProperty("--r",v+"px")}
+document.getElementById("r").oninput=e=>rayon(e.target.value);
+document.querySelectorAll(".groupe button").forEach(b=>b.onclick=()=>{
+  const g=b.parentElement.dataset.g;
+  if(g==="rayon")return rayon(b.dataset.v);
+  b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  etat[g]=b.dataset.v;dessiner();
+});
+const q=new URLSearchParams(location.search);
+for(const g of["design","theme"])if(q.get(g))document.querySelector(`[data-g=${g}] button[data-v="${q.get(g)}"]`)?.click();
+dessiner();
+</script>
+</body>
+</html>

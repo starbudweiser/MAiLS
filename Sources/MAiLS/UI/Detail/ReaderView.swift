@@ -19,7 +19,7 @@ struct ReaderView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Socle.C.bg)
+        .background(Socle.C.surface)
     }
 
     private func centered(_ text: String, color: Color = Socle.C.textSubtle) -> some View {
