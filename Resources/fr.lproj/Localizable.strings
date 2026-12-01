@@ -40,8 +40,8 @@
 "setup.address" = "Adresse iCloud";
 "setup.password" = "Mot de passe d’application";
 "setup.help" = "Créer un mot de passe d’application";
-"setup.connect" = "CONNECTER";
-"setup.cancel" = "ANNULER";
+"setup.connect" = "Connecter";
+"setup.cancel" = "Annuler";
 "setup.error.empty" = "Renseignez l’adresse et le mot de passe.";
 "setup.error.keychain" = "Le Trousseau a refusé l’enregistrement.";
 "menu.about" = "À propos de MAiLS";
@@ -108,4 +108,15 @@
 "appearance.title" = "Apparence";
 "appearance.dark" = "Sombre";
 "appearance.light" = "Clair";
-"appearance.system" = "Système";
+"appearance.system" = "Auto";
+"sidebar.show" = "Afficher la barre latérale";
+"sidebar.hide" = "Masquer la barre latérale";
+"sidebar.settings" = "Réglages";
+"sidebar.empty" = "Vos dossiers apparaîtront ici.";
+"toolbar.search" = "Rechercher";
+"toolbar.clearSearch" = "Effacer la recherche";
+"toolbar.counts" = "%@ messages";
+"toolbar.countsUnread" = "%@ messages · %@ non lus";
+"appearance.theme" = "Thème";
+"upd.autoShort" = "Rechercher automatiquement (une fois par jour)";
+"upd.downloadShort" = "Télécharger";

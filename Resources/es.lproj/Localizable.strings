@@ -40,8 +40,8 @@
 "setup.address" = "Dirección de iCloud";
 "setup.password" = "Contraseña específica de app";
 "setup.help" = "Crear una contraseña específica de app";
-"setup.connect" = "CONECTAR";
-"setup.cancel" = "CANCELAR";
+"setup.connect" = "Conectar";
+"setup.cancel" = "Cancelar";
 "setup.error.empty" = "Introduzca la dirección y la contraseña.";
 "setup.error.keychain" = "El Llavero rechazó el guardado.";
 "menu.about" = "Acerca de MAiLS";
@@ -108,4 +108,15 @@
 "appearance.title" = "Apariencia";
 "appearance.dark" = "Oscuro";
 "appearance.light" = "Claro";
-"appearance.system" = "Sistema";
+"appearance.system" = "Auto";
+"sidebar.show" = "Mostrar la barra lateral";
+"sidebar.hide" = "Ocultar la barra lateral";
+"sidebar.settings" = "Ajustes";
+"sidebar.empty" = "Sus carpetas aparecerán aquí.";
+"toolbar.search" = "Buscar";
+"toolbar.clearSearch" = "Borrar la búsqueda";
+"toolbar.counts" = "%@ mensajes";
+"toolbar.countsUnread" = "%@ mensajes · %@ no leídos";
+"appearance.theme" = "Tema";
+"upd.autoShort" = "Buscar automáticamente (una vez al día)";
+"upd.downloadShort" = "Descargar";

@@ -6,9 +6,8 @@ struct MAiLSApp: App {
     @State private var model: AppModel
 
     init() {
-        _ = NSApplication.shared  // Socle.apply() a besoin de NSApp, pas encore créé à ce stade
+        _ = NSApplication.shared  // l’apparence a besoin de NSApp, pas encore créé à ce stade
         Appearance.saved.apply()
-        Socle.brand(Brand.name, color: Brand.logoColor)
         do {
             _model = State(initialValue: try AppModel.makeDefault())
             Task { @MainActor in Updater.shared.checkIfDue() }
@@ -35,6 +34,10 @@ struct MAiLSApp: App {
             CommandGroup(after: .textEditing) {
                 Button(L("menu.search")) { model.focusSearch() }.keyboardShortcut("f")
                 Button(L("menu.jump")) { model.focusJump() }.keyboardShortcut("j")
+            }
+            CommandGroup(replacing: .sidebar) {
+                Button(model.sidebarHidden ? L("sidebar.show") : L("sidebar.hide")) { model.toggleSidebar() }
+                    .keyboardShortcut("s", modifiers: [.command, .option])
             }
             CommandMenu(L("menu.account")) {
                 Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("r")

@@ -4,34 +4,70 @@ import SwiftUI
 /// Barre latérale : « Aller à un dossier » (⌘J), les dossiers principaux, les épinglés, puis l'arbre complet (une ligne par dossier).
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     @FocusState private var listFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            JumpField()
-            if model.isJumping { JumpResults() } else { folderList }
-            if let account = model.account {
-                Text(L("sidebar.footer", account.username, model.folders.count))
-                    .socle(Socle.T.meta)
-                    .foregroundStyle(Socle.C.textSubtle)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .padding(Socle.M.space4)
+            HStack {
+                Spacer()
+                IconButton(symbol: "sidebar.left", label: L("sidebar.hide"), size: 30, radius: Theme.R.button, fill: nil) { model.toggleSidebar() }
             }
+            .padding(.horizontal, 10)
+            .frame(height: Theme.M.topRow)
+            .background(WindowDragArea())
+            if model.account == nil {
+                Text(L("sidebar.empty"))
+                    .font(Theme.font(13))
+                    .foregroundStyle(Theme.textSubtle)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(24)
+            } else {
+                JumpField()
+                if model.isJumping { JumpResults() } else { folderList }
+            }
+            footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Socle.C.surfaceRaised)
+        .surface(Theme.panel, radius: Theme.R.panel)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Text(branded: Brand.name).font(Theme.font(13)).foregroundStyle(Theme.textStrong).fixedSize()
+                if let account = model.account {
+                    Text(L("sidebar.footer", account.username, model.folders.count))
+                        .font(Theme.font(12))
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(L("sidebar.footer", account.username, model.folders.count))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .rounded(Theme.control, radius: Theme.R.button)
+            IconButton(symbol: "slider.horizontal.3", label: L("sidebar.settings"), size: 34, fill: Theme.control, stroked: false) { openSettings() }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
     }
 
     private var folderList: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    SectionTitle(L("sidebar.mailboxes"))
                     ForEach(model.mainFolders) { folder in
                         MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
                     }
                     if !model.pinnedFolders.isEmpty {
-                        Eyebrow(L("sidebar.pinned"))
+                        SectionTitle(L("sidebar.pinned"))
                         ForEach(model.pinnedFolders) { folder in
                             PinnedRow(folder: folder, select: select)
                         }
@@ -71,9 +107,8 @@ struct SidebarView: View {
 }
 
 private enum Layout {
-    static let row: CGFloat = 28
-    static let pinnedRow: CGFloat = 40
-    static let chevron: CGFloat = 16
+    static let chevron: CGFloat = 10
+    static let indent: CGFloat = 14
 }
 
 // MARK: Aller à un dossier
@@ -84,23 +119,29 @@ private struct JumpField: View {
 
     var body: some View {
         @Bindable var model = model
-        TextField(L("sidebar.jump"), text: $model.jumpText)
-            .socleField()
-            .focused($focused)
-            .onChange(of: model.focusJumpTick) { focused = true }
-            .onKeyPress(.downArrow) { model.moveJumpSelection(1); return .handled }
-            .onKeyPress(.upArrow) { model.moveJumpSelection(-1); return .handled }
-            .onKeyPress(.escape) {
-                model.jumpText = ""
-                focused = false
-                return .handled
-            }
-            .onSubmit {
-                model.openJumpSelection()
-                focused = false
-            }
-            .help(L("sidebar.jump.help"))
-            .padding(Socle.M.space3)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+            TextField(L("sidebar.jump"), text: $model.jumpText)
+                .focused($focused)
+                .onChange(of: model.focusJumpTick) { focused = true }
+                // Un résultat choisi à la souris vide le champ : il rend alors le clavier.
+                .onChange(of: model.isJumping) { _, jumping in if !jumping { focused = false } }
+                .onKeyPress(.downArrow) { model.moveJumpSelection(1); return .handled }
+                .onKeyPress(.upArrow) { model.moveJumpSelection(-1); return .handled }
+                .onKeyPress(.escape) {
+                    model.jumpText = ""
+                    focused = false
+                    return .handled
+                }
+                .onSubmit {
+                    model.openJumpSelection()
+                    focused = false
+                }
+        }
+        .modifier(CapsuleField(height: 32, focused: focused))
+        .help(L("sidebar.jump.help"))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 4)
     }
 }
 
@@ -111,10 +152,10 @@ private struct JumpResults: View {
         let results = model.jumpResults
         if results.isEmpty {
             Text(L("sidebar.noResults"))
-                .socle(Socle.T.body)
-                .foregroundStyle(Socle.C.textSubtle)
-                .padding(.horizontal, Socle.M.space4)
-                .padding(.top, Socle.M.space2)
+                .font(Theme.font(13))
+                .foregroundStyle(Theme.textSubtle)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
             Spacer(minLength: 0)
         } else {
             ScrollViewReader { proxy in
@@ -140,53 +181,36 @@ private struct JumpResultRow: View {
 
     var body: some View {
         Button { model.selectFolder(folder.id) } label: {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: Socle.M.space2) {
-                    Text(model.displayName(for: folder))
-                        .socle(folder.unreadCount > 0 ? Socle.T.labelStrong : Socle.T.label)
-                        .foregroundStyle(Socle.C.textStrong)
-                        .lineLimit(1)
-                    Spacer(minLength: Socle.M.space2)
-                    if folder.unreadCount > 0 {
-                        Text("\(folder.unreadCount)").socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted)
-                    }
-                }
-                if let parent = parentPath {
-                    Text(parent).socle(Socle.T.meta).foregroundStyle(Socle.C.textSubtle).lineLimit(1).truncationMode(.head)
-                }
-            }
-            .padding(.horizontal, Socle.M.space4)
-            .frame(height: Layout.pinnedRow)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(highlighted ? Socle.C.surfaceSelected : .clear)
-            .overlay(alignment: .leading) { if highlighted { Rectangle().fill(Socle.C.accent).frame(width: 2) } }
-            .contentShape(Rectangle())
+            RowBody(
+                folder: folder, title: model.displayName(for: folder), subtitle: parentPath(folder), strong: highlighted || folder.unreadCount > 0,
+                count: folder.unreadCount)
         }
         .buttonStyle(.plain)
+        .modifier(RowChrome(selected: highlighted, hovering: false, height: Theme.M.doubleRow))
         .help(folder.displayPath)
     }
+}
 
-    /// « ADMINISTRATIONS › BANQUE » : où se trouve le dossier (rien pour un dossier de premier niveau ou principal).
-    private var parentPath: String? {
-        guard folder.role == nil else { return nil }
-        let names = FolderTree.breadcrumb(for: folder).dropLast().map(\.name)
-        return names.isEmpty ? nil : names.joined(separator: " › ")
-    }
+/// « ADMINISTRATIONS › BANQUE » : où se trouve le dossier (rien pour un dossier de premier niveau ou principal).
+private func parentPath(_ folder: FolderSummary) -> String? {
+    guard folder.role == nil else { return nil }
+    let names = FolderTree.breadcrumb(for: folder).dropLast().map(\.name)
+    return names.isEmpty ? nil : names.joined(separator: " › ")
 }
 
 // MARK: Rangées
 
-private struct Eyebrow: View {
+private struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .socle(Socle.T.eyebrow)
-            .foregroundStyle(Socle.C.textSubtle)
-            .padding(.horizontal, Socle.M.space4)
-            .padding(.top, Socle.M.space4)
-            .padding(.bottom, Socle.M.space1)
+            .font(Theme.font(11, .semibold))
+            .foregroundStyle(Theme.textMuted)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 5)
     }
 }
 
@@ -194,22 +218,23 @@ private struct TreeHeader: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: Socle.M.space2) {
-            Text(L("sidebar.folders")).socle(Socle.T.eyebrow).foregroundStyle(Socle.C.textSubtle)
-            Spacer(minLength: Socle.M.space2)
+        HStack(spacing: 4) {
+            Text(L("sidebar.folders")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted)
+            Spacer(minLength: 8)
             iconButton("arrow.up.to.line", help: L("sidebar.collapseAll")) { model.collapseAll() }
             iconButton(model.hideEmptyFolders ? "eye.slash" : "eye", help: model.hideEmptyFolders ? L("sidebar.showEmpty") : L("sidebar.hideEmpty")) {
                 model.hideEmptyFolders.toggle()
             }
         }
-        .padding(.horizontal, Socle.M.space4)
-        .padding(.top, Socle.M.space4)
-        .padding(.bottom, Socle.M.space1)
+        .padding(.leading, 20)
+        .padding(.trailing, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 3)
     }
 
     private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).foregroundStyle(Socle.C.textMuted).frame(width: Layout.chevron, height: Layout.chevron)
+            Image(systemName: symbol).font(Theme.font(12)).foregroundStyle(Theme.textMuted).frame(width: 20, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(help)
@@ -217,19 +242,54 @@ private struct TreeHeader: View {
     }
 }
 
-/// Épingle ou retire des épinglés, au bout d'une ligne (sur un fond qui recouvre proprement ce qui passe dessous).
+/// Contenu commun d'une rangée : tuile, nom (et sous-ligne), compteur.
+private struct RowBody: View {
+    let folder: FolderSummary?
+    var rootPath: String = ""
+    var symbol: String?
+    let title: String
+    var subtitle: String?
+    let strong: Bool
+    var count = 0
+    var asPill = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Tile(symbol: symbol ?? FolderLook.symbol(folder), color: folder.map(FolderLook.color) ?? FolderLook.color(rootPath: rootPath))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Theme.font(13, strong ? .semibold : .regular)).foregroundStyle(strong ? Theme.textStrong : Theme.text).lineLimit(1)
+                if let subtitle {
+                    Text(subtitle).font(Theme.font(11)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.head)
+                }
+            }
+            Spacer(minLength: 8)
+            if count > 0 {
+                if asPill {
+                    Text(count.formatted()).font(Theme.font(11, .bold)).foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 7).frame(minWidth: 22).frame(height: 20)
+                        .rounded(Theme.accent.opacity(0.16), radius: Theme.R.button)
+                } else {
+                    Text(count.formatted()).font(Theme.font(12)).foregroundStyle(Theme.textMuted)
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)  // toute la hauteur de la rangée se clique
+        .contentShape(Rectangle())
+    }
+}
+
+/// Épingle ou retire des épinglés, au bout d'une ligne.
 private struct PinButton: View {
     @Environment(AppModel.self) private var model
     let folder: FolderSummary
-    let background: Color
 
     var body: some View {
         let label = folder.pinned ? L("sidebar.unpin") : L("sidebar.pin")
         Button { model.togglePin(folder) } label: {
             Image(systemName: folder.pinned ? "pin.slash" : "pin")
-                .foregroundStyle(Socle.C.textMuted)
-                .frame(width: Layout.chevron, height: Layout.row)
-                .background(background)
+                .font(Theme.font(12))
+                .foregroundStyle(Theme.textMuted)
+                .frame(width: 20, height: 28)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -238,15 +298,20 @@ private struct PinButton: View {
     }
 }
 
-/// Fond et barre d'accent communs : survol, sélection.
+/// Forme commune : marges de 10, rangée arrondie, fond au survol et à la sélection.
 private struct RowChrome: ViewModifier {
     let selected: Bool
     let hovering: Bool
+    var height = Theme.M.row
 
     func body(content: Content) -> some View {
         content
-            .background(selected ? Socle.C.surfaceSelected : (hovering ? Socle.C.surfaceHover : .clear))
-            .overlay(alignment: .leading) { if selected { Rectangle().fill(Socle.C.accent).frame(width: 2) } }
+            .padding(.horizontal, 10)
+            .frame(height: height)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .rounded(selected ? Theme.selected : (hovering ? Theme.selected.opacity(0.55) : .clear), radius: Theme.R.row)
+            .padding(.horizontal, 10)
     }
 }
 
@@ -261,37 +326,13 @@ private struct MainFolderRow: View {
 
     var body: some View {
         Button { select(folder.id) } label: {
-            HStack(spacing: Socle.M.space2_5) {
-                Image(systemName: icon).frame(width: 18).foregroundStyle(selected ? Socle.C.textStrong : Socle.C.textMuted).accessibilityHidden(true)
-                Text(name).socle(selected || folder.unreadCount > 0 ? Socle.T.labelStrong : Socle.T.label)
-                    .foregroundStyle(selected ? Socle.C.textStrong : Socle.C.text)
-                    .lineLimit(1)
-                Spacer(minLength: Socle.M.space2)
-                if folder.unreadCount > 0 {
-                    Text("\(folder.unreadCount)").socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted)
-                }
-            }
-            .padding(.horizontal, Socle.M.space4)
-            .frame(height: Socle.M.sizeControl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(RowChrome(selected: selected, hovering: hovering))
-            .contentShape(Rectangle())
+            RowBody(folder: folder, title: name, strong: selected, count: folder.unreadCount, asPill: folder.role == "inbox")
+                .modifier(RowChrome(selected: selected, hovering: hovering))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", name, folder.unreadCount) : name)
-    }
-
-    private var icon: String {
-        switch folder.role {
-        case "inbox": "tray"
-        case "sent": "paperplane"
-        case "drafts": "doc"
-        case "archive": "archivebox"
-        case "trash": "trash"
-        case "junk": "xmark.bin"
-        default: "folder"
-        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -303,47 +344,22 @@ private struct PinnedRow: View {
     @State private var hovering = false
 
     private var selected: Bool { folder.id == model.selectedFolderID }
-    private var parentPath: String? {
-        let names = FolderTree.breadcrumb(for: folder).dropLast().map(\.name)
-        return names.isEmpty ? nil : names.joined(separator: " › ")
-    }
+    private var showPin: Bool { hovering || selected }
 
     var body: some View {
-        HStack(spacing: Socle.M.space2) {
+        HStack(spacing: 6) {
             Button { select(folder.id) } label: {
-                HStack(spacing: Socle.M.space2_5) {
-                    Image(systemName: "pin.fill").frame(width: 18).foregroundStyle(Socle.C.textMuted).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(model.displayName(for: folder))
-                            .socle(selected || folder.unreadCount > 0 ? Socle.T.labelStrong : Socle.T.label)
-                            .foregroundStyle(selected ? Socle.C.textStrong : Socle.C.text)
-                            .lineLimit(1)
-                        if let parentPath {
-                            Text(parentPath).socle(Socle.T.meta).foregroundStyle(Socle.C.textSubtle).lineLimit(1).truncationMode(.head)
-                        }
-                    }
-                    Spacer(minLength: Socle.M.space2)
-                    if folder.unreadCount > 0 && !(hovering || selected) {
-                        Text("\(folder.unreadCount)").socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted)
-                    }
-                }
-                .contentShape(Rectangle())
+                RowBody(
+                    folder: folder, symbol: "pin", title: model.displayName(for: folder), subtitle: parentPath(folder),
+                    strong: selected, count: showPin ? 0 : folder.unreadCount)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", folder.displayPath, folder.unreadCount) : folder.displayPath)
+            if showPin { PinButton(folder: folder) }
         }
-        .padding(.horizontal, Socle.M.space4)
-        .frame(height: Layout.pinnedRow)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(RowChrome(selected: selected, hovering: hovering))
-        .overlay(alignment: .trailing) {
-            if hovering || selected {
-                PinButton(folder: folder, background: selected ? Socle.C.surfaceSelected : Socle.C.surfaceHover)
-                    .padding(.trailing, Socle.M.space4)
-            }
-        }
+        .modifier(RowChrome(selected: selected, hovering: hovering, height: Theme.M.doubleRow))
         .onHover { hovering = $0 }
         .help(folder.displayPath)
-        .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", folder.displayPath, folder.unreadCount) : folder.displayPath)
     }
 }
 
@@ -360,39 +376,18 @@ private struct TreeRowView: View {
     private var fullPath: String { row.folder?.displayPath ?? MailboxText.decode(row.id) }
 
     var body: some View {
-        HStack(spacing: Socle.M.space1_5) {
-            Color.clear.frame(width: CGFloat(row.depth) * Socle.M.space3, height: 1)
+        HStack(spacing: 10) {
             chevron
             Button { if let folder = row.folder { select(folder.id) } else { model.toggleExpanded(row.id) } } label: {
-                HStack(spacing: Socle.M.space2) {
-                    Image(systemName: "folder").frame(width: 16).foregroundStyle(selected ? Socle.C.textStrong : Socle.C.textMuted).accessibilityHidden(true)
-                    Text(row.name)
-                        .socle(selected || row.unread > 0 ? Socle.T.labelStrong : Socle.T.label)
-                        .foregroundStyle(selected ? Socle.C.textStrong : Socle.C.text)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Spacer(minLength: Socle.M.space2)
-                    if row.unread > 0 && !showPin {
-                        Text("\(row.unread)").socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted)
-                    }
-                }
-                .contentShape(Rectangle())
+                RowBody(folder: row.folder, rootPath: row.id, symbol: "folder", title: row.name, strong: selected, count: showPin ? 0 : row.unread)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(row.unread > 0 ? L("sidebar.unread", row.name, row.unread) : row.name)
             .accessibilityAddTraits(selected ? .isSelected : [])
+            if showPin, let folder = row.folder { PinButton(folder: folder) }
         }
-        .padding(.leading, Socle.M.space3)
-        .padding(.trailing, Socle.M.space3)
-        .frame(height: Layout.row)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, CGFloat(row.depth) * Layout.indent)
         .modifier(RowChrome(selected: selected, hovering: hovering))
-        .overlay(alignment: .trailing) {
-            if showPin, let folder = row.folder {
-                PinButton(folder: folder, background: selected ? Socle.C.surfaceSelected : Socle.C.surfaceHover)
-                    .padding(.trailing, Socle.M.space3)
-            }
-        }
         .onHover { hovering = $0 }
         .help(fullPath)
         .contextMenu {
@@ -408,9 +403,10 @@ private struct TreeRowView: View {
         if row.hasChildren {
             Button { model.toggleExpanded(row.id) } label: {
                 Image(systemName: "chevron.right")
+                    .font(Theme.font(10, .semibold))
                     .rotationEffect(.degrees(row.isExpanded ? 90 : 0))
-                    .foregroundStyle(Socle.C.textMuted)
-                    .frame(width: Layout.chevron, height: Layout.row)
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(width: Layout.chevron, height: Theme.M.row)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

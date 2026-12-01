@@ -1,8 +1,8 @@
-import SwiftUI
+import AppKit
 
-/// Apparence choisie dans les réglages : sombre par défaut, clair sable de Socle, ou celle du système.
+/// Apparence choisie dans les réglages : sombre par défaut, clair sable, ou celle du Mac.
 enum Appearance: String, CaseIterable {
-    case dark, light, system
+    case light, dark, system
 
     private static let key = "appearance"
 
@@ -13,9 +13,9 @@ enum Appearance: String, CaseIterable {
     @MainActor func apply() {
         UserDefaults.standard.set(rawValue, forKey: Self.key)
         switch self {
-        case .dark: Socle.apply(.dark)
-        case .light: Socle.apply(.light)
-        case .system: Socle.apply(.system)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .system: NSApp.appearance = nil
         }
     }
 

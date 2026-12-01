@@ -2,116 +2,202 @@ import AppKit
 import MAiLSCore
 import SwiftUI
 
+/// Fenêtre Flat Round : fond, panneau latéral posé, barre d'outils en capsules, carte de contenu (liste et lecture).
 struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
-        VStack(spacing: 0) {
-            HeaderBar()
-            HSplitView {
-                SidebarView().frame(minWidth: 240, idealWidth: 300, maxWidth: 420)
-                MessageColumn().frame(minWidth: 300, idealWidth: 360, maxWidth: 520)
-                ReaderView().frame(minWidth: 480, maxWidth: .infinity).layoutPriority(1)
+        ZStack(alignment: .topLeading) {
+            Theme.bg
+            WindowDragArea().frame(height: Theme.M.cardTop)
+            content
+            if model.showRemoveConfirmation {
+                ConfirmDialog(
+                    title: L("remove.title"), message: L("remove.message"), confirm: L("remove.confirm"), cancel: L("remove.cancel"),
+                    onConfirm: { model.showRemoveConfirmation = false; Task { await model.removeAccount() } },
+                    onCancel: { model.showRemoveConfirmation = false })
             }
         }
-        .ignoresSafeArea(.container, edges: .top)  // l'en-tête remonte dans la barre de titre, à hauteur des boutons de fenêtre
-        .background(Socle.C.bg)
-        .background(WindowConfigurator())
-        .sheet(isPresented: $model.showSetup) { AccountSetupView() }
-        .alert(L("remove.title"), isPresented: $model.showRemoveConfirmation) {
-            Button(L("remove.confirm"), role: .destructive) { Task { await model.removeAccount() } }
-            Button(L("remove.cancel"), role: .cancel) {}
-        } message: {
-            Text(L("remove.message"))
+        .ignoresSafeArea(.container, edges: .top)
+        .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
+        .sheet(isPresented: $model.showSetup) {
+            AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)
         }
         .task { await model.start() }
     }
+
+    private var content: some View {
+        let hidden = model.sidebarHidden
+        let leading = hidden ? Theme.M.margin : Theme.M.margin * 2 + Theme.M.panelWidth
+        return ZStack(alignment: .topLeading) {
+            // Le panneau glisse hors de la fenêtre (un décalage, pas une largeur) ; la carte suit avec le même ressort.
+            SidebarView()
+                .frame(width: Theme.M.panelWidth)
+                .padding([.leading, .top, .bottom], Theme.M.margin)
+                .offset(x: hidden ? -(Theme.M.panelWidth + Theme.M.margin * 2) : 0)
+                .accessibilityHidden(hidden)
+                .disabled(hidden)
+            VStack(spacing: Theme.M.margin) {
+                ToolbarRow().padding(.leading, hidden ? 88 : 0)
+                ContentCard()
+            }
+            .padding(.leading, leading)
+            .padding([.top, .trailing, .bottom], Theme.M.margin)
+        }
+        .animation(.spring(response: 0.38, dampingFraction: 1), value: hidden)
+    }
 }
 
-/// Bandeau de titre Socle (« Mix 2 ») : nom à droite des boutons de fenêtre ; synchro, recherche et actualisation au bout.
-private struct HeaderBar: View {
+/// Capsules du haut : dossier ouvert (et son chemin), état de la synchro, recherche, actualisation.
+private struct ToolbarRow: View {
     @Environment(AppModel.self) private var model
     @FocusState private var searchFocused: Bool
 
     var body: some View {
         @Bindable var model = model
-        TitleBand(name: Brand.name) {
-            StatusBadge().allowsHitTesting(false)
-            TextField(L("search.placeholder"), text: $model.searchText)
-                .textFieldStyle(.plain)
-                .socle(Socle.T.body)
-                .focused($searchFocused)
-                .padding(.horizontal, Socle.M.space3)
-                .frame(width: 300, height: WindowChrome.buttonHeight)
-                .background(Socle.C.bgSunken, ignoresSafeAreaEdges: [])  // sinon le fond remonte jusqu'au bord de la fenêtre
-                .overlay(Rectangle().stroke(searchFocused ? Socle.C.focusRing : .clear, lineWidth: 1))
-                .foregroundStyle(Socle.C.textStrong)
-                .onChange(of: model.focusSearchTick) { searchFocused = true }
-            Button { model.refresh() } label: {
-                Image(systemName: "arrow.clockwise")
+        HStack(spacing: 10) {
+            if model.sidebarHidden {
+                IconButton(symbol: "sidebar.left", label: L("sidebar.show")) { model.toggleSidebar() }
             }
-            .buttonStyle(SocleButtonStyle(.secondary, height: WindowChrome.buttonHeight))
-            .help(L("menu.refresh"))
-            .accessibilityLabel(L("menu.refresh"))
+            if let folder = model.selectedFolder { FolderCapsule(folder: folder).layoutPriority(1) }
+            Spacer(minLength: 0)
+            SyncPill()
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+                TextField(L("toolbar.search"), text: $model.searchText)
+                    .textFieldStyle(.plain)
+                    .foregroundStyle(Theme.textStrong)
+                    .focused($searchFocused)
+                    .onKeyPress(.escape) { model.searchText = ""; searchFocused = false; return .handled }
+                if model.searchText.isEmpty {
+                    Text("⌘F").font(Theme.font(12)).foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+                } else {
+                    Button { model.searchText = "" } label: { Image(systemName: "xmark").foregroundStyle(Theme.textMuted) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("toolbar.clearSearch"))
+                }
+            }
+            .font(Theme.font(13))
+            .padding(.horizontal, 12)
+            .frame(width: 260, height: 36)
+            .surface(Theme.panel, radius: Theme.R.capsule)
+            .overlay(RoundedRectangle(cornerRadius: Theme.R.capsule, style: .continuous)
+                .strokeBorder(searchFocused ? Theme.accent : .clear, lineWidth: 2).allowsHitTesting(false))
+            .help(L("search.placeholder"))
+            .onChange(of: model.focusSearchTick) { searchFocused = true }
+            IconButton(symbol: "arrow.clockwise", label: L("menu.refresh")) { model.refresh() }
         }
+        .frame(height: Theme.M.toolbarHeight)
     }
 }
 
-/// État de la synchro : toujours une pastille ET des mots (jamais la couleur seule).
-private struct StatusBadge: View {
+/// Nom du dossier ouvert, sa tuile, et sous le nom les compteurs ou le chemin (chaque niveau qui est un dossier se clique).
+private struct FolderCapsule: View {
+    @Environment(AppModel.self) private var model
+    let folder: FolderSummary
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Tile(symbol: FolderLook.symbol(folder), color: FolderLook.color(folder), size: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.displayName(for: folder)).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
+                HStack(spacing: 4) {
+                    crumbs
+                    Text(counts).lineLimit(1).fixedSize()
+                }
+                .font(Theme.font(11))
+                .foregroundStyle(Theme.textMuted)
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 16)
+        .frame(height: Theme.M.toolbarHeight)
+        .surface(Theme.panel, radius: Theme.R.capsule)
+        .help(folder.role == nil ? folder.displayPath : model.displayName(for: folder))
+    }
+
+    @ViewBuilder private var crumbs: some View {
+        if folder.role == nil {
+            let parents = Array(FolderTree.breadcrumb(for: folder).dropLast())
+            let shown = Array(parents.suffix(2))
+            if parents.count > shown.count { Text("… ›").accessibilityHidden(true) }
+            ForEach(Array(shown.enumerated()), id: \.offset) { index, crumb in
+                if index > 0 { Text("›").accessibilityHidden(true) }
+                if let target = model.folder(atPath: crumb.path) {
+                    Button { model.selectFolder(target.id) } label: { Text(crumb.name).foregroundStyle(Theme.accent).lineLimit(1) }
+                        .buttonStyle(.plain)
+                } else {
+                    Text(crumb.name).lineLimit(1)
+                }
+            }
+            if !parents.isEmpty { Text("·").accessibilityHidden(true) }
+        }
+    }
+
+    private var counts: String {
+        guard folder.countsKnown else { return "" }
+        let total = folder.messageCount.formatted()
+        return folder.unreadCount > 0 && folder.role != nil
+            ? L("toolbar.countsUnread", total, folder.unreadCount.formatted()) : L("toolbar.counts", total)
+    }
+}
+
+/// État de la synchro : toujours une pastille ET des mots.
+private struct SyncPill: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if let (color, text) = content {
-            HStack(spacing: Socle.M.space1_5) {
-                Circle().fill(color).frame(width: 7, height: 7).accessibilityHidden(true)
-                Text(text).socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted).lineLimit(1)
-            }
-            .frame(maxWidth: 360, alignment: .trailing)
+            // Un état court s'affiche toujours en entier ; un long détail d'erreur se coupe avant de pousser le reste.
+            Pill(text: text, color: color, dot: true).help(text).layoutPriority(text.count < 40 ? 2 : 0)
         }
     }
 
     private var content: (Color, String)? {
         switch model.syncState {
         case .stopped: return nil
-        case .needsPassword: return (Socle.C.warning, L("status.needsPassword"))
-        case .connecting: return (Socle.C.warning, L("status.connecting"))
-        case .syncing(let path, let fetched): return (Socle.C.warning, L("status.syncing", model.displayName(forPath: path), fetched))
-        case .online: return (Socle.C.success, L("status.online"))
-        case .offline(let detail): return (Socle.C.danger, L("status.offline", detail))
-        case .authFailed: return (Socle.C.danger, L("status.authFailed"))
+        case .needsPassword: return (Theme.warning, L("status.needsPassword"))
+        case .connecting: return (Theme.warning, L("status.connecting"))
+        case .syncing(let path, let fetched): return (Theme.warning, L("status.syncing", model.displayName(forPath: path), fetched))
+        case .online: return (Theme.success, L("status.online"))
+        case .offline(let detail): return (Theme.warning, L("status.offline", detail))
+        case .authFailed: return (Theme.danger, L("status.authFailed"))
         }
     }
 }
 
-/// Réglages de la fenêtre : bandeau de titre Socle à la place de la barre de titre, centrée au premier affichage (règle Socle).
-private struct WindowConfigurator: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { ConfigView() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+/// Carte de contenu : liste des messages (largeur réglable à la souris) et lecture.
+private struct ContentCard: View {
+    @AppStorage("listWidth") private var storedWidth = Double(Theme.M.listDefault)
+    @State private var dragStart: Double?
 
-    private final class ConfigView: NSView {
-        private var done = false
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window, !done else { return }
-            done = true
-            WindowChrome.apply(window)
-            window.minSize = NSSize(width: 1032, height: 640)
-            window.setContentSize(NSSize(width: 1180, height: 760))
-            window.socleCenter()
-            DispatchQueue.main.async { [weak self] in self?.placeButtons() }
-            for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
-                         NSWindow.didExitFullScreenNotification] {
-                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.placeButtons() }
-                }
+    var body: some View {
+        GeometryReader { zone in
+            let maxList = max(Theme.M.listMin, min(Theme.M.listMax, zone.size.width - Theme.M.readerMin))
+            let width = min(max(CGFloat(storedWidth), Theme.M.listMin), maxList)
+            HStack(spacing: 0) {
+                MessageColumn().frame(width: width)
+                Rectangle().fill(Theme.separator).frame(width: 0.5)
+                    .overlay {
+                        Color.clear.frame(width: 9).contentShape(Rectangle())
+                            .pointerStyle(.columnResize)
+                            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                                .onChanged { drag in
+                                    let start = dragStart ?? Double(width)
+                                    dragStart = start
+                                    storedWidth = min(max(start + drag.translation.width, Theme.M.listMin), maxList)
+                                }
+                                .onEnded { _ in dragStart = nil })
+                    }
+                    .zIndex(1)
+                ReaderView().frame(maxWidth: .infinity)
             }
         }
-
-        private func placeButtons() {
-            if let window { WindowChrome.placeButtons(window) }
-        }
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous)
+            .strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false))
     }
 }
 

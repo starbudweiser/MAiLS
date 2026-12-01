@@ -77,7 +77,7 @@ enum About {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = L("about.menu")
         window.isReleasedWhenClosed = false
-        window.backgroundColor = NSColor(Socle.C.surface)  // pas d'autre clair que le sable (règle Socle)
+        window.backgroundColor = NSColor(Theme.floating)
         window.titlebarAppearsTransparent = true
         let content = NSView()
         content.addSubview(stack)

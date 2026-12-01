@@ -40,8 +40,8 @@
 "setup.address" = "Indirizzo iCloud";
 "setup.password" = "Password specifica per app";
 "setup.help" = "Crea una password specifica per app";
-"setup.connect" = "CONNETTI";
-"setup.cancel" = "ANNULLA";
+"setup.connect" = "Connetti";
+"setup.cancel" = "Annulla";
 "setup.error.empty" = "Inserisci l’indirizzo e la password.";
 "setup.error.keychain" = "Il Portachiavi ha rifiutato il salvataggio.";
 "menu.about" = "Informazioni su MAiLS";
@@ -108,4 +108,15 @@
 "appearance.title" = "Aspetto";
 "appearance.dark" = "Scuro";
 "appearance.light" = "Chiaro";
-"appearance.system" = "Sistema";
+"appearance.system" = "Auto";
+"sidebar.show" = "Mostra la barra laterale";
+"sidebar.hide" = "Nascondi la barra laterale";
+"sidebar.settings" = "Impostazioni";
+"sidebar.empty" = "Le tue cartelle appariranno qui.";
+"toolbar.search" = "Cerca";
+"toolbar.clearSearch" = "Cancella la ricerca";
+"toolbar.counts" = "%@ messaggi";
+"toolbar.countsUnread" = "%@ messaggi · %@ non letti";
+"appearance.theme" = "Tema";
+"upd.autoShort" = "Cerca automaticamente (una volta al giorno)";
+"upd.downloadShort" = "Scarica";

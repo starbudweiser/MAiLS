@@ -1,47 +1,81 @@
 import SwiftUI
 
-/// Réglages (⌘,) : apparence, mise à jour automatique et manuelle.
+/// Réglages (⌘,) : apparence et mises à jour, en groupes.
 struct SettingsView: View {
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
     @State private var auto = Updater.shared.autoCheck
 
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            group(L("appearance.title")) {
+                row {
+                    Text(L("appearance.theme"))
+                    Spacer()
+                    Segmented(options: Appearance.allCases, selection: appearance, label: { $0.label }, onSelect: { appearance = $0; $0.apply() })
+                }
+            }
+            group(L("upd.title")) {
+                row {
+                    Text(L("upd.autoShort"))
+                    Spacer()
+                    Toggle(L("upd.autoShort"), isOn: $auto)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .tint(Theme.green)
+                        .onChange(of: auto) { _, on in updater.autoCheck = on }
+                }
+                if case .available(let version) = updater.state {
+                    divider
+                    row {
+                        Text(L("upd.available", version))
+                        Spacer()
+                        Button(L("upd.downloadShort")) { Task { await updater.download() } }.buttonStyle(FlatButtonStyle(kind: .primary))
+                    }
+                }
+                divider
+                row {
+                    Text(branded: status).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    Button(L("upd.check")) { Task { await updater.check() } }
+                        .buttonStyle(FlatButtonStyle())
+                        .disabled(updater.state == .checking || updater.state == .downloading)
+                }
+            }
+        }
+        .padding(20)
+        .frame(width: 620, alignment: .leading)
+        .font(Theme.font(13))
+        .foregroundStyle(Theme.text)
+        .background(Theme.bg)
+    }
+
     private var status: String {
         switch updater.state {
-        case .idle: return L("upd.version", updater.currentVersion)
-        case .checking: return L("upd.checking")
-        case .upToDate: return L("upd.uptodate", updater.currentVersion)
-        case .available(let v): return L("upd.available", v)
-        case .downloading: return L("upd.downloading")
-        case .ready(let v): return L("upd.ready", v)
-        case .failed(let e): return L("upd.failed", e)
+        case .idle, .available: L("upd.version", updater.currentVersion)
+        case .checking: L("upd.checking")
+        case .upToDate: L("upd.uptodate", updater.currentVersion)
+        case .downloading: L("upd.downloading")
+        case .ready(let v): L("upd.ready", v)
+        case .failed(let e): L("upd.failed", e)
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: Socle.M.space3) {
-            Text(L("appearance.title")).socle(Socle.T.title).foregroundStyle(Socle.C.textStrong)
-            SocleSegmented(
-                options: Appearance.allCases, selection: appearance, label: { $0.label }, tone: { _ in .neutral },
-                onSelect: { appearance = $0; $0.apply() })
-            Rectangle().fill(Socle.C.border).frame(height: 1)
-            Text(L("upd.title")).socle(Socle.T.title).foregroundStyle(Socle.C.textStrong)
-            Toggle(L("upd.auto"), isOn: $auto)
-                .socle(Socle.T.body)
-                .onChange(of: auto) { _, on in updater.autoCheck = on }
-            HStack(spacing: Socle.M.space2) {
-                Button(L("upd.check")) { Task { await updater.check() } }
-                    .buttonStyle(SocleButtonStyle(.secondary))
-                    .disabled(updater.state == .checking || updater.state == .downloading)
-                if case .available(let v) = updater.state {
-                    Button(L("upd.download", v)) { Task { await updater.download() } }
-                        .buttonStyle(SocleButtonStyle(.primary))
-                }
-            }
-            Text(status).socle(Socle.T.caption).foregroundStyle(Socle.C.textMuted)
+    private var divider: some View { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(Theme.font(12, .semibold)).foregroundStyle(Theme.textMuted).padding(.horizontal, 8)
+            VStack(spacing: 0, content: content)
+                .surface(Theme.card, radius: Theme.R.panel)
         }
-        .padding(Socle.M.space5)
-        .frame(width: 420, alignment: .leading)
-        .background(Socle.C.surface)
+        .padding(.top, 8)
+    }
+
+    private func row<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 12, content: content)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .frame(minHeight: 46)
     }
 }

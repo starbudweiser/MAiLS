@@ -13,17 +13,16 @@ struct ReaderView: View {
             case .loading:
                 centered(L("reader.loading"))
             case .failed(let message):
-                centered(L("reader.error", message), color: Socle.C.danger)
+                centered(L("reader.error", message), color: Theme.danger)
             case .ready(let message, let summary):
                 MessageContent(message: message, summary: summary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Socle.C.surface)
     }
 
-    private func centered(_ text: String, color: Color = Socle.C.textSubtle) -> some View {
-        Text(text).socle(Socle.T.body).foregroundStyle(color).multilineTextAlignment(.center).padding(Socle.M.space6)
+    private func centered(_ text: String, color: Color = Theme.textSubtle) -> some View {
+        Text(text).font(Theme.font(13)).foregroundStyle(color).multilineTextAlignment(.center).padding(24)
     }
 }
 
@@ -36,13 +35,17 @@ private struct MessageContent: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Rectangle().fill(Socle.C.border).frame(height: 1)
+            Rectangle().fill(Theme.separator).frame(height: 0.5)
             if model.readerMode == .original {
                 if let failure = webFailure {
-                    Text(L("reader.error", failure)).socle(Socle.T.body).foregroundStyle(Socle.C.danger).padding(Socle.M.space6)
+                    Text(L("reader.error", failure)).font(Theme.font(13)).foregroundStyle(Theme.danger).padding(24)
                     Spacer()
                 } else {
+                    // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
                     OriginalWebView(html: message.originalHTML) { webFailure = $0 }
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
+                        .padding(12)
                 }
             } else {
                 readingBody
@@ -53,26 +56,28 @@ private struct MessageContent: View {
     // MARK: En-tête
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Socle.M.space2) {
-            Text(subject).socle(Socle.T.heading).foregroundStyle(Socle.C.textStrong).textSelection(.enabled)
-            VStack(alignment: .leading, spacing: Socle.M.space1) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(subject).font(Theme.font(18, .bold)).foregroundStyle(Theme.textStrong).textSelection(.enabled).padding(.bottom, 10)
+            VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
                 if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }
                 if !message.headers.cc.isEmpty { addressLine(L("reader.cc"), message.headers.cc) }
             }
-            HStack(spacing: Socle.M.space3) {
-                Text(dateText).socle(Socle.T.meta).foregroundStyle(Socle.C.textSubtle)
+            HStack(spacing: 12) {
+                Text(dateText).font(Theme.font(11)).foregroundStyle(Theme.textSubtle)
                 Spacer()
-                SocleSegmented(
+                Segmented(
                     options: [AppModel.ReaderMode.reading, .original], selection: model.readerMode,
                     label: { $0 == .reading ? L("reader.mode.reading") : L("reader.mode.original") },
-                    tone: { _ in .neutral }, onSelect: { model.readerMode = $0 })
+                    onSelect: { model.readerMode = $0 })
             }
+            .padding(.top, 10)
             notices
         }
-        .padding(Socle.M.space4)
+        .padding(.horizontal, 24)
+        .padding(.top, 18)
+        .padding(.bottom, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Socle.C.surface)
     }
 
     private var subject: String {
@@ -85,82 +90,83 @@ private struct MessageContent: View {
     }
 
     private func addressLine(_ label: String, _ addresses: [MailAddress]) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Socle.M.space2) {
-            Text(label).socle(Socle.T.meta).foregroundStyle(Socle.C.textSubtle).frame(width: 28, alignment: .leading)
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(label).foregroundStyle(Theme.textMuted).frame(width: 28, alignment: .leading)
             Text(addresses.map { address in address.name.map { "\($0) <\(address.email)>" } ?? address.email }.joined(separator: ", "))
-                .socle(Socle.T.body).foregroundStyle(Socle.C.text).textSelection(.enabled).lineLimit(3)
+                .foregroundStyle(Theme.text).textSelection(.enabled).lineLimit(3)
         }
+        .font(Theme.font(12))
     }
 
     @ViewBuilder private var notices: some View {
         let blocked = message.blockedRemoteCount
         let trackers = message.trackingPixelCount
         if blocked > 0 || trackers > 0 || message.truncated {
-            VStack(alignment: .leading, spacing: Socle.M.space1) {
-                if blocked > 0 { notice("photo.badge.exclamationmark", L("reader.blocked", blocked)) }
-                if trackers > 0 { notice("eye.slash", L("reader.trackers", trackers)) }
-                if message.truncated { notice("exclamationmark.triangle", L("reader.truncated")) }
+            HStack(spacing: 8) {
+                if blocked > 0 { Pill(text: L("reader.blocked", blocked), color: Theme.warning) }
+                if trackers > 0 { Pill(text: L("reader.trackers", trackers), color: Theme.warning) }
+                if message.truncated { Pill(text: L("reader.truncated"), color: Theme.warning) }
             }
+            .padding(.top, 10)
         }
-    }
-
-    private func notice(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: Socle.M.space1_5) {
-            Image(systemName: symbol).accessibilityHidden(true)
-            Text(text)
-        }
-        .socle(Socle.T.meta)
-        .foregroundStyle(Socle.C.textMuted)
     }
 
     // MARK: Mode lecture
 
     private var readingBody: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Socle.M.space6) {
+            VStack(alignment: .leading, spacing: 20) {
                 Text(message.readingText.isEmpty ? L("reader.noText") : message.readingText)
-                    .socle(Socle.T.reading)
-                    .foregroundStyle(message.readingText.isEmpty ? Socle.C.textSubtle : Socle.C.text)
-                    .lineSpacing(4)
+                    .font(Theme.font(15))
+                    .foregroundStyle(message.readingText.isEmpty ? Theme.textSubtle : Theme.text)
+                    .lineSpacing(5)
                     .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: 600, alignment: .leading)
                 if !message.attachments.isEmpty { attachments }
                 if !message.links.isEmpty { links }
             }
-            .frame(maxWidth: 720, alignment: .leading)
-            .padding(Socle.M.space6)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var attachments: some View {
-        VStack(alignment: .leading, spacing: Socle.M.space2) {
-            Text(L("reader.attachments")).socle(Socle.T.eyebrow).foregroundStyle(Socle.C.textSubtle)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("reader.attachments")).font(Theme.font(11, .bold)).foregroundStyle(Theme.textMuted)
             ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, a in
-                HStack(spacing: Socle.M.space2) {
-                    Image(systemName: "paperclip").foregroundStyle(Socle.C.textMuted).accessibilityHidden(true)
-                    Text(a.filename).socle(Socle.T.body).foregroundStyle(Socle.C.text).lineLimit(1).truncationMode(.middle)
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file)).socle(Socle.T.meta).foregroundStyle(Socle.C.textSubtle)
+                HStack(spacing: 10) {
+                    Image(systemName: "paperclip").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+                    Text(a.filename).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
                 }
+                .font(Theme.font(13))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 42)
+                .rounded(Theme.control, radius: Theme.R.row)
             }
         }
     }
 
     private var links: some View {
-        VStack(alignment: .leading, spacing: Socle.M.space2) {
-            Text(L("reader.links")).socle(Socle.T.eyebrow).foregroundStyle(Socle.C.textSubtle)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("reader.links")).font(Theme.font(11, .bold)).foregroundStyle(Theme.textMuted)
             ForEach(Array(message.links.enumerated()), id: \.offset) { _, link in
                 Button {
                     if let url = URL(string: link.url) { NSWorkspace.shared.open(url) }
                 } label: {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 1) {
                         if !link.label.isEmpty, link.label != link.url {
-                            Text(link.label).socle(Socle.T.body).foregroundStyle(Socle.C.text).lineLimit(1)
+                            Text(link.label).font(Theme.font(13)).foregroundStyle(Theme.text).lineLimit(1)
                         }
                         // L'adresse réelle est toujours visible : jamais un texte qui en cache une autre.
-                        Text(link.url).socle(Socle.T.monoSm).foregroundStyle(Socle.C.accentText).lineLimit(2).truncationMode(.middle)
+                        Text(link.url).font(Theme.font(12)).foregroundStyle(Theme.accent).lineLimit(2).truncationMode(.middle)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+                    .rounded(Theme.control, radius: Theme.R.row)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }

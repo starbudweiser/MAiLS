@@ -40,8 +40,8 @@
 "setup.address" = "iCloud address";
 "setup.password" = "App-specific password";
 "setup.help" = "Create an app-specific password";
-"setup.connect" = "CONNECT";
-"setup.cancel" = "CANCEL";
+"setup.connect" = "Connect";
+"setup.cancel" = "Cancel";
 "setup.error.empty" = "Enter the address and the password.";
 "setup.error.keychain" = "The Keychain refused to save it.";
 "menu.about" = "About MAiLS";
@@ -108,4 +108,15 @@
 "appearance.title" = "Appearance";
 "appearance.dark" = "Dark";
 "appearance.light" = "Light";
-"appearance.system" = "System";
+"appearance.system" = "Auto";
+"sidebar.show" = "Show sidebar";
+"sidebar.hide" = "Hide sidebar";
+"sidebar.settings" = "Settings";
+"sidebar.empty" = "Your folders will appear here.";
+"toolbar.search" = "Search";
+"toolbar.clearSearch" = "Clear search";
+"toolbar.counts" = "%@ messages";
+"toolbar.countsUnread" = "%@ messages · %@ unread";
+"appearance.theme" = "Theme";
+"upd.autoShort" = "Check automatically (once a day)";
+"upd.downloadShort" = "Download";

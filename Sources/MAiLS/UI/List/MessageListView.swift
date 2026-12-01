@@ -2,68 +2,25 @@ import AppKit
 import MAiLSCore
 import SwiftUI
 
-/// Colonne centrale : la liste des messages (ou « aucun message »).
+/// Colonne de gauche de la carte : la liste des messages (ou « aucun message »).
 struct MessageColumn: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let folder = model.selectedFolder, folder.role == nil {
-                PathBar(folder: folder)
-                Rectangle().fill(Socle.C.border).frame(height: 1)
-            }
-            ZStack {
-                MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole)
-                if model.listCount == 0, model.query != nil {
-                    Text(model.query?.search == nil ? L("list.empty") : L("list.noResults"))
-                        .socle(Socle.T.body)
-                        .foregroundStyle(Socle.C.textSubtle)
-                        .allowsHitTesting(false)
-                }
+        ZStack {
+            MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole)
+                .padding(6)
+            if model.listCount == 0, model.query != nil {
+                Text(model.query?.search == nil ? L("list.empty") : L("list.noResults"))
+                    .font(Theme.font(13))
+                    .foregroundStyle(Theme.textSubtle)
+                    .allowsHitTesting(false)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Socle.C.bg)
     }
 
     private var currentRole: String? { model.folders.first(where: { $0.id == model.selectedFolderID })?.role }
-}
-
-/// Chemin du dossier ouvert, au-dessus de la liste : chaque niveau qui est un dossier se clique pour remonter.
-private struct PathBar: View {
-    @Environment(AppModel.self) private var model
-    let folder: FolderSummary
-
-    var body: some View {
-        let all = FolderTree.breadcrumb(for: folder)
-        // Les trois derniers niveaux ; les plus hauts se résument en « … » (le chemin complet est dans l'infobulle).
-        let hidden = max(0, all.count - 3)
-        let crumbs = Array(all.suffix(3))
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Socle.M.space1_5) {
-                if hidden > 0 {
-                    Text("…").foregroundStyle(Socle.C.textSubtle).help(folder.displayPath)
-                }
-                ForEach(Array(crumbs.enumerated()), id: \.offset) { index, crumb in
-                    if index > 0 || hidden > 0 { Text("›").foregroundStyle(Socle.C.textSubtle).accessibilityHidden(true) }
-                    if index == crumbs.count - 1 {
-                        Text(crumb.name).socle(Socle.T.labelStrong).foregroundStyle(Socle.C.textStrong)
-                    } else if let target = model.folder(atPath: crumb.path) {
-                        Button { model.selectFolder(target.id) } label: { Text(crumb.name).foregroundStyle(Socle.C.textMuted) }
-                            .buttonStyle(.plain)
-                    } else {
-                        Text(crumb.name).foregroundStyle(Socle.C.textMuted)
-                    }
-                }
-            }
-            .socle(Socle.T.meta)
-            .lineLimit(1)
-            .padding(.horizontal, Socle.M.space4)
-        }
-        .defaultScrollAnchor(.trailing)
-        .frame(height: Socle.M.sizeControl)
-        .background(Socle.C.surfaceRaised)
-    }
 }
 
 /// `NSTableView` paginée : 120 Hz sur des dizaines de milliers de messages. Seules les pages visibles (200 lignes) sont chargées.
@@ -82,7 +39,7 @@ struct MessageListView: NSViewRepresentable {
         table.addTableColumn(column)
         table.headerView = nil
         table.rowHeight = MessageCellView.height
-        table.intercellSpacing = .zero
+        table.intercellSpacing = NSSize(width: 0, height: 2)
         table.style = .plain
         table.backgroundColor = .clear
         table.allowsEmptySelection = true
@@ -228,59 +185,40 @@ private final class ListTableView: NSTableView {
     }
 }
 
-/// Ligne sélectionnée : aplat `surfaceSelected` et filet d'accent à gauche (Socle) ; jamais de surbrillance système.
+/// Ligne choisie : forme arrondie `selected` ; jamais de surbrillance système.
 private final class MessageRowView: NSTableRowView {
     override var isEmphasized: Bool { get { false } set {} }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        NSColor(Socle.C.surfaceSelected).setFill()
-        bounds.fill()
-        NSColor(Socle.C.accent).setFill()
-        NSRect(x: 0, y: 0, width: 2, height: bounds.height).fill()
+        NSColor(Theme.selected).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: Theme.R.row, yRadius: Theme.R.row).fill()
     }
 
-    override func drawSeparator(in dirtyRect: NSRect) {
-        NSColor(Socle.C.borderSubtle).setFill()
-        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-    }
+    override func drawSeparator(in dirtyRect: NSRect) {}
 
     override var isFlipped: Bool { true }
 }
 
+/// Rangée d'un message : avatar aux initiales (point d'accent si non lu), expéditeur et date, objet.
 final class MessageCellView: NSTableCellView {
     static let height: CGFloat = 58
-    private let dot = NSView()
-    private let fromField = MessageCellView.label(Socle.T.label.nsFont)
-    private let dateField = MessageCellView.label(Socle.T.meta.nsFont)
-    private let subjectField = MessageCellView.label(Socle.T.body.nsFont)
+    private let avatar = AvatarView()
+    private let fromField = MessageCellView.label()
+    private let dateField = MessageCellView.label()
+    private let subjectField = MessageCellView.label()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        dot.wantsLayer = true
-        dot.layer?.cornerRadius = 3.5
         dateField.alignment = .right
-        [dot, fromField, dateField, subjectField].forEach(addSubview)
+        [avatar, fromField, dateField, subjectField].forEach(addSubview)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
 
-    /// Une couleur de calque est figée à sa pose : on la reprend quand le thème change.
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        paintDot()
-    }
-
-    private func paintDot() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            dot.layer?.backgroundColor = NSColor(Socle.C.accent).cgColor
-        }
-    }
-
-    private static func label(_ font: NSFont) -> NSTextField {
+    private static func label() -> NSTextField {
         let f = NSTextField(labelWithString: "")
-        f.font = font
         f.lineBreakMode = .byTruncatingTail
         f.usesSingleLineMode = true
         f.cell?.truncatesLastVisibleLine = true
@@ -291,43 +229,50 @@ final class MessageCellView: NSTableCellView {
         fromField.stringValue = ""
         dateField.stringValue = ""
         subjectField.stringValue = ""
-        dot.isHidden = true
+        avatar.isHidden = true
         setAccessibilityLabel(nil)
     }
 
     func configure(_ s: MessageSummary, showRecipient: Bool) {
         let unread = !s.flags.contains(.seen)
+        let recipient = s.toText.flatMap { $0.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } }
+        let sender = s.fromName ?? s.fromEmail ?? L("list.unknownSender")
         let who: String
-        if showRecipient, let to = s.toText, !to.isEmpty {
-            who = L("list.to", to.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? to)
+        if showRecipient, let recipient, !recipient.isEmpty {
+            who = L("list.to", recipient)
         } else {
-            who = s.fromName ?? s.fromEmail ?? L("list.unknownSender")
+            who = sender
         }
         let subject = s.subject.isEmpty ? L("list.noSubject") : s.subject
         let date = Self.dateText(s.sentAt)
         fromField.stringValue = who
         subjectField.stringValue = subject
         dateField.stringValue = date
-        fromField.font = (unread ? Socle.T.labelStrong : Socle.T.label).nsFont
-        fromField.textColor = NSColor(unread ? Socle.C.textStrong : Socle.C.textMuted)
-        subjectField.textColor = NSColor(unread ? Socle.C.text : Socle.C.textSubtle)
-        dateField.textColor = NSColor(Socle.C.textSubtle)
-        dot.isHidden = !unread
-        paintDot()
+        fromField.font = .systemFont(ofSize: 13, weight: unread ? .bold : .medium)
+        subjectField.font = .systemFont(ofSize: 13)
+        dateField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
+        subjectField.textColor = NSColor(unread ? Theme.text : Theme.textSubtle)
+        dateField.textColor = NSColor(Theme.textSubtle)
+        let person = showRecipient ? (recipient ?? sender) : sender
+        avatar.isHidden = false
+        avatar.show(
+            initials: Identicon.initials(person),
+            colorIndex: Identicon.colorIndex(for: showRecipient ? person : (s.fromEmail ?? person), count: Theme.palette.count), unread: unread)
         setAccessibilityLabel([unread ? "•" : nil, who, subject, date].compactMap { $0 }.joined(separator: ", "))
         needsLayout = true
     }
 
     override func layout() {
         super.layout()
-        let pad = Socle.M.space3
-        let textX = pad + 7 + Socle.M.space2
+        let textX: CGFloat = 52
+        let pad: CGFloat = 10
         let width = bounds.width
-        dot.frame = NSRect(x: pad, y: 13, width: 7, height: 7)
+        avatar.frame = NSRect(x: 8, y: 11, width: 36, height: 36)
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
-        dateField.frame = NSRect(x: width - pad - dateWidth, y: 10, width: dateWidth, height: 16)
-        fromField.frame = NSRect(x: textX, y: 8, width: max(0, width - textX - pad - dateWidth - Socle.M.space2), height: 18)
-        subjectField.frame = NSRect(x: textX, y: 31, width: max(0, width - textX - pad), height: 17)
+        dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)
+        fromField.frame = NSRect(x: textX, y: 9, width: max(0, width - textX - pad - dateWidth - 8), height: 18)
+        subjectField.frame = NSRect(x: textX, y: 31, width: max(0, width - textX - pad), height: 18)
     }
 
     // MARK: Dates (aujourd'hui : heure ; hier ; cette semaine : jour ; sinon : date courte)
@@ -355,4 +300,35 @@ final class MessageCellView: NSTableCellView {
 
 private extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// Cercle de 32 px aux initiales ; le point de non lu (10 px, cerné de la couleur de la carte) se pose en haut à droite.
+private final class AvatarView: NSView {
+    private var initials = ""
+    private var colorIndex = 0
+    private var unread = false
+
+    override var isFlipped: Bool { true }
+
+    func show(initials: String, colorIndex: Int, unread: Bool) {
+        self.initials = initials
+        self.colorIndex = colorIndex
+        self.unread = unread
+        needsDisplay = true
+    }
+
+    /// Dessiné à chaque affichage : les couleurs suivent le thème sans rien à rafraîchir.
+    override func draw(_ dirtyRect: NSRect) {
+        let circle = NSRect(x: 2, y: 2, width: 32, height: 32)
+        NSColor(Theme.palette[colorIndex]).setFill()
+        NSBezierPath(ovalIn: circle).fill()
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .bold), .foregroundColor: NSColor.white]
+        let size = (initials as NSString).size(withAttributes: attributes)
+        (initials as NSString).draw(at: NSPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2), withAttributes: attributes)
+        guard unread else { return }
+        NSColor(Theme.card).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 24, y: 0, width: 12, height: 12)).fill()
+        NSColor(Theme.accent).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 26, y: 2, width: 8, height: 8)).fill()
+    }
 }

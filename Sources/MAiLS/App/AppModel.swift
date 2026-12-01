@@ -35,6 +35,8 @@ final class AppModel {
     var showSetup = false
     var setupError: String?
     var showRemoveConfirmation = false
+    /// Barre latérale masquée (⌥⌘S), retenue d'un lancement à l'autre.
+    private(set) var sidebarHidden = UserDefaults.standard.bool(forKey: "sidebarHidden")
     /// Incrémenté pour demander le focus du champ de recherche (⌘F).
     private(set) var focusSearchTick = 0
     /// Incrémenté pour demander le focus du champ « Aller à un dossier » (⌘J).
@@ -265,7 +267,16 @@ final class AppModel {
         Task { try? await store.setPinned(folderID: folder.id, pinned: pinned) }
     }
 
-    func focusJump() { focusJumpTick += 1 }
+    func toggleSidebar() {
+        sidebarHidden.toggle()
+        UserDefaults.standard.set(sidebarHidden, forKey: "sidebarHidden")
+    }
+
+    /// ⌘J montre d'abord la barre latérale si elle est masquée : le champ y vit.
+    func focusJump() {
+        if sidebarHidden { toggleSidebar() }
+        focusJumpTick += 1
+    }
 
     func moveJumpSelection(_ delta: Int) {
         let n = jumpResults.count
