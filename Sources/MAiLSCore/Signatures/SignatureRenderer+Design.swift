@@ -93,7 +93,7 @@ extension SignatureRenderer {
                 + "<div style=\"margin-top:7px\">\(dots(glyph: "#ffffff"))</div>"
             let cells = cell(photo(64), "width:1%;padding-right:16px;vertical-align:middle") + cell(identity, "width:176px;vertical-align:middle")
                 + cell(list(ink, labels: false), "border-left:1px solid #dddddd;padding-left:16px;vertical-align:middle")
-            return wrap(table(cells, width: 540, style: "background:\(paper);border-top:2px solid \(accent);border-bottom:2px solid \(accent);padding:8px 0"))
+            return wrap(table(cells, width: 540, style: "background:\(paper);border-top:2px solid \(accent);border-bottom:2px solid \(accent);padding:\(8 + air)px 0"))
         case .rendezvous:
             let identity = nameBlock(20, ink) + jobBlock(11, accent, css: "font-weight:bold;", style: "margin:2px 0 5px") + duo(ink)
             let top = table(cell(photo(78), "padding-right:18px;vertical-align:middle") + cell(identity))
@@ -119,7 +119,7 @@ extension SignatureRenderer {
                 + jobBlock(11, accent, css: "font-weight:bold;", maxWidth: 240, style: "margin:5px 0 8px")
                 + "<div style=\"border-top:1px solid \(ink);padding-top:6px\">\(list(ink, labels: false, size: 10.5))</div>"
             let cells = "<td width=\"64\" align=\"center\" valign=\"bottom\" style=\"background:\(accent);padding:10px 8px\">\(letters)</td>"
-                + cell(photo(118, monochrome: true), "vertical-align:top") + cell(identity, "padding:8px 0 0 16px;vertical-align:top")
+                + cell(photo(118, monochrome: true), "vertical-align:top") + cell(identity, "padding:\(8 + air)px 0 \(air)px 16px;vertical-align:top")
             return wrap(table(cells, style: "background:\(paper);border-top:6px solid \(ink)"))
         case .formes: return formes()
         case .monogramme:
@@ -131,7 +131,7 @@ extension SignatureRenderer {
                 + cell(list(ink, labels: false, font: "font-family:Georgia,serif;"), "border-left:1px solid \(accent);padding-left:16px;vertical-align:middle;text-align:left"))
             let center = { (inner: String) in "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" style=\"margin:0 auto\"><tr><td align=\"center\">\(inner)</td></tr></table>" }
             let content = center(head) + center(name) + center(job) + center(columns)
-            return wrap(table(cell(content, "padding:12px;border:1px solid \(accent)"), width: 480, style: "background:\(paper);border:1px solid \(accent);padding:4px"))
+            return wrap(table(cell(content, "padding:\(12 + air)px 12px;border:1px solid \(accent)"), width: 480, style: "background:\(paper);border:1px solid \(accent);padding:4px"))
         case .paraphe:
             let me = self
             let name = nameBlock(52, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", family: "Snell Roundhand", maxWidth: 500)
@@ -184,7 +184,7 @@ extension SignatureRenderer {
         let row = table(cell(photo(92, ring: accent), "padding-right:18px;vertical-align:middle") + cell(identity), style: "margin:11px 0")
         let code = "<div style=\"font-family:'Courier New',monospace;font-size:10px;color:\(accent)\">&#9654; 00:12:06:24 &nbsp; 24 fps &nbsp; REEL 01</div>"
         let foot = table(cell(code) + "<td align=\"right\">\(dots())</td>", width: 512)
-        return wrap(table(cell(holes + row + foot + "<div style=\"margin-top:6px\">\(holes)</div>", "padding:9px 14px"), width: 540, style: "background:\(paper)"))
+        return wrap(table(cell(holes + row + foot + "<div style=\"margin-top:6px\">\(holes)</div>", "padding:\(9 + air)px 14px"), width: 540, style: "background:\(paper)"))
     }
 
     private mutating func viseur() -> String {
@@ -238,8 +238,8 @@ extension SignatureRenderer {
         }
         let stub = "<div style=\"font-family:'American Typewriter',Georgia,serif;font-size:30px;font-weight:bold;color:#ffffff\">\(Self.escape(initials))</div>"
             + "<div style=\"margin:12px 0\">\(bars)</div>\(dots(fill: "#ffffff", glyph: accent))"
-        let cells = cell(main, "padding:14px 16px;vertical-align:top")
-            + "<td width=\"122\" align=\"center\" style=\"background:\(accent);padding:14px 10px;border-left:2px dashed \(paper);vertical-align:middle\">\(stub)</td>"
+        let cells = cell(main, "padding:\(14 + air)px 16px;vertical-align:top")
+            + "<td width=\"122\" align=\"center\" style=\"background:\(accent);padding:\(14 + air)px 10px;border-left:2px dashed \(paper);vertical-align:middle\">\(stub)</td>"
         return wrap(table(cells, width: 540, style: "background:\(paper);border-radius:12px"))
     }
 
@@ -279,7 +279,7 @@ extension SignatureRenderer {
                 + "<div style=\"font-family:'Marker Felt','Comic Sans MS',sans-serif;font-size:12px;color:\(me.ink)\">\(Self.escape(value))</div></td>"
         }
         let slate = table(box("Prod.", profile.company) + box("Roll", "A 001") + box("Take", "01"), width: 508)
-        let content = "<div style=\"padding:12px 16px 8px\">\(top)</div><div style=\"padding:0 16px\">\(slate)</div><div style=\"padding:9px 16px 14px\">\(duo(ink))</div>"
+        let content = "<div style=\"padding:\(12 + air)px 16px 8px\">\(top)</div><div style=\"padding:0 16px\">\(slate)</div><div style=\"padding:9px 16px \(14 + air)px\">\(duo(ink))</div>"
         let card = table(cell(content, "padding:0"), width: 540, style: "background:\(paper);border-radius:0 0 10px 10px")
         return wrap(stripes + card)
     }
@@ -366,7 +366,7 @@ extension SignatureRenderer {
         }
         let identity = nameBlock(27, ink, family: "Futura", maxWidth: 270) + jobBlock(11, accent, css: "font-weight:bold;", style: "margin:4px 0 8px")
             + list(ink, labels: false)
-        let cells = cell(shape, "width:1%;vertical-align:bottom;padding:16px 16px 0 14px") + cell(identity, "vertical-align:bottom;padding-bottom:14px")
+        let cells = cell(shape, "width:1%;vertical-align:bottom;padding:\(16 + air)px 16px 0 14px") + cell(identity, "vertical-align:bottom;padding:\(14 + air)px 0 \(14 + air)px")
             + "<td align=\"right\" style=\"vertical-align:bottom;padding:0 18px 16px 0\">\(dots(true))</td>"
         return wrap(table(cells, width: 540, style: "background:\(paper);border-radius:10px"))
     }
@@ -384,7 +384,7 @@ extension SignatureRenderer {
             + nameBlock(20, ink, css: mono + "font-weight:bold;") + jobBlock(11, accent, css: mono, style: "margin:3px 0 8px")
             + list(ink, size: 10.5, font: mono)
         let row = table(cell(photo(86), "padding-right:18px;vertical-align:top") + cell(identity, "vertical-align:top"))
-        let content = "<div style=\"padding:6px 10px;background:#1b2633\">\(lights)</div><div style=\"padding:12px 16px 14px\">\(row)</div>"
+        let content = "<div style=\"padding:6px 10px;background:#1b2633\">\(lights)</div><div style=\"padding:\(12 + air)px 16px \(14 + air)px\">\(row)</div>"
         return wrap(table(cell(content, "padding:0"), width: 540, style: "background:\(paper);border-radius:10px"))
     }
 }

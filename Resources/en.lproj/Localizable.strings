@@ -541,3 +541,5 @@
 "sig.anim.note" = "The animated image travels with the message. Some versions of Outlook for Windows show only the first frame, which is complete.";
 "sig.anim.replay" = "Replay";
 "sig.anim.first" = "Show first frame";
+"sig.card.title" = "Panel";
+"sig.card.padding" = "Padding";

@@ -92,6 +92,9 @@ public struct SignatureRenderer {
     var second: String { Self.color(recipe.secondary, or: "#e0a43b") }
     var titleFont: String { recipe.serif ? "font-family:Georgia,'Times New Roman',serif;" : "font-weight:bold;" }
 
+    /// Marge supplémentaire des cartouches.
+    var air: Int { Int(max(0, min(24, recipe.cardPadding ?? 0)).rounded()) }
+
     var ink: String { Self.color(recipe.ink ?? recipe.layout.palette.ink, or: "#222222") }
     var paper: String { Self.color(recipe.paper ?? recipe.layout.palette.paper, or: "#ffffff") }
     /// La couleur de texte du modèle, sauf si l'utilisateur en a choisi une.
@@ -254,10 +257,10 @@ public struct SignatureRenderer {
         if !b.button.isEmpty {
             let fill = Self.isLight(background) ? "#2b2619" : "#ffffff"
             let label = Self.isLight(background) ? "#ffffff" : "#111111"
-            button = "<td align=\"right\" valign=\"bottom\" style=\"padding:14px 16px\"><span style=\"display:inline-block;background:\(fill);border-radius:14px;padding:6px 14px;font-size:11px;font-weight:bold;color:\(label)\">\(anchor(b.url, Self.escape(b.button), color: label))</span></td>"
+            button = "<td align=\"right\" valign=\"bottom\" style=\"padding:\(14 + air)px 16px\"><span style=\"display:inline-block;background:\(fill);border-radius:14px;padding:6px 14px;font-size:11px;font-weight:bold;color:\(label)\">\(anchor(b.url, Self.escape(b.button), color: label))</span></td>"
         }
         return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"\(width)\" style=\"background:\(background);border-radius:8px;margin-top:12px\"><tr>"
-            + "<td style=\"padding:14px 16px\"><div style=\"font-family:Georgia,serif;font-size:18px;color:\(ink)\">\(anchor(b.url, Self.escape(b.title), color: ink))</div>"
+            + "<td style=\"padding:\(14 + air)px 16px\"><div style=\"font-family:Georgia,serif;font-size:18px;color:\(ink)\">\(anchor(b.url, Self.escape(b.title), color: ink))</div>"
             + "<div style=\"font-size:11px;color:\(ink);margin-top:2px\">\(Self.escape(b.subtitle))</div></td>\(button)</tr></table>"
     }
 
@@ -312,7 +315,7 @@ public struct SignatureRenderer {
             let left = photo(78, ring: "#ffffff") + line(p.company, size: 13, color: "#ffffff", style: "\(titleFont)margin-top:8px")
             let right = nameBlock(18, text("#111111")) + capsJob(p.jobTitle, color: accent) + "<div style=\"height:9px\"></div>" + infos(.square)
                 + "<div style=\"margin-top:10px\">\(networks(22))</div>"
-            let cells = "<td align=\"center\" width=\"134\" style=\"background:\(accent);padding:18px 12px;vertical-align:middle\">\(left)</td>" + cell(right, "padding:16px 18px;vertical-align:middle")
+            let cells = "<td align=\"center\" width=\"134\" style=\"background:\(accent);padding:\(18 + air)px 12px;vertical-align:middle\">\(left)</td>" + cell(right, "padding:\(16 + air)px 18px;vertical-align:middle")
             return wrap(table(cells, width: 440, style: "border:1px solid #e3e3e3;border-radius:10px"))
         case .colonnes:
             let left = logo(62) + line(p.company, size: 12, color: "#111111", style: "\(titleFont)margin-top:7px;white-space:nowrap")
@@ -323,14 +326,14 @@ public struct SignatureRenderer {
             let identity = nameBlock(18, self.text("#111111")) + jobBlock(12, accent, css: "font-weight:bold;") + "<div style=\"margin-top:6px\">\(infos(.plain))</div>"
             let top = cell(photo(76), "width:88px;vertical-align:middle") + cell(identity) + "<td align=\"right\" style=\"vertical-align:middle\">\(logo(46))</td>"
             let site = anchor(p.website, e(p.website), color: "#ffffff")
-            let bar = "<td style=\"padding:9px 14px;color:#ffffff;font-size:11.5px\">\(site)</td><td align=\"right\" style=\"padding:9px 14px\">\(networks(22, onAccent: true))</td>"
+            let bar = "<td style=\"padding:\(9 + air)px 14px;color:#ffffff;font-size:11.5px\">\(site)</td><td align=\"right\" style=\"padding:\(9 + air)px 14px\">\(networks(22, onAccent: true))</td>"
             return wrap(table(top, width: 440) + table(bar, width: 440, style: "background:\(accent);border-radius:8px;margin-top:12px"))
         case .carte:
-            let head = "<td align=\"right\" height=\"54\" style=\"background:\(accent);padding:0 14px;color:#ffffff;font-size:15px;\(titleFont)\">\(e(p.company))</td>"
+            let head = "<td align=\"right\" height=\"\(54 + air * 2)\" style=\"background:\(accent);padding:0 14px;color:#ffffff;font-size:15px;\(titleFont)\">\(e(p.company))</td>"
             let identity = nameBlock(18, text("#111111")) + jobBlock(12, text("#666666"))
             let middle = table(cell(identity, "vertical-align:bottom") + "<td align=\"right\" style=\"vertical-align:bottom\">\(networks(24))</td>", width: 364, style: "margin-top:6px")
             let bottom = "<div style=\"border-top:1px solid #eeeeee;margin-top:10px;padding-top:8px\">\(infos(.plain))</div>"
-            let content = "<div style=\"padding:10px 18px 14px\">\(photo(72, ring: "#ffffff"))\(middle)\(bottom)</div>"
+            let content = "<div style=\"padding:\(10 + air)px 18px \(14 + air)px\">\(photo(72, ring: "#ffffff"))\(middle)\(bottom)</div>"
             return wrap("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"400\" style=\"border:1px solid #e3e3e3;border-radius:12px\"><tr>\(head)</tr><tr><td>\(content)</td></tr></table>")
         case .portrait:
             let identity = nameBlock(24, self.text("#111111")) + capsJob(role, color: accent)
@@ -340,8 +343,8 @@ public struct SignatureRenderer {
         case .nuit:
             let identity = nameBlock(18, self.text("#ffffff")) + capsJob(p.jobTitle, color: second)
                 + "<div style=\"margin-top:8px\">\(infos(.plain, glyphColor: second, textColor: "#dfe2e8"))</div>"
-            let cells = cell(photo(78, ring: second), "width:78px;vertical-align:middle;padding:18px 16px 18px 20px") + cell(identity)
-                + cell(networks(26, column: true, dark: true), "vertical-align:middle;padding:0 20px 0 14px")
+            let cells = cell(photo(78, ring: second), "width:78px;vertical-align:middle;padding:\(18 + air)px 16px \(18 + air)px 20px") + cell(identity, "vertical-align:middle;padding:\(14 + air)px 0")
+                + cell(networks(26, column: true, dark: true), "vertical-align:middle;padding:\(14 + air)px 20px \(14 + air)px 14px")
             return wrap(table(cells, width: 440, style: "background:\(paper);border-radius:12px"))
         case .manuscrite:
             let paraph = nameBlock(34, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", maxWidth: 420)

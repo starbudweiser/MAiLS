@@ -541,3 +541,5 @@
 "sig.anim.note" = "La imagen animada va adjunta al mensaje. Algunas versiones de Outlook para Windows solo muestran la primera imagen, que está completa.";
 "sig.anim.replay" = "Repetir";
 "sig.anim.first" = "Ver la primera imagen";
+"sig.card.title" = "Recuadro";
+"sig.card.padding" = "Margen";

@@ -177,6 +177,17 @@ final class SignatureTests: XCTestCase {
         XCTAssertFalse(sample(.vitrine).recipe.isAnimated)
     }
 
+    func testFlickrAndCardPadding() {
+        XCTAssertEqual(SocialNetwork.detect("flickr.com/photos/camille"), .flickr)
+        XCTAssertNotNil(SignatureIcon(glyph: "flickr", size: 21, color: "#ffffff").png())
+        var content = sample(.nuit)
+        let before = SignatureRenderer.render(content, assets: .init()).html
+        content.recipe.cardPadding = 10
+        let after = SignatureRenderer.render(content, assets: .init()).html
+        XCTAssertTrue(before.contains("padding:14px 0"))
+        XCTAssertTrue(after.contains("padding:24px 0"))
+    }
+
     func testElementSettings() {
         var content = sample(.vitrine)
         content.recipe.nameFont = "Futura"
@@ -206,6 +217,7 @@ final class SignatureTests: XCTestCase {
         for layout in SignatureLayout.allCases {
             var content = sample(layout)
             content.crop.shape = layout.defaultShape
+            content.profile.networks.append(SocialLink(network: .flickr, url: "flickr.com/camille"))
             page += "<div style=\"background:#fff;padding:12px;overflow:hidden\"><b>\(layout.rawValue)</b>\(SignatureRenderer.render(content, assets: .init(photo: photo)).selfContainedHTML)</div>"
         }
         try page.write(toFile: path + "/gallery.html", atomically: true, encoding: .utf8)

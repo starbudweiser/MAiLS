@@ -2,7 +2,7 @@ import Foundation
 
 /// Réseaux proposés dans une signature.
 public enum SocialNetwork: String, Codable, Sendable, CaseIterable, Identifiable {
-    case linkedin, instagram, x, facebook, youtube, behance, dribbble, github, tiktok, whatsapp, bluesky, mastodon
+    case linkedin, instagram, x, facebook, youtube, flickr, behance, dribbble, github, tiktok, whatsapp, bluesky, mastodon
     public var id: String { rawValue }
 
     public var title: String {
@@ -12,6 +12,7 @@ public enum SocialNetwork: String, Codable, Sendable, CaseIterable, Identifiable
         case .x: "X"
         case .facebook: "Facebook"
         case .youtube: "YouTube"
+        case .flickr: "Flickr"
         case .behance: "Behance"
         case .dribbble: "Dribbble"
         case .github: "GitHub"
@@ -30,6 +31,7 @@ public enum SocialNetwork: String, Codable, Sendable, CaseIterable, Identifiable
         case .x, .tiktok: "#111111"
         case .facebook: "#1877f2"
         case .youtube: "#e60023"
+        case .flickr: "#0063dc"
         case .github: "#24292f"
         case .behance: "#1769ff"
         case .dribbble: "#ea4c89"
@@ -45,7 +47,7 @@ public enum SocialNetwork: String, Codable, Sendable, CaseIterable, Identifiable
               let host = url.host() else { return nil }
         let table: [(String, SocialNetwork)] = [
             ("linkedin.com", .linkedin), ("instagram.com", .instagram), ("x.com", .x), ("twitter.com", .x),
-            ("facebook.com", .facebook), ("youtube.com", .youtube), ("behance.net", .behance), ("dribbble.com", .dribbble),
+            ("facebook.com", .facebook), ("youtube.com", .youtube), ("flickr.com", .flickr), ("flic.kr", .flickr), ("behance.net", .behance), ("dribbble.com", .dribbble),
             ("github.com", .github), ("tiktok.com", .tiktok), ("wa.me", .whatsapp), ("whatsapp.com", .whatsapp),
             ("bsky.app", .bluesky), ("mastodon.social", .mastodon),
         ]
@@ -143,6 +145,12 @@ public enum SignatureLayout: String, Codable, Sendable, CaseIterable {
     /// Modèles où un seul petit élément peut bouger (GIF joint au message).
     public var canAnimate: Bool { [.pellicule, .viseur, .clap, .planche, .paraphe].contains(self) }
 
+    /// Modèles qui dessinent un cartouche (fond ou bandeau) dont la marge haute et basse se règle.
+    public var hasCard: Bool {
+        [.aplat, .carte, .nuit, .pied, .vitrine, .campagne, .rendezvous, .filets,
+         .pellicule, .billet, .clap, .formes, .monogramme, .console, .suisse].contains(self)
+    }
+
     public var usesPhoto: Bool { self != .colonnes && self != .campagne && self != .compact }
     public var usesLogo: Bool { self == .colonnes || self == .pied || self == .campagne || self == .partage }
     public var usesBanner: Bool { self == .vitrine || self == .campagne || self == .rendezvous }
@@ -205,6 +213,8 @@ public struct StyleRecipe: Codable, Sendable, Equatable {
     public var contactFont: String?
     public var contactScale: Double?
     public var photoScale: Double?
+    /// Marge ajoutée au-dessus et au-dessous du texte, dans les cartouches, en points.
+    public var cardPadding: Double?
     /// `nil` : animé si le modèle le permet.
     public var animated: Bool?
 

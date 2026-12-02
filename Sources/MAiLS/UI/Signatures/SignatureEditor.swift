@@ -296,6 +296,10 @@ struct SignatureEditor: View {
         if let ratio = contrast, ratio < 4.5 {
             Text(L("sig.contrast", ratio)).font(Theme.font(11)).foregroundStyle(Theme.warning).padding(.top, 6)
         }
+        if content.recipe.layout.hasCard {
+            FieldLabel(L("sig.card.title"))
+            slider("sig.card.padding", \.recipe.cardPadding, 0...24, fallback: 0) { "+\(Int($0.rounded())) pt" }
+        }
         VStack(alignment: .leading, spacing: 6) {
             Button(L("sig.el.revert")) { model.revertToModel() }.buttonStyle(FlatButtonStyle())
             Button(L("sig.el.saveModel")) { model.saveAsModel() }.buttonStyle(FlatButtonStyle())

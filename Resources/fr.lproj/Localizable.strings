@@ -541,3 +541,5 @@
 "sig.anim.note" = "L’image animée est jointe au message. Certaines versions d’Outlook pour Windows n’affichent que la première image, qui est complète.";
 "sig.anim.replay" = "Rejouer";
 "sig.anim.first" = "Voir la première image";
+"sig.card.title" = "Cartouche";
+"sig.card.padding" = "Marge";

@@ -541,3 +541,5 @@
 "sig.anim.note" = "L’immagine animata è allegata al messaggio. Alcune versioni di Outlook per Windows mostrano solo il primo fotogramma, che è completo.";
 "sig.anim.replay" = "Riproduci";
 "sig.anim.first" = "Mostra il primo fotogramma";
+"sig.card.title" = "Riquadro";
+"sig.card.padding" = "Margine";
