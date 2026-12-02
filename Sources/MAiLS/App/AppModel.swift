@@ -285,6 +285,7 @@ final class AppModel {
             return a != b ? a < b : $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending
         }
         tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
+        DockBadge.show(folders)
         if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
             selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
         }
@@ -495,6 +496,7 @@ final class AppModel {
         try? await bodyCache.clear()
         self.account = nil
         folders = []
+        DockBadge.show([])
         tree = []
         expandedPaths = []
         query = nil
