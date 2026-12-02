@@ -1,6 +1,6 @@
 # Signatures et filtrage : architecture proposée
 
-Maquettes et architecture validées le 01/12/2026. Filtrage codé le même jour (publicités signalées sans déplacement par défaut) ; signatures à faire. Maquettes : `maquettes/signatures.html` et `maquettes/filtrage.html`.
+Maquettes et architecture validées le 01/12/2026. Filtrage codé le même jour (publicités signalées sans déplacement par défaut). Signatures codées le 02/12/2026 : Fenêtre › Signatures (⇧⌘G). Elles se copient ; l'insertion automatique viendra avec l'envoi (V2). Pas encore faits : date de fin d'une signature, cadres de repérage sur l'image d'un exemple. La page web n'est pas affichée pour désigner la signature : MAiLS propose les blocs trouvés dans une liste. Maquettes : `maquettes/signatures.html` et `maquettes/filtrage.html`.
 
 ## Signatures (`MAiLSCore/Signatures`)
 

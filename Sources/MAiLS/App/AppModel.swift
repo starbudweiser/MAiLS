@@ -39,6 +39,10 @@ final class AppModel {
     /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
     private static let undoDelay: Duration = .seconds(8)
     var readerMode: ReaderMode = .reading
+    /// Mode Signatures de la fenêtre principale.
+    var showSignatures = false
+    @ObservationIgnored private(set) lazy var signatures = SignaturesModel(store: store, folder: dataFolder)
+    @ObservationIgnored var dataFolder = FileManager.default.temporaryDirectory
     // Filtrage (méthodes dans AppModel+Filter.swift).
     /// Vue « Publicités » ou « Suspects » de la Réception.
     private(set) var smartFilter: Verdict?
@@ -106,10 +110,45 @@ final class AppModel {
             .appendingPathComponent("MAiLS", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         let bundleID = Bundle.main.bundleIdentifier ?? "fr.stephan.mails"
-        return AppModel(
+        let model = AppModel(
             store: try MailStore(path: base.appendingPathComponent("mails.db").path),
             bodyCache: try BodyCache(path: base.appendingPathComponent("bodies.db").path),
             secrets: KeychainSecretStore(service: bundleID))
+        model.dataFolder = base
+        return model
+    }
+
+    // MARK: Signatures
+
+    func openSignatures() { showSignatures = true }
+
+    func closeSignatures() {
+        let signatures = signatures
+        if signatures.isDirty { Task { await signatures.save() } }
+        signatures.sheet = nil
+        showSignatures = false
+    }
+
+    /// Les derniers messages envoyés, en texte, pour y repérer la signature. Lecture seule.
+    func recentSentBodies(limit: Int) async -> [String] {
+        guard let session, let sent = folders.first(where: { $0.role == "sent" }) else { return [] }
+        let recent = (try? await store.page(MessageQuery(folderID: sent.id), offset: 0, limit: limit)) ?? []
+        var bodies: [String] = []
+        var failures = 0
+        for message in recent {
+            guard !Task.isCancelled, failures < 3 else { break }
+            do {
+                let bytes = try await session.messageBytes(folderID: sent.id, folderPath: sent.path, uidValidity: sent.uidValidity ?? 0, uid: message.uid)
+                let body = await Task.detached(priority: .utility) {
+                    let parsed = MIMEParser.parse(bytes)
+                    return parsed.plainText.isEmpty ? HTMLText.convert(parsed.html).text : parsed.plainText
+                }.value
+                bodies.append(body)
+            } catch {
+                failures += 1
+            }
+        }
+        return bodies
     }
 
     // MARK: Démarrage

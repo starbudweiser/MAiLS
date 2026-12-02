@@ -33,6 +33,10 @@ The warnings come from the message headers, links and attachment names. No filte
 
 To import from Apple Mail, choose `com.apple.cmfsyncagent.plist` (in `~/Library/Preferences`) and, if you want, your Mail rules file. MAiLS only reads them. Apple does not document these formats, so a future macOS may break the import.
 
+## Signatures
+
+Window › Signatures (⇧⌘G) opens ten templates you fill with your details, social networks, a photo you can crop, a logo and a banner. MAiLS can read an existing signature from your sent messages, Mail's signature folder, a file or pasted text, and can derive a template from an example (image, HTML, web page or received message). It reuses the layout and colours, never the example's text or pictures. Images travel with the signature, so nothing is loaded from a server. For now you copy the signature; automatic insertion will come with sending.
+
 ## Keyboard
 
 | Keys | Action |

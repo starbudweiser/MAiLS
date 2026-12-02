@@ -58,6 +58,12 @@ struct MAiLSApp: App {
                 Button(L("action.undoMove")) { model.undoMove() }
                     .keyboardShortcut("z", modifiers: [.command, .option]).disabled(model.undoableMoves.isEmpty)
             }
+            CommandGroup(before: .windowList) {
+                Button(model.showSignatures ? L("sig.backToMail") : L("sig.menu")) {
+                    if model.showSignatures { model.closeSignatures() } else { model.openSignatures() }
+                }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+            }
             CommandMenu(L("menu.account")) {
                 Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("r")
                 Divider()

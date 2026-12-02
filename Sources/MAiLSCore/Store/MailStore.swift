@@ -185,6 +185,12 @@ public final class MailStore: Sendable {
                 CREATE TABLE filter_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 """)
         }
+        m.registerMigration("v6") { db in
+            try db.execute(sql: """
+                CREATE TABLE signatures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, is_default INTEGER NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE signature_recipes (id INTEGER PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL, recipe TEXT NOT NULL);
+                """)
+        }
         return m
     }
 

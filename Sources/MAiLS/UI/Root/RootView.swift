@@ -11,7 +11,7 @@ struct RootView: View {
         ZStack(alignment: .topLeading) {
             Theme.bg
             WindowDragArea().frame(height: Theme.M.cardTop)
-            content
+            if model.showSignatures { SignaturesView() } else { content }
             if model.showRemoveConfirmation {
                 ConfirmDialog(
                     title: L("remove.title"), message: L("remove.message"), confirm: L("remove.confirm"), cancel: L("remove.cancel"),

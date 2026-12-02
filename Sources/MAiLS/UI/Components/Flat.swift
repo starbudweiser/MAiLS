@@ -128,7 +128,7 @@ struct Segmented<Value: Hashable>: View {
                     Text(label(option))
                         .font(Theme.font(12))
                         .foregroundStyle(on ? Theme.text : Theme.textMuted)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, fill ? 2 : 12)
                         .frame(maxWidth: fill ? .infinity : nil)
                         .frame(height: 26)
                         .rounded(on ? Theme.control : .clear, radius: Theme.R.capsule)
