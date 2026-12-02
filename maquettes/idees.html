@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — idées de fonctions</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;color:#fff;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.outils{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:6px;flex-wrap:wrap}
+.groupe button{padding:5px 12px;border-radius:5px}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+.exp{color:#e9e5da;font-size:12px;margin-bottom:12px;max-width:1180px;min-height:34px}
+.cadre{overflow:hidden}
+.f{--bg:#131316;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;--ctl:#2c2c31;--fctl:#ffffff1a;--sel:#35353a;--sunken:#0c0c0e;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0a84ff;--warn:#ff9f0a;--ok:#30d158;--voile:#00000057;
+ width:1180px;height:800px;background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;position:relative;display:flex;padding:8px;gap:8px;transform-origin:0 0}
+.f.clair{--bg:#ece3d0;--card:#f7f1e3;--panel:#f7f1e3;--float:#f7f1e3;--ctl:#e1d6bd;--fctl:#e1d6bd;--sel:#dbcdae;--sunken:#e6dcc4;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#0369a1;--warn:#764b06;--ok:#276038;--voile:#2b26193d}
+aside{width:260px;flex:none;background:var(--panel);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.feux{display:flex;gap:9px;height:46px;align-items:center;padding-left:14px;flex:none}
+.feux i{width:14px;height:14px;border-radius:50%;background:#ff5f57}.feux i+i{background:#febc2e}.feux i+i+i{background:#28c840}
+.marque{font-size:15px;font-weight:700;color:var(--strong);padding:0 20px 6px}.marque em{font-style:normal;color:#ff6b2b}
+.titre{font-size:11px;font-weight:600;color:var(--mut);padding:10px 20px 4px}
+.ligne{display:flex;gap:10px;align-items:center;min-height:36px;margin:0 10px;padding:0 10px;border-radius:8px}
+.ligne.on{background:var(--sel);font-weight:600}
+.ligne b{margin-left:auto;font-size:11px;color:var(--mut)}
+.tuile{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.ajout{margin:auto 10px 10px;height:34px;border-radius:6px;background:var(--ctl);font-weight:600}
+main{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.barre{height:44px;display:flex;align-items:center;gap:8px;flex:none}
+.capsule{height:44px;background:var(--panel);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.pousse{margin-left:auto}
+.btn{height:34px;padding:0 14px;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;white-space:nowrap}
+.btn.pri{background:var(--acc);color:#fff}
+.vue{flex:1;min-height:0;display:flex;gap:8px}
+.liste{width:330px;flex:none;background:var(--card);border-radius:8px;overflow:hidden}
+.msg{padding:9px 14px;border-bottom:.5px solid var(--sep);position:relative}
+.msg.on{background:var(--sel)}
+.msg div{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.msg small{color:var(--mut);font-size:11px;font-weight:400}
+.msg p{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .compte{position:absolute;left:4px;top:12px;width:4px;height:36px;border-radius:2px}
+.lecture{flex:1;background:var(--card);border-radius:8px;padding:22px 26px;min-width:0}
+.lecture h3{font-size:19px;color:var(--strong);margin-bottom:6px}
+.lecture p{margin-top:14px;line-height:1.55}.lecture small{color:var(--mut)}
+/* surfaces flottantes */
+.voile{position:absolute;inset:0;background:var(--voile);display:flex;align-items:center;justify-content:center;z-index:5}
+.feuille{background:var(--float);border-radius:18px;padding:18px 20px;width:640px;box-shadow:0 18px 50px #0006;max-height:760px;overflow:auto}
+.feuille h2{font-size:15px;color:var(--strong)}
+.feuille>p{font-size:12px;color:var(--mut);margin:3px 0 14px}
+.champ{display:grid;grid-template-columns:76px 1fr;align-items:center;min-height:36px;border-bottom:.5px solid var(--sep);font-size:12.5px}
+.champ span{color:var(--mut)}
+.champ input,.champ select{background:none;border:0;outline:0;width:100%}
+textarea{width:100%;height:230px;background:none;border:0;outline:0;resize:none;padding:12px 0;line-height:1.55}
+.pied{display:flex;gap:8px;align-items:center;margin-top:14px}
+.feuille .btn{background:var(--fctl)}.feuille .btn.pri{background:var(--acc)}
+.menu{position:absolute;background:var(--float);border-radius:8px;box-shadow:0 10px 30px #0008;padding:5px;width:260px;z-index:7;border:.5px solid var(--sep)}
+.menu button{display:flex;justify-content:space-between;width:100%;padding:6px 9px;border-radius:6px;font-size:12.5px;text-align:left}
+.menu button:hover{background:var(--acc);color:#fff}
+.menu small{opacity:.7}
+.bandeau{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:var(--float);border-radius:12px;box-shadow:0 10px 30px #0007;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:4;min-width:470px;overflow:hidden}
+.bandeau .jauge{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.bandeau .btn{background:var(--fctl)}.bandeau .btn.pri{background:var(--acc)}
+.bandeau small{display:block;color:var(--mut);font-size:11px}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.four{display:flex;gap:10px;align-items:center;padding:10px;border-radius:8px;background:var(--card);text-align:left;border:2px solid transparent}
+.f:not(.clair) .four{background:#ffffff0f}
+.four.on{border-color:var(--acc)}
+.four small{display:block;font-size:11px;color:var(--mut)}
+.note{font-size:11.5px;color:var(--mut);line-height:1.5;margin-top:10px}
+.note.alerte{color:var(--warn)}
+.reg{width:760px;margin:auto;background:var(--bg);border-radius:12px;padding:20px;box-shadow:0 18px 50px #0006}
+.seg{display:flex;gap:2px;background:var(--sunken);padding:2px;border-radius:12px;width:max-content;margin:0 auto}
+.seg button{padding:5px 12px;border-radius:10px;color:var(--mut);font-size:12px;white-space:nowrap}
+.seg button.on{background:var(--ctl);color:var(--strong);font-weight:600}
+.bloc h4{margin:16px 8px 7px;font-size:12px;color:var(--mut)}
+.bloc>div{background:var(--card);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;padding:6px 14px;min-height:46px}
+.row+.row{border-top:.5px solid var(--sep)}
+.row small{display:block;font-size:11px;color:var(--mut)}
+.row>:last-child{margin-left:auto}
+.row .seg{margin:0 0 0 auto}
+
+.chip{display:inline-flex;gap:6px;align-items:center;height:26px;padding:0 10px;border-radius:6px;background:var(--ctl);font-size:12px;white-space:nowrap}
+.barreinfo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:8px 10px;border-radius:8px;background:var(--sunken);font-size:12px}
+.barreinfo .btn{height:28px}
+.k{margin-left:auto;font-size:11px;color:var(--mut)}
+.ent{display:flex;gap:10px;align-items:center;min-height:38px;padding:0 10px;border-radius:8px}
+.ent.on{background:var(--acc);color:#fff}.ent.on .k{color:#fff}
+.bulle{border:1px solid var(--sep);border-radius:8px;padding:10px 12px;margin-top:8px}
+.bulle header{display:flex;justify-content:space-between;font-weight:600}
+.bulle p{margin-top:6px!important}
+.bulle.plie{color:var(--mut);padding:8px 12px;display:flex;justify-content:space-between}
+.notif{position:absolute;right:16px;top:60px;width:340px;background:var(--float);border-radius:12px;box-shadow:0 10px 30px #0008;padding:12px;z-index:6}
+.notif small{color:var(--mut);display:block}
+.notif div.a{display:flex;gap:6px;margin-top:10px}.notif .btn{height:28px;background:var(--fctl)}
+</style></head><body>
+<div class="outils"><div class="groupe" id="ecrans"></div>
+<div class="groupe" id="themes"><button data-t="" aria-pressed="true">Sombre</button><button data-t="clair" aria-pressed="false">Clair sable</button></div></div>
+<p class="exp" id="exp"></p><div class="cadre" id="cadre"><div class="f" id="f"></div></div>
+<script>
+const E={
+ conv:["A. Conversations","Les réponses d'un même échange sont regroupées, les anciennes repliées. Probablement le manque le plus visible aujourd'hui."],
+ palette:["B. Palette ⌘K","Une seule saisie pour les actions, les dossiers et les contacts. Déjà prévue au cahier des charges."],
+ report:["C. Reporter et suivre","« Reporter » sort le message de la réception et le ramène à l'heure dite. « Me le rappeler » signale un message resté sans réponse (après l'envoi)."],
+ desabo:["D. Désabonnement et pisteurs","Un bandeau discret : se désabonner en un clic, et voir combien de pisteurs ont été bloqués."],
+ resume:["E. Résumé et traduction","Sur le Mac seulement, avec les modèles d'Apple : rien ne sort, rien ne coûte. Demande Apple Intelligence activée ; sinon les boutons n'apparaissent pas."],
+ notif:["F. Notifications","Alerte à l'arrivée, pour tout le monde ou pour les personnes choisies. Archiver ou marquer lu depuis l'alerte."],
+ pj:["G. Pièces jointes","Les pièces jointes au même endroit, avec aperçu (barre d'espace) et enregistrement."]};
+let e="conv";const $=s=>document.querySelector(s),f=$("#f");
+const tuile=(c,l)=>`<span class="tuile" style="background:${c}">${l}</span>`;
+const msg=(n,h,s,p,on="")=>`<div class="msg ${on}"><div><span>${n}</span><small>${h}</small></div><div style="font-weight:400">${s}</div><p>${p}</p></div>`;
+function lateral(){const d=(c,i,n,x="",on="")=>`<div class="ligne ${on}">${tuile(c,i)}${n}<b>${x}</b></div>`;
+ return `<aside><div class="feux"><i></i><i></i><i></i></div><div class="marque">MA<em>i</em>LS</div><div class="titre">Boîtes</div>
+ ${d("#0a84ff","✉","Réception","4",e==="pj"?"":"on")}${d("#ff9f0a","⏰","Reportés","2")}${d("#30b0c7","↩","À relancer","1")}${d("#bf5af2","⎘","Pièces jointes","",e==="pj"?"on":"")}${d("#248a3d","↗","Envoyés")}${d("#8a8a92","▤","Archive")}</aside>`}
+function liste(){return `<div class="liste">${msg("Claire Martin"+(e==="conv"?' <span class="chip" style="height:18px">4</span>':""),"09:42","Devis","Peux-tu me renvoyer le devis ?","on")}${msg("Atelier Nord","08:15","Facture 2026-118","Veuillez trouver ci-joint…")}${msg("La Lettre Photo","Hier","Les objectifs de l'hiver","Cette semaine…")}${msg("Paul Durand","Hier","Photos","Voici la sélection.")}</div>`}
+function lecture(){
+ const tete=`<h3>Devis</h3><small>Claire Martin &lt;claire@exemple.fr&gt;</small>`;
+ const corps=`<p>Bonjour,<br>peux-tu me renvoyer le devis avec la remise avant vendredi ?<br>Merci,<br>Claire</p>`;
+ if(e==="conv")return `<h3>Devis</h3><small>Claire Martin et vous · 4 messages</small><div class="bulle plie"><span>Claire · Pouvez-vous me chiffrer le tournage ?</span><span>lundi</span></div><div class="bulle plie"><span>Vous · Voici le devis.</span><span>lundi</span></div><div class="bulle plie"><span>Claire · Une remise est-elle possible ?</span><span>mardi</span></div><div class="bulle"><header><span>Claire Martin</span><small>09:42</small></header>${corps}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri">Répondre</button><button class="btn">Transférer</button></div>`;
+ if(e==="desabo")return `<h3>Les objectifs de l'hiver</h3><small>La Lettre Photo &lt;lettre@exemple.fr&gt;</small><div class="barreinfo">Lettre d'information<button class="btn">Se désabonner</button><span class="chip pousse">3 pisteurs bloqués</span></div><p>Cette semaine, quatre focales fixes à l'essai…</p>`;
+ if(e==="resume")return tete+`<div class="barreinfo"><b>Résumé</b><span>Claire demande le devis avec remise, avant vendredi.</span><span class="chip pousse">Sur ce Mac</span></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn">Résumer</button><button class="btn">Traduire</button></div>`+corps;
+ if(e==="report")return tete+`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri">Reporter ▾</button><button class="btn">Me le rappeler sans réponse</button></div><div class="menu" style="position:static;margin-top:6px"><button>Ce soir<small>18:00</small></button><button>Demain<small>8:00</small></button><button>Lundi<small>9:00</small></button><button>Choisir la date…</button></div>`+corps;
+ return tete+corps}
+function pj(){const l=[["P","#ff453a","Facture-2026-118.pdf","Atelier Nord · 84 Ko"],["J","#0a84ff","selection-01.jpg","Paul Durand · 2,1 Mo"],["X","#248a3d","budget.xlsx","Claire Martin · 36 Ko"],["Z","#8a8a92","rushes.zip","Paul Durand · 12 Mo"]];
+ return `<div class="lecture"><h3>Pièces jointes</h3><small>4 fichiers · tout, images, documents</small>${l.map(x=>`<div class="bulle" style="display:flex;gap:10px;align-items:center">${tuile(x[1],x[0])}<div><b>${x[2]}</b><br><small>${x[3]}</small></div><button class="btn pousse">Aperçu</button><button class="btn">Enregistrer…</button></div>`).join("")}</div>`}
+function palette(){const l=[["Archiver le message","E"],["Reporter à demain",""],["Aller à « Clients › Martin »","⌘J"],["Écrire à Claire Martin","⌘N"],["Exporter en PDF","⇧⌘E"]];
+ return `<div class="voile" style="align-items:flex-start;padding-top:110px"><div class="feuille" style="width:560px;padding:10px"><div class="champ" style="grid-template-columns:1fr;margin-bottom:6px;padding:0 10px"><input value="mar" aria-label="Commande"></div>${l.map((x,i)=>`<div class="ent ${i?"":"on"}">${x[0]}<span class="k">${x[1]}</span></div>`).join("")}</div></div>`}
+function notif(){return `<div class="notif"><small>MAiLS · maintenant</small><b>Claire Martin</b><div style="margin:2px 0">Devis<small>Peux-tu me renvoyer le devis ?</small></div><div class="a"><button class="btn">Archiver</button><button class="btn">Marquer lu</button><button class="btn">Répondre</button></div></div>`}
+function rendre(){f.innerHTML=lateral()+`<main><div class="barre"><div class="capsule"><button class="btn pri">✎ Écrire</button><button class="btn">Répondre</button></div><div class="capsule pousse"><button class="btn">⌘K</button><button class="btn">Signatures</button></div></div><div class="vue">${e==="pj"?pj():liste()+`<div class="lecture">${lecture()}</div>`}</div></main>`+(e==="palette"?palette():"")+(e==="notif"?notif():"");
+ $("#exp").textContent=E[e][1];$("#ecrans").innerHTML=Object.entries(E).map(([k,v])=>`<button data-va="${k}" aria-pressed="${k===e}">${v[0]}</button>`).join("")}
+document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.t!==undefined){f.className="f "+d.t;document.querySelectorAll("#themes button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
+ if(d.va){e=d.va;rendre()}});
+function ajuster(){const k=Math.min(1,(innerWidth-40)/1180);f.style.transform=`scale(${k})`;$("#cadre").style.height=800*k+"px";$("#cadre").style.width=1180*k+"px"}
+addEventListener("resize",ajuster);ajuster();rendre();
+</script></body></html>
