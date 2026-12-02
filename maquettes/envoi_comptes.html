@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — envoi différé et comptes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;color:#fff;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.outils{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:6px;flex-wrap:wrap}
+.groupe button{padding:5px 12px;border-radius:5px}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+.exp{color:#e9e5da;font-size:12px;margin-bottom:12px;max-width:1180px;min-height:34px}
+.cadre{overflow:hidden}
+.f{--bg:#131316;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;--ctl:#2c2c31;--fctl:#ffffff1a;--sel:#35353a;--sunken:#0c0c0e;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0a84ff;--warn:#ff9f0a;--ok:#30d158;--voile:#00000057;
+ width:1180px;height:800px;background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;position:relative;display:flex;padding:8px;gap:8px;transform-origin:0 0}
+.f.clair{--bg:#ece3d0;--card:#f7f1e3;--panel:#f7f1e3;--float:#f7f1e3;--ctl:#e1d6bd;--fctl:#e1d6bd;--sel:#dbcdae;--sunken:#e6dcc4;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#0369a1;--warn:#764b06;--ok:#276038;--voile:#2b26193d}
+aside{width:260px;flex:none;background:var(--panel);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.feux{display:flex;gap:9px;height:46px;align-items:center;padding-left:14px;flex:none}
+.feux i{width:14px;height:14px;border-radius:50%;background:#ff5f57}.feux i+i{background:#febc2e}.feux i+i+i{background:#28c840}
+.marque{font-size:15px;font-weight:700;color:var(--strong);padding:0 20px 6px}.marque em{font-style:normal;color:#ff6b2b}
+.titre{font-size:11px;font-weight:600;color:var(--mut);padding:10px 20px 4px}
+.ligne{display:flex;gap:10px;align-items:center;min-height:36px;margin:0 10px;padding:0 10px;border-radius:8px}
+.ligne.on{background:var(--sel);font-weight:600}
+.ligne b{margin-left:auto;font-size:11px;color:var(--mut)}
+.tuile{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.ajout{margin:auto 10px 10px;height:34px;border-radius:6px;background:var(--ctl);font-weight:600}
+main{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.barre{height:44px;display:flex;align-items:center;gap:8px;flex:none}
+.capsule{height:44px;background:var(--panel);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.pousse{margin-left:auto}
+.btn{height:34px;padding:0 14px;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;white-space:nowrap}
+.btn.pri{background:var(--acc);color:#fff}
+.vue{flex:1;min-height:0;display:flex;gap:8px}
+.liste{width:330px;flex:none;background:var(--card);border-radius:8px;overflow:hidden}
+.msg{padding:9px 14px;border-bottom:.5px solid var(--sep);position:relative}
+.msg.on{background:var(--sel)}
+.msg div{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.msg small{color:var(--mut);font-size:11px;font-weight:400}
+.msg p{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .compte{position:absolute;left:4px;top:12px;width:4px;height:36px;border-radius:2px}
+.lecture{flex:1;background:var(--card);border-radius:8px;padding:22px 26px;min-width:0}
+.lecture h3{font-size:19px;color:var(--strong);margin-bottom:6px}
+.lecture p{margin-top:14px;line-height:1.55}.lecture small{color:var(--mut)}
+/* surfaces flottantes */
+.voile{position:absolute;inset:0;background:var(--voile);display:flex;align-items:center;justify-content:center;z-index:5}
+.feuille{background:var(--float);border-radius:18px;padding:18px 20px;width:640px;box-shadow:0 18px 50px #0006;max-height:760px;overflow:auto}
+.feuille h2{font-size:15px;color:var(--strong)}
+.feuille>p{font-size:12px;color:var(--mut);margin:3px 0 14px}
+.champ{display:grid;grid-template-columns:76px 1fr;align-items:center;min-height:36px;border-bottom:.5px solid var(--sep);font-size:12.5px}
+.champ span{color:var(--mut)}
+.champ input,.champ select{background:none;border:0;outline:0;width:100%}
+textarea{width:100%;height:230px;background:none;border:0;outline:0;resize:none;padding:12px 0;line-height:1.55}
+.pied{display:flex;gap:8px;align-items:center;margin-top:14px}
+.feuille .btn{background:var(--fctl)}.feuille .btn.pri{background:var(--acc)}
+.menu{position:absolute;background:var(--float);border-radius:8px;box-shadow:0 10px 30px #0008;padding:5px;width:260px;z-index:7;border:.5px solid var(--sep)}
+.menu button{display:flex;justify-content:space-between;width:100%;padding:6px 9px;border-radius:6px;font-size:12.5px;text-align:left}
+.menu button:hover{background:var(--acc);color:#fff}
+.menu small{opacity:.7}
+.bandeau{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:var(--float);border-radius:12px;box-shadow:0 10px 30px #0007;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:4;min-width:470px;overflow:hidden}
+.bandeau .jauge{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.bandeau .btn{background:var(--fctl)}.bandeau .btn.pri{background:var(--acc)}
+.bandeau small{display:block;color:var(--mut);font-size:11px}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.four{display:flex;gap:10px;align-items:center;padding:10px;border-radius:8px;background:var(--card);text-align:left;border:2px solid transparent}
+.f:not(.clair) .four{background:#ffffff0f}
+.four.on{border-color:var(--acc)}
+.four small{display:block;font-size:11px;color:var(--mut)}
+.note{font-size:11.5px;color:var(--mut);line-height:1.5;margin-top:10px}
+.note.alerte{color:var(--warn)}
+.reg{width:760px;margin:auto;background:var(--bg);border-radius:12px;padding:20px;box-shadow:0 18px 50px #0006}
+.seg{display:flex;gap:2px;background:var(--sunken);padding:2px;border-radius:12px;width:max-content;margin:0 auto}
+.seg button{padding:5px 12px;border-radius:10px;color:var(--mut);font-size:12px;white-space:nowrap}
+.seg button.on{background:var(--ctl);color:var(--strong);font-weight:600}
+.bloc h4{margin:16px 8px 7px;font-size:12px;color:var(--mut)}
+.bloc>div{background:var(--card);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;padding:6px 14px;min-height:46px}
+.row+.row{border-top:.5px solid var(--sep)}
+.row small{display:block;font-size:11px;color:var(--mut)}
+.row>:last-child{margin-left:auto}
+.row .seg{margin:0 0 0 auto}
+</style></head><body>
+<div class="outils">
+ <div class="groupe" id="ecrans"></div>
+ <div class="groupe" id="themes"><button data-t="" aria-pressed="true">Sombre</button><button data-t="clair" aria-pressed="false">Clair sable</button></div>
+</div>
+<p class="exp" id="exp"></p>
+<div class="cadre" id="cadre"><div class="f" id="f"></div></div>
+<script>
+const ecrans={
+ ecrire:["1. Écrire","Nouveau bloc indispensable : MAiLS ne sait pas encore envoyer. La flèche à côté d'« Envoyer » programme l'envoi. Cliquez « Envoyer » pour voir le délai."],
+ delai:["2. Annuler l'envoi","Le message attend dans MAiLS pendant le délai choisi. « Annuler » (⌘Z) rouvre le brouillon intact. Rien n'est parti tant que la barre est là."],
+ boite:["3. Programmés","Les envois programmés restent dans « Boîte d'envoi », modifiables. Ils ne partent que si MAiLS est ouvert : à l'heure dite ou à l'ouverture suivante, après confirmation."],
+ reglages:["4. Réglages","Délai d'annulation comme dans Apple Mail (aucun, 10, 20, 30 s) et gestion des comptes."],
+ ajout:["5. Ajouter un compte","Choisissez un service : les serveurs sont remplis d'avance. Les mots de passe vont au Trousseau, nulle part ailleurs."],
+ multi:["6. Plusieurs comptes","Boîte de réception commune, puis chaque compte avec ses dossiers. Le liseré de couleur dit d'où vient le message."]};
+const F=[
+ ["iCloud","#0a84ff","imap.mail.me.com","smtp.mail.me.com · 587","app","Mot de passe d'application, créé sur account.apple.com."],
+ ["Gmail","#ff453a","imap.gmail.com","smtp.gmail.com · 465","app","Mot de passe d'application : la validation en deux étapes doit être active sur le compte Google."],
+ ["Outlook / Hotmail","#30b0c7","outlook.office365.com","smtp-mail.outlook.com · 587","oauth","Microsoft refuse les mots de passe : connexion par la page Microsoft (OAuth). Demande d'abord d'inscrire MAiLS chez Microsoft. Lot séparé."],
+ ["Yahoo","#bf5af2","imap.mail.yahoo.com","smtp.mail.yahoo.com · 465","app","Mot de passe d'application, créé dans la sécurité du compte Yahoo."],
+ ["Orange","#ff9f0a","imap.orange.fr","smtp.orange.fr · 465","mdp","Mot de passe de la messagerie Orange."],
+ ["Free","#ff453a","imap.free.fr","smtp.free.fr · 465","mdp","Mot de passe de la messagerie Free ; l'envoi sécurisé s'active dans l'espace abonné."],
+ ["Fastmail","#5e5ce6","imap.fastmail.com","smtp.fastmail.com · 465","app","Mot de passe d'application."],
+ ["Infomaniak","#248a3d","mail.infomaniak.com","mail.infomaniak.com · 465","mdp","Adresse complète et mot de passe de l'appareil."],
+ ["Autre (IMAP)","#8a8a92","","","manuel","Serveurs IMAP et SMTP à saisir. Connexions chiffrées seulement."]];
+let ecran="ecrire",four=1,delai=10,reste=10,minuterie,menu=false;
+const $=s=>document.querySelector(s),f=$("#f");
+const tuile=(c,l)=>`<span class="tuile" style="background:${c}">${l}</span>`;
+function lateral(){
+ const multi=ecran==="multi";
+ const d=(c,i,n,x="",on="")=>`<div class="ligne ${on}">${tuile(c,i)}${n}<b>${x}</b></div>`;
+ return `<aside><div class="feux"><i></i><i></i><i></i></div><div class="marque">MA<em>i</em>LS</div>`+
+ (multi?`<div class="titre">Tous les comptes</div>${d("#0a84ff","✉","Réception","7","on")}${d("#248a3d","↗","Envoyés")}
+  <div class="titre">▾ iCloud</div>${d("#0a84ff","✉","Réception","4")}${d("#8a8a92","▤","Archive")}${d("#ff9f0a","▸","Clients")}
+  <div class="titre">▾ Gmail</div>${d("#ff453a","✉","Réception","2")}${d("#ff9f0a","▸","Factures")}
+  <div class="titre">▾ Orange</div>${d("#ff9f0a","✉","Réception","1")}`
+ :`<div class="titre">iCloud</div>${d("#0a84ff","✉","Réception","4",ecran==="boite"?"":"on")}${d("#30b0c7","✎","Brouillons","1")}${d("#bf5af2","⏱","Boîte d'envoi",ecran==="boite"?"2":"",ecran==="boite"?"on":"")}${d("#248a3d","↗","Envoyés")}${d("#8a8a92","▤","Archive")}${d("#ff453a","✕","Corbeille")}`)+
+ `<button class="ajout" data-va="ajout">Ajouter un compte…</button></aside>`;
+}
+const msg=(c,n,h,s,p,on="")=>`<div class="msg ${on}">${c?`<i class="compte" style="background:${c}"></i>`:""}<div>${n}<small>${h}</small></div><div style="font-weight:400">${s}</div><p>${p}</p></div>`;
+function centre(){
+ const barre=`<div class="barre"><div class="capsule"><button class="btn pri" data-va="ecrire">✎ Écrire</button><button class="btn">Répondre</button></div><div class="capsule pousse"><button class="btn">Signatures</button></div></div>`;
+ let liste,lect;
+ if(ecran==="boite"){
+  liste=msg("","claire@exemple.fr","Demain 8:00","Devis révisé","Programmé","on")+msg("","equipe@exemple.fr","Lun. 9:00","Ordre du jour","Programmé");
+  lect=`<h3>Devis révisé</h3><small>À claire@exemple.fr · partira demain à 8:00</small><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri">Envoyer maintenant</button><button class="btn" data-va="ecrire">Modifier</button><button class="btn">Annuler l'envoi</button></div><p>Bonjour Claire,<br>voici le devis révisé.</p>`;
+ }else{
+  const m=ecran==="multi";
+  liste=msg(m?"#0a84ff":"","Claire Martin","09:42","Devis","Peux-tu me renvoyer le devis ?","on")+msg(m?"#ff453a":"","Atelier Nord","08:15","Facture 2026-118","Veuillez trouver ci-joint…")+msg(m?"#ff9f0a":"","Mairie","Hier","Réunion publique","La réunion aura lieu…")+msg(m?"#0a84ff":"","Paul Durand","Hier","Photos","Voici la sélection.");
+  lect=`<h3>Devis</h3><small>Claire Martin &lt;claire@exemple.fr&gt;${m?" · reçu sur iCloud":""}</small><p>Bonjour,<br>peux-tu me renvoyer le devis avec la remise ?<br>Merci,<br>Claire</p>`;
+ }
+ return `<main>${barre}<div class="vue"><div class="liste">${liste}</div><div class="lecture">${lect}</div></div>${ecran==="delai"?bandeau():""}</main>`;
+}
+function bandeau(){
+ if(reste<0)return `<div class="bandeau"><div>Message envoyé<small>à claire@exemple.fr</small></div><button class="btn pousse" data-va="delai">Rejouer</button></div>`;
+ return `<div class="bandeau"><div>Envoi dans <span id="s">${reste}</span> s<small>« Devis » à claire@exemple.fr</small></div><button class="btn pousse" data-act="vite">Envoyer maintenant</button><button class="btn pri" data-va="ecrire">Annuler ⌘Z</button><i class="jauge" id="j" style="width:${reste/delai*100}%"></i></div>`;
+}
+function compose(){
+ return `<div class="voile"><div class="feuille" style="position:relative"><h2>Nouveau message</h2><p>Brouillon enregistré sur ce Mac</p>
+ <div class="champ"><span>De</span><select><option>moi@icloud.com</option><option>moi@gmail.com</option></select></div>
+ <div class="champ"><span>À</span><input value="claire@exemple.fr"></div>
+ <div class="champ"><span>Cc</span><input></div>
+ <div class="champ"><span>Objet</span><input value="Devis"></div>
+ <div class="champ"><span>Signature</span><select><option>Travail</option><option>Aucune</option></select></div>
+ <textarea>Bonjour Claire,
+
+voici le devis avec la remise.
+
+Bonne journée</textarea>
+ <div class="pied"><button class="btn">Joindre…</button><button class="btn pousse" data-va="multi">Fermer</button><button class="btn pri" data-act="envoyer">Envoyer ⇧⌘D</button><button class="btn pri" data-act="menu" aria-label="Envoyer plus tard">▾</button></div>
+ ${menu?`<div class="menu" style="right:20px;bottom:58px"><button data-va="boite">Ce soir<small>21:00</small></button><button data-va="boite">Demain matin<small>8:00</small></button><button data-va="boite">Lundi<small>9:00</small></button><button data-va="boite">Choisir la date…</button></div>`:""}
+ </div></div>`;
+}
+function reglages(){
+ return `<div class="voile"><div class="reg"><div class="seg">${["Général","Comptes","Envoi","Filtrage","Expéditeurs bloqués","Classement","Agent"].map(n=>`<button class="${n==="Envoi"?"on":""}">${n}</button>`).join("")}</div>
+ <div class="bloc"><h4>Annulation</h4><div><div class="row"><div>Délai pour annuler un envoi<small>Le message reste sur ce Mac pendant ce temps.</small></div><div class="seg">${[0,10,20,30].map(v=>`<button data-d="${v}" class="${v===delai?"on":""}">${v?v+" s":"Aucun"}</button>`).join("")}</div></div>
+ <div class="row"><div>Avertir si une pièce jointe semble oubliée<small>Quand le texte l'annonce et qu'il n'y en a pas.</small></div><span>Activé</span></div></div></div>
+ <div class="bloc"><h4>Comptes (onglet « Comptes »)</h4><div>
+ <div class="row">${tuile("#0a84ff","i")}<div>moi@icloud.com<small>iCloud · connecté</small></div><button class="btn">Modifier…</button></div>
+ <div class="row">${tuile("#ff453a","G")}<div>moi@gmail.com<small>Gmail · connecté</small></div><button class="btn">Modifier…</button></div>
+ <div class="row"><button class="btn pri" data-va="ajout">Ajouter un compte…</button><button class="btn" data-va="boite">Fermer</button></div></div></div></div></div>`;
+}
+function ajout(){
+ const [nom,c,imap,smtp,type,note]=F[four];
+ const champ=(l,v="",t="text")=>`<div class="champ"><span>${l}</span><input type="${t}" value="${v}" placeholder="${v?"":"…"}"></div>`;
+ return `<div class="voile"><div class="feuille" style="width:700px"><h2>Ajouter un compte</h2><p>Le service, puis vos identifiants.</p>
+ <div class="grille">${F.map((x,i)=>`<button class="four ${i===four?"on":""}" data-f="${i}">${tuile(x[1],x[0][0])}<span>${x[0]}<small>${x[4]==="oauth"?"Connexion Microsoft":x[4]==="manuel"?"Réglage manuel":x[4]==="app"?"Mot de passe d'app":"Mot de passe"}</small></span></button>`).join("")}</div>
+ <div style="margin-top:12px">${champ("Nom")}${champ("Adresse")}${type==="oauth"?"":champ("Passe","","password")}${type==="manuel"?champ("IMAP")+champ("SMTP"):`<div class="champ"><span>Serveurs</span><span>${imap} · 993 — ${smtp}</span></div>`}</div>
+ <p class="note ${type==="oauth"?"alerte":""}">${note}</p>
+ <div class="pied"><button class="btn pousse" data-va="reglages">Annuler</button><button class="btn pri" data-va="multi">${type==="oauth"?"Se connecter chez Microsoft…":"Vérifier et ajouter"}</button></div></div></div>`;
+}
+function rendre(){
+ f.innerHTML=lateral()+centre()+(ecran==="ecrire"?compose():ecran==="reglages"?reglages():ecran==="ajout"?ajout():"");
+ $("#exp").textContent=ecrans[ecran][1];
+ $("#ecrans").innerHTML=Object.entries(ecrans).map(([k,v])=>`<button data-va="${k}" aria-pressed="${k===ecran}">${v[0]}</button>`).join("");
+}
+function aller(e){
+ clearInterval(minuterie);ecran=e;menu=false;
+ if(e==="delai"){reste=delai||10;minuterie=setInterval(()=>{reste--;if(reste<0)clearInterval(minuterie);rendre()},1000)}
+ rendre();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const d=b.dataset;
+ if(d.t!==undefined){f.className="f "+d.t;document.querySelectorAll("#themes button").forEach(x=>x.setAttribute("aria-pressed",x===b));return}
+ if(d.va)return aller(d.va);
+ if(d.f!==undefined){four=+d.f;return rendre()}
+ if(d.d!==undefined){delai=+d.d;return rendre()}
+ if(d.act==="menu"){menu=!menu;return rendre()}
+ if(d.act==="envoyer")return aller("delai");
+ if(d.act==="vite"){clearInterval(minuterie);reste=-1;rendre()}
+});
+function ajuster(){const k=Math.min(1,(innerWidth-40)/1180);f.style.transform=`scale(${k})`;$("#cadre").style.height=800*k+"px";$("#cadre").style.width=1180*k+"px"}
+addEventListener("resize",ajuster);ajuster();rendre();
+</script></body></html>
