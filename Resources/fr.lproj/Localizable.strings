@@ -61,6 +61,7 @@
 "about.license" = "Tous droits réservés.";
 "about.disclaimer" = "MAiLS ne modifie votre courrier que lorsque vous le demandez.";
 "about.credit" = "Fait avec Claude Code.";
+"about.support" = "Soutenir le projet";
 "date.yesterday" = "Hier";
 
 "sidebar.jump" = "Aller à un dossier…";
