@@ -341,9 +341,9 @@ public struct SignatureRenderer {
                 + "<div style=\"margin-top:8px\">\(networks(23))</div>"
             return wrap(table(cell(photo(112), "padding-right:20px;vertical-align:top") + cell(identity, "vertical-align:top;padding-top:2px")))
         case .nuit:
-            let identity = nameBlock(18, self.text("#ffffff")) + capsJob(p.jobTitle, color: second)
-                + "<div style=\"margin-top:8px\">\(infos(.plain, glyphColor: second, textColor: "#dfe2e8"))</div>"
-            let cells = cell(photo(78, ring: second), "width:78px;vertical-align:middle;padding:\(18 + air)px 16px \(18 + air)px 20px") + cell(identity, "vertical-align:middle;padding:\(14 + air)px 0")
+            let identity = nameBlock(18, self.text("#ffffff")) + capsJob(p.jobTitle, color: recipe.shownAccent)
+                + "<div style=\"margin-top:8px\">\(infos(.plain, glyphColor: recipe.shownAccent, textColor: "#dfe2e8"))</div>"
+            let cells = cell(photo(78, ring: recipe.shownAccent), "width:78px;vertical-align:middle;padding:\(18 + air)px 16px \(18 + air)px 20px") + cell(identity, "vertical-align:middle;padding:\(14 + air)px 0")
                 + cell(networks(26, column: true, dark: true), "vertical-align:middle;padding:\(14 + air)px 20px \(14 + air)px 14px")
             return wrap(table(cells, width: 440, style: "background:\(paper);border-radius:12px"))
         case .manuscrite:

@@ -227,6 +227,10 @@ public struct StyleRecipe: Codable, Sendable, Equatable {
         accent = layout.palette.accent
     }
 
+    /// La couleur d'accent réellement affichée. Sur le fond sombre de « Nuit », le bleu foncé d'origine
+    /// serait illisible : tant qu'il n'a pas été changé, c'est l'or du modèle qui sert.
+    public var shownAccent: String { layout == .nuit && accent == layout.palette.accent ? secondary : accent }
+
     public static let accents = ["#12355b", "#0369a1", "#1f6f54", "#7a2e4d", "#b4410e", "#4b3f8f", "#222222"]
     /// Polices du Mac pour le nom et la fonction (envoyées en image).
     public static let displayFonts = ["Helvetica", "Avenir Next", "Futura", "Gill Sans", "Optima", "Georgia", "Baskerville", "Didot", "American Typewriter", "Copperplate", "Snell Roundhand", "Menlo"]

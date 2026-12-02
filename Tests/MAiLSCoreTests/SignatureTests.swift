@@ -188,6 +188,22 @@ final class SignatureTests: XCTestCase {
         XCTAssertTrue(after.contains("padding:24px 0"))
     }
 
+    func testAccentChangesEveryTemplate() {
+        for layout in SignatureLayout.allCases {
+            var content = sample(layout)
+            content.crop.ring = true
+            content.recipe.animated = false
+            let before = SignatureRenderer.render(content, assets: .init(photo: photo))
+            content.recipe.accent = "#ff00ee"
+            let after = SignatureRenderer.render(content, assets: .init(photo: photo))
+            XCTAssertNotEqual(before, after, "\(layout) ignore la couleur d'accent")
+        }
+        var night = sample(.nuit)
+        XCTAssertEqual(night.recipe.shownAccent, night.recipe.secondary)
+        night.recipe.accent = "#0a84ff"
+        XCTAssertTrue(SignatureRenderer.render(night, assets: .init()).html.contains("color:#0a84ff"))
+    }
+
     func testElementSettings() {
         var content = sample(.vitrine)
         content.recipe.nameFont = "Futura"

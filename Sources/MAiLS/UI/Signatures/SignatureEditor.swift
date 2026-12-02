@@ -269,7 +269,7 @@ struct SignatureEditor: View {
             FieldLabel(L("sig.el.job"))
             font(\.recipe.jobFont, StyleRecipe.displayFonts)
             slider("sig.el.size", \.recipe.jobScale, 0.8...1.25, fallback: 1, percent)
-            color("sig.el.color", \.recipe.accent)
+            accentColor("sig.el.color")
             note("sig.el.jobNote")
         case .contact:
             FieldLabel(L("sig.el.contact"))
@@ -281,7 +281,7 @@ struct SignatureEditor: View {
             FieldLabel(L("sig.palette.title"))
             Chips(options: Palette.all.map(\.key), selection: nil, label: { L("sig.palette.\($0)") }) { apply($0) }
             FieldLabel(L("sig.palette.one"))
-            color("sig.palette.accent", \.recipe.accent)
+            accentColor("sig.palette.accent")
             color("sig.palette.text", \.recipe.ink, fallback: content.recipe.layout.palette.ink)
             color("sig.palette.paper", \.recipe.paper, fallback: content.recipe.layout.palette.paper)
         default:
@@ -350,10 +350,10 @@ struct SignatureEditor: View {
         }
     }
 
-    private func color(_ key: String, _ path: WritableKeyPath<MailSignature.Content, String>) -> some View {
+    private func accentColor(_ key: String) -> some View {
         labeled(key) {
-            ColorPicker(L(key), selection: Binding(get: { Color(signatureHex: content[keyPath: path]) },
-                                                   set: { model.draft?.content[keyPath: path] = $0.signatureHex }), supportsOpacity: false)
+            ColorPicker(L(key), selection: Binding(get: { Color(signatureHex: content.recipe.shownAccent) },
+                                                   set: { model.draft?.content.recipe.accent = $0.signatureHex }), supportsOpacity: false)
                 .labelsHidden()
             Spacer()
         }
