@@ -228,7 +228,7 @@ struct SyncIntegrationTests {
         let stored = try await store.messageCount(folderID: folder.id)
         #expect(stored < 120_000)
         // sync_floor décrit exactement ce qui est présent : tout UID ≥ floor est en base.
-        if let floor = folder.syncFloor, floor > 1 {
+        if let floor = folder.syncFloor, floor > 1, floor <= 120_000 {
             let uids = try await store.localUIDs(folderID: folder.id)
             #expect((floor...120_000).allSatisfy { uids.contains($0) }, "trou au-dessus de sync_floor=\(floor)")
         }
