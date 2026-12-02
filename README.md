@@ -53,6 +53,10 @@ Right-click a message to see up to three folders suggested from the way you have
 
 Settings › General can make MAiLS the default app for mailto links. MAiLS cannot send yet, so such a link shows the address and subject, which you can copy or pass to Mail.
 
+## Window and Dock
+
+The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. While it runs, the Dock icon shows the number of unread messages in the inbox.
+
 ## Keyboard
 
 | Keys | Action |
