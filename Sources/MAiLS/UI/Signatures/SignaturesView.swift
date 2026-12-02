@@ -59,7 +59,7 @@ struct SignaturesView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("sig.preview.click")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted).padding(.bottom, 8)
             SignatureWebView(html: "<p style=\"font:13px -apple-system;color:#555;margin:0 0 18px\">\(L("sig.preview.letter"))</p>"
-                + model.preview, zoom: 0.85, onElement: { model.choose($0) })
+                + model.preview + "<!--\(model.replay)-->", zoom: 0.85, onElement: { model.choose($0) })
                 .clipShape(RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous))
             HStack(spacing: 8) {
                 Text(model.message ?? L("sig.preview.note")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).lineLimit(2)
@@ -248,6 +248,10 @@ private struct GalleryCard: View {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     Text(title).font(Theme.font(12, .semibold)).foregroundStyle(Theme.textStrong)
+                    if recipe.layout.canAnimate {
+                        Text(L("sig.anim.badge")).font(Theme.font(10, .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 7).padding(.vertical, 2).rounded(Theme.accent, radius: Theme.R.button)
+                    }
                     Spacer()
                     Text(subtitle).font(Theme.font(12)).foregroundStyle(Theme.textMuted)
                 }

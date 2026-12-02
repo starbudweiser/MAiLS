@@ -140,6 +140,9 @@ public enum SignatureLayout: String, Codable, Sendable, CaseIterable {
     /// Les dix premiers modèles gardent la couleur choisie quand on passe de l'un à l'autre.
     public var keepsAccent: Bool { Self.allCases.prefix(10).contains(self) }
 
+    /// Modèles où un seul petit élément peut bouger (GIF joint au message).
+    public var canAnimate: Bool { [.pellicule, .viseur, .clap, .planche, .paraphe].contains(self) }
+
     public var usesPhoto: Bool { self != .colonnes && self != .campagne && self != .compact }
     public var usesLogo: Bool { self == .colonnes || self == .pied || self == .campagne || self == .partage }
     public var usesBanner: Bool { self == .vitrine || self == .campagne || self == .rendezvous }
@@ -202,6 +205,10 @@ public struct StyleRecipe: Codable, Sendable, Equatable {
     public var contactFont: String?
     public var contactScale: Double?
     public var photoScale: Double?
+    /// `nil` : animé si le modèle le permet.
+    public var animated: Bool?
+
+    public var isAnimated: Bool { layout.canAnimate && (animated ?? true) }
 
     public init(layout: SignatureLayout = .vitrine) {
         self.layout = layout

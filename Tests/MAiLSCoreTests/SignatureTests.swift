@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import XCTest
 @testable import MAiLSCore
 
@@ -154,6 +155,26 @@ final class SignatureTests: XCTestCase {
             let rep = try XCTUnwrap(NSBitmapImageRep(data: data))
             XCTAssertEqual(Double(rep.pixelsWide) / Double(rep.pixelsHigh), shape.aspect, accuracy: 0.01, "\(shape)")
         }
+    }
+
+    func testAnimatedModelsStartAndEndComplete() throws {
+        let real = ProcessInfo.processInfo.environment["MAILS_DUMP"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0 + "/portrait.jpg")) }
+        let source = real ?? photo
+        for layout in SignatureLayout.allCases where layout.canAnimate {
+            var content = sample(layout)
+            content.crop.shape = layout.defaultShape
+            let out = SignatureRenderer.render(content, assets: .init(photo: source))
+            let gifs = out.attachments.filter { $0.mimeType == "image/gif" }
+            XCTAssertEqual(gifs.count, 1, "\(layout)")
+            let image = try XCTUnwrap(gifs.first.flatMap { CGImageSourceCreateWithData($0.png as CFData, nil) })
+            let count = CGImageSourceGetCount(image)
+            XCTAssertGreaterThan(count, 1)
+            XCTAssertTrue(out.selfContainedHTML.contains("data:image/gif"))
+            print("poids \(layout.rawValue) : \((gifs.first?.png.count ?? 0) / 1024) Ko, \(count) images")
+            content.recipe.animated = false
+            XCTAssertTrue(SignatureRenderer.render(content, assets: .init(photo: source)).attachments.allSatisfy { $0.mimeType == "image/png" })
+        }
+        XCTAssertFalse(sample(.vitrine).recipe.isAnimated)
     }
 
     func testElementSettings() {

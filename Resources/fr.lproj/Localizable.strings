@@ -530,3 +530,14 @@
 "agent.ask.title" = "Un agent demande une action";
 "agent.ask.allow" = "Autoriser";
 "agent.ask.deny" = "Refuser";
+"sig.anim.badge" = "Animé";
+"sig.anim.title" = "Animation";
+"sig.anim.enable" = "Animer ce modèle";
+"sig.anim.what.pellicule" = "Les perforations défilent, 3 fois.";
+"sig.anim.what.viseur" = "Le point REC clignote, 3 fois.";
+"sig.anim.what.clap" = "La claquette s’ouvre et claque, 1 fois.";
+"sig.anim.what.planche" = "Le cercle passe d’un cliché à l’autre, 2 fois.";
+"sig.anim.what.paraphe" = "Le trait de plume se retrace, 1 fois.";
+"sig.anim.note" = "L’image animée est jointe au message. Certaines versions d’Outlook pour Windows n’affichent que la première image, qui est complète.";
+"sig.anim.replay" = "Rejouer";
+"sig.anim.first" = "Voir la première image";

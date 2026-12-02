@@ -24,6 +24,10 @@ final class SignaturesModel {
     var element = SignatureRenderer.Element.name { didSet { if element != oldValue { scheduleRender() } } }
     /// L'aperçu cliquable ; `rendered` reste la version à copier.
     var preview = ""
+    /// Change pour relancer l'animation de l'aperçu.
+    private(set) var replay = 0
+    /// Montre ce que voient les messageries qui n'affichent que la première image.
+    var stillPreview = false { didSet { if stillPreview != oldValue { scheduleRender() } } }
     var sheet: Sheet?
     var rendered: RenderedSignature?
     var message: String?
@@ -64,6 +68,7 @@ final class SignaturesModel {
 
     private func show(_ signature: MailSignature) {
         panel = .content
+        stillPreview = false
         photoData = read(signature.content.photoFile)
         logoData = read(signature.content.logoFile)
         draft = signature
@@ -156,6 +161,11 @@ final class SignaturesModel {
         }
     }
 
+    func replayAnimation() {
+        stillPreview = false
+        replay += 1
+    }
+
     func revertToModel() {
         guard let layout = draft?.content.recipe.layout else { return }
         draft?.content.recipe = StyleRecipe(layout: layout)
@@ -243,13 +253,16 @@ final class SignaturesModel {
         renderTask?.cancel()
         guard let content = draft?.content else { return }
         let assets = SignatureRenderer.Assets(photo: photoData, logo: logoData)
+        var still = content
+        if stillPreview { still.recipe.animated = false }
+        let shown = still
         let selected: SignatureRenderer.Element? = tab == .photo ? .photo : (tab == .style ? element : nil)
         renderTask = Task {
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
             let out = await Task.detached(priority: .userInitiated) {
                 (SignatureRenderer.render(content, assets: assets),
-                 SignatureRenderer.render(content, assets: assets, marks: true, selected: selected).selfContainedHTML)
+                 SignatureRenderer.render(shown, assets: assets, marks: true, selected: selected).selfContainedHTML)
             }.value
             guard !Task.isCancelled else { return }
             rendered = out.0

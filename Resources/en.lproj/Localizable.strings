@@ -530,3 +530,14 @@
 "agent.ask.title" = "An agent asks to act";
 "agent.ask.allow" = "Allow";
 "agent.ask.deny" = "Decline";
+"sig.anim.badge" = "Animated";
+"sig.anim.title" = "Animation";
+"sig.anim.enable" = "Animate this template";
+"sig.anim.what.pellicule" = "The sprocket holes scroll, 3 times.";
+"sig.anim.what.viseur" = "The REC badge blinks, 3 times.";
+"sig.anim.what.clap" = "The clapper opens and snaps shut, once.";
+"sig.anim.what.planche" = "The circle moves from frame to frame, twice.";
+"sig.anim.what.paraphe" = "The pen stroke is drawn again, once.";
+"sig.anim.note" = "The animated image travels with the message. Some versions of Outlook for Windows show only the first frame, which is complete.";
+"sig.anim.replay" = "Replay";
+"sig.anim.first" = "Show first frame";

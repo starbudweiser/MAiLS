@@ -1,6 +1,6 @@
 import Foundation
 
-/// Une image jointe au message, désignée dans le HTML par `cid:identifiant`.
+/// Une image jointe au message (PNG, ou GIF animé), désignée dans le HTML par `cid:identifiant`.
 public struct SignatureAttachment: Sendable, Equatable {
     public var contentID: String
     public var png: Data
@@ -8,6 +8,7 @@ public struct SignatureAttachment: Sendable, Equatable {
         self.contentID = contentID
         self.png = png
     }
+    public var mimeType: String { png.starts(with: Array("GIF8".utf8)) ? "image/gif" : "image/png" }
 }
 
 public struct RenderedSignature: Sendable, Equatable {
@@ -18,7 +19,7 @@ public struct RenderedSignature: Sendable, Equatable {
     /// HTML autonome (images incorporées) pour l'aperçu et le presse-papiers.
     public var selfContainedHTML: String {
         attachments.reduce(html) { out, file in
-            out.replacingOccurrences(of: "cid:\(file.contentID)\"", with: "data:image/png;base64,\(file.png.base64EncodedString())\"")
+            out.replacingOccurrences(of: "cid:\(file.contentID)\"", with: "data:\(file.mimeType);base64,\(file.png.base64EncodedString())\"")
         }
     }
 }

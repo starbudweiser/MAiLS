@@ -18,6 +18,23 @@ public enum SignatureImages {
         return rep.representation(using: .png, properties: [:])
     }
 
+    /// GIF joint : `delays` en secondes, une image par valeur ; `plays` lectures puis arrêt sur la dernière.
+    /// Chaque image doit être opaque, et la première complète (certaines messageries n'affichent qu'elle).
+    public static func gif(width: Int, height: Int, delays: [Double], plays: Int, draw: (NSRect, Int) -> Void) -> Data? {
+        let output = NSMutableData()
+        guard !delays.isEmpty,
+              let destination = CGImageDestinationCreateWithData(output, "com.compuserve.gif" as CFString, delays.count, nil) else { return nil }
+        // Le compteur du format compte les reprises ; absent, l'image se joue une fois.
+        if plays > 1 {
+            CGImageDestinationSetProperties(destination, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: plays - 1]] as CFDictionary)
+        }
+        for (index, delay) in delays.enumerated() {
+            guard let data = png(width: width, height: height, draw: { draw($0, index) }), let frame = NSBitmapImageRep(data: data)?.cgImage else { return nil }
+            CGImageDestinationAddImage(destination, frame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary)
+        }
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
+    }
+
     /// Image décodée à la taille utile, orientation EXIF appliquée.
     public static func load(_ data: Data, maxPixels: Int = 2400) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }

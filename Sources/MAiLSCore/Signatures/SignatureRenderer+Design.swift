@@ -54,6 +54,16 @@ extension SignatureRenderer {
         return element.map { mark($0, tag) } ?? tag
     }
 
+    /// Décor qui bouge si l'animation est permise, sinon sa première image en PNG.
+    private mutating func moving(_ id: String, _ width: Int, _ height: Int, alt: String = "", element: Element? = nil,
+                                 delays: [Double], plays: Int = 1, _ draw: (NSRect, CGFloat, Int) -> Void) -> String {
+        guard recipe.isAnimated else { return art(id, width, height, alt: alt, element: element) { draw($0, $1, 0) } }
+        // Double définition : au triple, un GIF serait trop lourd à joindre.
+        let data = SignatureImages.gif(width: width * 2, height: height * 2, delays: delays, plays: plays) { draw($0, 2, $1) }
+        let tag = image("g-\(id)", data, width: width, height: height, alt: alt)
+        return element.map { mark($0, tag) } ?? tag
+    }
+
     private func ns(_ hex: String) -> NSColor { NSColor(hexString: hex) ?? .black }
 
     private func small(_ value: String, color: String, size: Double = 9, style: String = "") -> String {
@@ -125,7 +135,11 @@ extension SignatureRenderer {
         case .paraphe:
             let me = self
             let name = nameBlock(52, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", family: "Snell Roundhand", maxWidth: 500)
-            let flourish = art("flourish", 420, 22) { bounds, k in
+            // Complet, puis effacé et retracé une fois.
+            let progress: [Double] = [1] + (0...12).map { Double($0) / 12 }
+            let flourish = moving("flourish", 420, 22, delays: [0.8] + Array(repeating: 0.09, count: 12) + [1]) { bounds, k, step in
+                me.ns(me.paper).setFill()
+                bounds.fill()
                 let path = NSBezierPath()
                 let y = { (v: CGFloat) in bounds.height - v * k }
                 path.move(to: NSPoint(x: 2 * k, y: y(14)))
@@ -134,6 +148,12 @@ extension SignatureRenderer {
                 path.curve(to: NSPoint(x: 274 * k, y: y(21)), controlPoint1: NSPoint(x: 374 * k, y: y(22)), controlPoint2: NSPoint(x: 324 * k, y: y(26)))
                 path.lineWidth = 1.6 * k
                 path.lineCapStyle = .round
+                guard progress[step] > 0 else { return }
+                if progress[step] < 1 {
+                    // Longueur approchée des trois courbes, en points.
+                    let length = 720 * k
+                    path.setLineDash([length * progress[step], length * 2], count: 2, phase: 0)
+                }
                 me.ns(me.accent).setStroke()
                 path.stroke()
             }
@@ -148,10 +168,13 @@ extension SignatureRenderer {
 
     private mutating func pellicule() -> String {
         let me = self
-        let holes = art("perfo", 512, 9) { bounds, k in
+        let holes = moving("perfo", 512, 9, delays: Array(repeating: 0.2, count: 6), plays: 3) { bounds, k, frame in
+            me.ns(me.paper).setFill()
+            bounds.fill()
             me.ns(me.ink).withAlphaComponent(0.85).setFill()
-            var x = 4 * k
-            while x + 10 * k <= bounds.width {
+            // Un pas de 18 points en six images ; la bande reste pleine aux deux bouts.
+            var x = (4 + CGFloat(frame) * 3 - 18) * k
+            while x < bounds.width {
                 NSBezierPath(roundedRect: NSRect(x: x, y: 0, width: 10 * k, height: bounds.height), xRadius: k, yRadius: k).fill()
                 x += 18 * k
             }
@@ -169,7 +192,9 @@ extension SignatureRenderer {
         var frame = ""
         if let made = photoImage(110), let picture = NSImage(data: made.png) {
             let width = made.width + 16, height = made.height + 16
-            frame = art("viseur", width, height, alt: profile.name, element: .photo) { bounds, k in
+            frame = moving("viseur", width, height, alt: profile.name, element: .photo, delays: [0.5, 0.5, 0.5], plays: 3) { bounds, k, step in
+                me.ns(me.paper).setFill()
+                bounds.fill()
                 picture.draw(in: bounds.insetBy(dx: 8 * k, dy: 8 * k))
                 me.ns(me.ink).setFill()
                 let long = 18 * k, thick = 2 * k
@@ -179,6 +204,7 @@ extension SignatureRenderer {
                         NSRect(x: left ? 0 : bounds.width - thick, y: top ? bounds.height - long : 0, width: thick, height: long).fill()
                     }
                 }
+                guard step != 1 else { return }
                 let badge = NSRect(x: 14 * k, y: bounds.height - 28 * k, width: 38 * k, height: 14 * k)
                 me.ns(me.accent).setFill()
                 badge.fill()
@@ -219,21 +245,32 @@ extension SignatureRenderer {
 
     private mutating func clap() -> String {
         let me = self
-        let stripes = art("clap", 540, 20) { bounds, k in
-            me.ns(me.paper).setFill()
+        // Animée, la claquette a besoin d'un peu d'air au-dessus pour s'ouvrir.
+        let air = recipe.isAnimated ? 30 : 0
+        let angles: [CGFloat] = [0, 1.6, 3.1, 3.1, 1.6, 0]
+        let stripes = moving("clap", 540, 20 + air, delays: [0.8, 0.1, 0.1, 0.8, 0.07, 1]) { bounds, k, step in
+            NSColor.white.setFill()
             bounds.fill()
+            let bar = NSRect(x: 0, y: 0, width: bounds.width, height: 20 * k)
+            NSGraphicsContext.saveGraphicsState()
+            let turn = NSAffineTransform()
+            turn.rotate(byDegrees: angles[step])
+            turn.concat()
+            me.ns(me.paper).setFill()
+            bar.fill()
             me.ns(me.ink).setFill()
-            var x = -bounds.height
-            while x < bounds.width {
+            var x = -bar.height
+            while x < bar.width {
                 let path = NSBezierPath()
                 path.move(to: NSPoint(x: x, y: 0))
                 path.line(to: NSPoint(x: x + 30 * k, y: 0))
-                path.line(to: NSPoint(x: x + 30 * k + bounds.height * 0.47, y: bounds.height))
-                path.line(to: NSPoint(x: x + bounds.height * 0.47, y: bounds.height))
+                path.line(to: NSPoint(x: x + 30 * k + bar.height * 0.47, y: bar.height))
+                path.line(to: NSPoint(x: x + bar.height * 0.47, y: bar.height))
                 path.close()
                 path.fill()
                 x += 60 * k
             }
+            NSGraphicsContext.restoreGraphicsState()
         }
         let identity = nameBlock(28, ink, family: "Avenir Next Condensed", uppercase: true, maxWidth: 300) + jobBlock(11, accent, style: "margin-top:3px")
         let top = table(cell(photo(78), "width:1%;padding-right:18px;vertical-align:middle") + cell(identity) + "<td align=\"right\" style=\"vertical-align:middle\">\(dots())</td>", width: 508)
@@ -243,7 +280,8 @@ extension SignatureRenderer {
         }
         let slate = table(box("Prod.", profile.company) + box("Roll", "A 001") + box("Take", "01"), width: 508)
         let content = "<div style=\"padding:12px 16px 8px\">\(top)</div><div style=\"padding:0 16px\">\(slate)</div><div style=\"padding:9px 16px 14px\">\(duo(ink))</div>"
-        return wrap(table(cell(stripes + content, "padding:0"), width: 540, style: "background:\(paper);border-radius:10px"))
+        let card = table(cell(content, "padding:0"), width: 540, style: "background:\(paper);border-radius:0 0 10px 10px")
+        return wrap(stripes + card)
     }
 
     private mutating func planche() -> String {
@@ -258,14 +296,15 @@ extension SignatureRenderer {
             }
             let shots = [NSImage(data: made.png)].compactMap { $0 } + others
             let width = shots.count * (made.width + 6) + 10, height = made.height + 16
-            strip = art("planche", width, height, alt: profile.name, element: .photo) { bounds, k in
+            let turns = Array(0..<shots.count) + [0]
+            strip = moving("planche", width, height, alt: profile.name, element: .photo, delays: Array(repeating: 1, count: turns.count), plays: 2) { bounds, k, step in
                 me.ns("#141414").setFill()
                 bounds.fill()
                 for (i, shot) in shots.enumerated() {
                     shot.draw(in: NSRect(x: (8 + CGFloat(i) * CGFloat(made.width + 6)) * k, y: 8 * k, width: CGFloat(made.width) * k, height: CGFloat(made.height) * k))
                 }
-                // Cercle tracé au crayon gras autour du premier cliché.
-                let ring = NSBezierPath(roundedRect: NSRect(x: 3 * k, y: 3 * k, width: CGFloat(made.width + 10) * k, height: CGFloat(made.height + 10) * k),
+                // Cercle tracé au crayon gras autour d’un cliché.
+                let ring = NSBezierPath(roundedRect: NSRect(x: (3 + CGFloat(turns[step] * (made.width + 6))) * k, y: 3 * k, width: CGFloat(made.width + 10) * k, height: CGFloat(made.height + 10) * k),
                                         xRadius: 26 * k, yRadius: 14 * k)
                 ring.lineWidth = 2 * k
                 me.ns(me.accent).setStroke()

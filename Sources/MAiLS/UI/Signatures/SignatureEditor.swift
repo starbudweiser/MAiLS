@@ -239,7 +239,29 @@ struct SignatureEditor: View {
 
     private static let elements: [SignatureRenderer.Element] = [.name, .job, .contact, .colors]
 
+    @ViewBuilder private var animation: some View {
+        let layout = content.recipe.layout
+        FieldLabel(L("sig.anim.title"))
+        HStack {
+            Text(L("sig.anim.enable")).font(Theme.font(12.5)).foregroundStyle(Theme.text)
+            Spacer()
+            Toggle(L("sig.anim.enable"), isOn: Binding(get: { content.recipe.isAnimated }, set: { model.draft?.content.recipe.animated = $0 }))
+                .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+        }
+        note("sig.anim.what.\(layout.rawValue)")
+        note("sig.anim.note")
+        if content.recipe.isAnimated {
+            HStack(spacing: 8) {
+                Button(L("sig.anim.replay")) { model.replayAnimation() }.buttonStyle(FlatButtonStyle())
+                Button(L("sig.anim.first")) { model.stillPreview.toggle() }
+                    .buttonStyle(FlatButtonStyle(kind: model.stillPreview ? .primary : .secondary))
+            }
+            .padding(.top, 10)
+        }
+    }
+
     @ViewBuilder private var style: some View {
+        if content.recipe.layout.canAnimate { animation }
         Chips(options: Self.elements, selection: model.element, label: { L("sig.el.\($0.rawValue)") }, minimum: 72) { model.element = $0 }
             .padding(.top, 10)
         switch model.element {

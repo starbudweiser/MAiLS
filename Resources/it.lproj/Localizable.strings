@@ -530,3 +530,14 @@
 "agent.ask.title" = "Un agente chiede di agire";
 "agent.ask.allow" = "Consenti";
 "agent.ask.deny" = "Rifiuta";
+"sig.anim.badge" = "Animato";
+"sig.anim.title" = "Animazione";
+"sig.anim.enable" = "Anima questo modello";
+"sig.anim.what.pellicule" = "Le perforazioni scorrono, 3 volte.";
+"sig.anim.what.viseur" = "La spia REC lampeggia, 3 volte.";
+"sig.anim.what.clap" = "Il ciak si apre e si chiude, 1 volta.";
+"sig.anim.what.planche" = "Il cerchio passa da uno scatto all’altro, 2 volte.";
+"sig.anim.what.paraphe" = "Il tratto di penna si ridisegna, 1 volta.";
+"sig.anim.note" = "L’immagine animata è allegata al messaggio. Alcune versioni di Outlook per Windows mostrano solo il primo fotogramma, che è completo.";
+"sig.anim.replay" = "Riproduci";
+"sig.anim.first" = "Mostra il primo fotogramma";

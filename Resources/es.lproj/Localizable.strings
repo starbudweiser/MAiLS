@@ -530,3 +530,14 @@
 "agent.ask.title" = "Un agente solicita una acción";
 "agent.ask.allow" = "Permitir";
 "agent.ask.deny" = "Rechazar";
+"sig.anim.badge" = "Animado";
+"sig.anim.title" = "Animación";
+"sig.anim.enable" = "Animar este modelo";
+"sig.anim.what.pellicule" = "Las perforaciones se desplazan, 3 veces.";
+"sig.anim.what.viseur" = "El indicador REC parpadea, 3 veces.";
+"sig.anim.what.clap" = "La claqueta se abre y se cierra, 1 vez.";
+"sig.anim.what.planche" = "El círculo pasa de una foto a otra, 2 veces.";
+"sig.anim.what.paraphe" = "El trazo de pluma se vuelve a dibujar, 1 vez.";
+"sig.anim.note" = "La imagen animada va adjunta al mensaje. Algunas versiones de Outlook para Windows solo muestran la primera imagen, que está completa.";
+"sig.anim.replay" = "Repetir";
+"sig.anim.first" = "Ver la primera imagen";
