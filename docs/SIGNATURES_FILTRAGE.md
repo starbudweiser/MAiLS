@@ -35,7 +35,7 @@ Maquettes et architecture validées le 01/12/2026. Filtrage codé le même jour 
 
 **Synchro.** Il faut récupérer quelques en-têtes de plus ; les messages déjà synchronisés seront complétés petit à petit. Seul le résultat d'authentification ajouté par le serveur de réception est pris en compte.
 
-**Import d'Apple Mail.** Sur ce Mac, la liste se trouve dans `~/Library/Preferences/com.apple.cmfsyncagent.plist` (structure lue le 01/12/2026, 734 entrées, adresses et numéros). Vous désignez le fichier dans une fenêtre d'ouverture, à cause du bac à sable. Ce format n'est pas documenté par Apple : s'il change, l'import le signale et n'importe rien. Les numéros de téléphone sont ignorés. Les noms viennent de Contacts, avec votre autorisation. MAiLS n'écrit rien dans Apple Mail.
+**Import d'Apple Mail.** Sur ce Mac, la liste se trouve dans `~/Library/Preferences/com.apple.cmfsyncagent.plist` (structure lue le 01/12/2026, 734 entrées, adresses et numéros). Depuis le 02/12/2026, MAiLS la lit directement : une exception au bac à sable ouvre ce seul fichier en lecture. S'il manque ou ne se lit pas, une fenêtre d'ouverture le demande ; les règles de Mail passent toujours par cette fenêtre. Ce format n'est pas documenté par Apple : s'il change, l'import le signale et n'importe rien. Les numéros de téléphone sont ignorés. Les noms viennent de Contacts, avec votre autorisation. MAiLS n'écrit rien dans Apple Mail.
 
 **Limites.** Un filtre local laisse passer des messages et peut se tromper. Chaque classement s'explique et s'annule.
 

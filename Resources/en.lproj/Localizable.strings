@@ -196,7 +196,7 @@
 "filter.import.unknown" = "This file does not have the expected format. Nothing was imported.";
 "filter.import.unreadable" = "This file could not be read. Nothing was imported.";
 "filter.import.title" = "Import blocked senders from Apple Mail";
-"filter.import.explain" = "List read from the file you chose. MAiLS does not change it and nothing leaves this Mac.";
+"filter.import.explain" = "Apple Mail’s list, read on this Mac. MAiLS does not change it and nothing leaves this Mac.";
 "filter.import.addresses" = "%d email addresses";
 "filter.import.addressesHelp" = "Blocked sender list, new entries";
 "filter.import.rules" = "%d new addresses in your Mail rules";

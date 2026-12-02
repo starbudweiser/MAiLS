@@ -196,7 +196,7 @@
 "filter.import.unknown" = "Ce fichier n’a pas le format attendu. Rien n’a été importé.";
 "filter.import.unreadable" = "Ce fichier n’a pas pu être lu. Rien n’a été importé.";
 "filter.import.title" = "Importer les expéditeurs bloqués d’Apple Mail";
-"filter.import.explain" = "Liste lue dans le fichier que vous avez choisi. MAiLS ne le modifie pas et rien ne quitte ce Mac.";
+"filter.import.explain" = "Liste d’Apple Mail lue sur ce Mac. MAiLS ne la modifie pas et rien ne quitte ce Mac.";
 "filter.import.addresses" = "%d adresses e-mail";
 "filter.import.addressesHelp" = "Liste des expéditeurs bloqués, entrées nouvelles";
 "filter.import.rules" = "%d adresses nouvelles dans vos règles Mail";

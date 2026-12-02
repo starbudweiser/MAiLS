@@ -244,7 +244,13 @@ struct BlockedSendersTab: View {
         .surface(Theme.card, radius: Theme.R.panel)
     }
 
-    // MARK: Import (l'appli est dans le bac à sable : c'est l'utilisateur qui désigne le fichier)
+    // MARK: Import (bac à sable : seule la liste de blocage d'Apple est lisible d'office, en lecture seule ;
+    // tout autre fichier est désigné par l'utilisateur)
+
+    /// Le vrai dossier personnel (dans le bac à sable, `NSHomeDirectory` désigne le conteneur de l'appli).
+    private var realHome: URL? {
+        getpwuid(getuid())?.pointee.pw_dir.map { URL(fileURLWithPath: String(cString: $0)) }
+    }
 
     private func chooseFile(folder: String, name: String) -> AppleBlockImport.Result? {
         let panel = NSOpenPanel()
@@ -252,11 +258,7 @@ struct BlockedSendersTab: View {
         panel.prompt = L("filter.import.choose")
         panel.showsHiddenFiles = true
         panel.allowedContentTypes = [.propertyList]
-        // Le vrai dossier personnel (dans le bac à sable, `NSHomeDirectory` désigne le conteneur de l'appli).
-        if let home = getpwuid(getuid())?.pointee.pw_dir {
-            panel.directoryURL = URL(fileURLWithPath: String(cString: home)).appendingPathComponent(folder)
-        }
-        panel.nameFieldStringValue = name
+        panel.directoryURL = realHome?.appendingPathComponent(folder)
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         do {
             return try AppleBlockImport.read(try Data(contentsOf: url))
@@ -268,9 +270,17 @@ struct BlockedSendersTab: View {
         return nil
     }
 
+    /// La liste de blocage à son emplacement habituel ; `nil` si elle est absente ou illisible.
+    private func appleBlockList() -> AppleBlockImport.Result? {
+        guard let url = realHome?.appendingPathComponent("Library/Preferences/com.apple.cmfsyncagent.plist"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? AppleBlockImport.read(data)
+    }
+
     private func chooseBlockList() {
         message = nil
-        guard let result = chooseFile(folder: "Library/Preferences", name: "com.apple.cmfsyncagent.plist") else { return }
+        guard let result = appleBlockList() ?? chooseFile(folder: "Library/Preferences", name: "com.apple.cmfsyncagent.plist")
+        else { return }
         var new = ImportDraft()
         if result.fromRules { new.rules = result } else { new.list = result }
         Task { await present(new) }

@@ -31,7 +31,7 @@ All analysis runs on the Mac. By default MAiLS only flags: it moves a message on
 
 The warnings come from the message headers, links and attachment names. No filter catches everything, so a message with no warning is not necessarily safe.
 
-To import from Apple Mail, choose `com.apple.cmfsyncagent.plist` (in `~/Library/Preferences`) and, if you want, your Mail rules file. MAiLS only reads them. Apple does not document these formats, so a future macOS may break the import.
+Import from Apple Mail reads the blocked list (`~/Library/Preferences/com.apple.cmfsyncagent.plist`) in one click. The sandbox grants MAiLS read access to that file only. You can also pick your Mail rules file. MAiLS only reads them. Apple does not document these formats, so a future macOS may break the import.
 
 ## Signatures
 

@@ -12,5 +12,10 @@
 	<true/>
 	<key>com.apple.security.personal-information.addressbook</key>
 	<true/>
+    <!-- Liste des expéditeurs bloqués d'Apple Mail, ce seul fichier, en lecture seule (import en un clic). -->
+    <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+    <array>
+        <string>/Library/Preferences/com.apple.cmfsyncagent.plist</string>
+    </array>
 </dict>
 </plist>

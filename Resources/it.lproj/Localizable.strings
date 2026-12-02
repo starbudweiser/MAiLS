@@ -196,7 +196,7 @@
 "filter.import.unknown" = "Questo file non ha il formato previsto. Nulla è stato importato.";
 "filter.import.unreadable" = "Impossibile leggere il file. Nulla è stato importato.";
 "filter.import.title" = "Importa i mittenti bloccati da Apple Mail";
-"filter.import.explain" = "Elenco letto dal file scelto. MAiLS non lo modifica e nulla lascia questo Mac.";
+"filter.import.explain" = "Elenco di Apple Mail letto su questo Mac. MAiLS non lo modifica e nulla lascia questo Mac.";
 "filter.import.addresses" = "%d indirizzi e-mail";
 "filter.import.addressesHelp" = "Elenco dei mittenti bloccati, voci nuove";
 "filter.import.rules" = "%d nuovi indirizzi nelle regole di Mail";
