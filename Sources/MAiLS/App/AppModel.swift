@@ -130,13 +130,16 @@ final class AppModel {
     }
 
     /// Les derniers messages envoyés, en texte, pour y repérer la signature. Lecture seule.
-    func recentSentBodies(limit: Int) async -> [String] {
+    /// `progress` reçoit (messages traités, messages à lire) avant la première lecture puis après chacune.
+    func recentSentBodies(limit: Int, progress: (Int, Int) -> Void = { _, _ in }) async -> [String] {
         guard let session, let sent = folders.first(where: { $0.role == "sent" }) else { return [] }
         let recent = (try? await store.page(MessageQuery(folderID: sent.id), offset: 0, limit: limit)) ?? []
         var bodies: [String] = []
         var failures = 0
-        for message in recent {
+        progress(0, recent.count)
+        for (index, message) in recent.enumerated() {
             guard !Task.isCancelled, failures < 3 else { break }
+            defer { progress(index + 1, recent.count) }
             do {
                 let bytes = try await session.messageBytes(folderID: sent.id, folderPath: sent.path, uidValidity: sent.uidValidity ?? 0, uid: message.uid)
                 let body = await Task.detached(priority: .utility) {

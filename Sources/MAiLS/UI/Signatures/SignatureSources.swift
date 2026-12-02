@@ -8,12 +8,15 @@ struct SourcesSheet: View {
     @Environment(AppModel.self) private var app
     @State private var pasting = false
     @State private var pasted = ""
-    @State private var analysing = false
+    @State private var analysis: Task<Void, Never>?
+    @State private var progress: (done: Int, total: Int) = (0, 0)
+    private var analysing: Bool { analysis != nil }
     private var model: SignaturesModel { app.signatures }
 
     var body: some View {
         SignatureSheet(title: L("sig.sources.title"), subtitle: L("sig.sources.subtitle"), width: 640, onClose: close) {
             row("paperplane", Theme.cyan, "sent", analysing ? L("sig.sources.analysing") : L("sig.sources.sent.button")) { analyseSent() }
+            if analysing { progressBar }
             row("envelope", Theme.blue, "mail", L("sig.sources.mail.button")) { readMailFolder() }
             row("doc", Theme.orange, "file", L("sig.sources.file.button")) { readFile() }
             row("square.and.pencil", Theme.indigo, "paste", L("sig.sources.paste.button")) { pasting = true }
@@ -41,6 +44,7 @@ struct SourcesSheet: View {
             .padding(.top, 12)
         }
         .onAppear { model.message = nil }
+        .onDisappear { analysis?.cancel() }
     }
 
     private func close() {
@@ -64,13 +68,31 @@ struct SourcesSheet: View {
         .padding(.bottom, 8)
     }
 
+    private var progressBar: some View {
+        let fraction = progress.total > 0 ? Double(progress.done) / Double(progress.total) : 0
+        return VStack(alignment: .leading, spacing: 5) {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.control)
+                    Capsule().fill(Theme.accent).frame(width: geometry.size.width * fraction)
+                }
+            }
+            .frame(height: 6)
+            Text(progress.total > 0 ? L("sig.sources.progress", progress.done, progress.total) : L("sig.sources.analysing"))
+                .font(Theme.font(11)).foregroundStyle(Theme.textMuted).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
+        .padding(.horizontal, 14).padding(.bottom, 10)
+    }
+
     private func analyseSent() {
-        analysing = true
+        progress = (0, 0)
         model.message = nil
-        Task {
-            let bodies = await app.recentSentBodies(limit: 40)
-            analysing = false
-            guard model.sheet == .sources else { return }
+        analysis = Task {
+            let bodies = await app.recentSentBodies(limit: 40) { progress = ($0, $1) }
+            analysis = nil
+            guard !Task.isCancelled, model.sheet == .sources else { return }
             model.review(SignatureExtractor.variants(in: bodies))
         }
     }
@@ -169,7 +191,7 @@ struct ReviewSheet: View {
 
     private func line(_ label: String, _ value: String, doubtful: Bool, on: Bool) -> some View {
         HStack(spacing: 10) {
-            Text(label).font(Theme.font(11)).foregroundStyle(Theme.textMuted).frame(width: 90, alignment: .leading)
+            Text(label).font(Theme.font(11)).foregroundStyle(Theme.textMuted).frame(width: 114, alignment: .leading)
             Text(value).font(Theme.font(12.5)).foregroundStyle(Theme.textStrong).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
             if doubtful { Pill(text: L("filter.import.verify"), color: Theme.warning) }

@@ -124,4 +124,22 @@ final class SignatureTests: XCTestCase {
         let recipes = try await store.learnedRecipes()
         XCTAssertEqual(recipes.first?.recipe.layout, .nuit)
     }
+
+    func testAddressIsNotAPhoneNumber() {
+        let found = SignatureExtractor.extract("""
+        Camille (Pixel)
+        Camille DE LA TOUR | Vidéographiste & Photographe
+        12 Corniche des Pins ｜ Bat 113 - 06200 Nice - France
+        Cell. +33 (0)6 00 00 00 00 | Home. +33 (0)4 93 00 00 00
+        camille@pixel.example <mailto:camille@pixel.example> | www.pixel.example <https://www.pixel.example/>
+        LinkedIn <https://linkedin.com/in/camille> | Instagram <https://instagram.com/camille>
+        """)
+        XCTAssertEqual(found.values[.address]?.text, "12 Corniche des Pins, Bat 113 - 06200 Nice - France")
+        XCTAssertEqual(found.values[.mobile]?.text, "+33 (0)6 00 00 00 00")
+        XCTAssertEqual(found.values[.phone]?.text, "+33 (0)4 93 00 00 00")
+        XCTAssertEqual(found.values[.name]?.text, "Camille DE LA TOUR")
+        XCTAssertEqual(found.values[.jobTitle]?.text, "Vidéographiste & Photographe")
+        XCTAssertNil(found.values[.company])
+        XCTAssertEqual(found.networks.map(\.url), ["https://linkedin.com/in/camille", "https://instagram.com/camille"])
+    }
 }

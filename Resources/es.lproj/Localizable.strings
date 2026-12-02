@@ -275,7 +275,7 @@
 "sig.field.jobTitle" = "Cargo";
 "sig.field.company" = "Empresa";
 "sig.field.department" = "Departamento";
-"sig.field.phone" = "Teléfono";
+"sig.field.phone" = "Teléfono fijo";
 "sig.field.mobile" = "Móvil";
 "sig.field.email" = "Correo";
 "sig.field.website" = "Sitio web";
@@ -365,6 +365,7 @@
 "sig.sources.sent.detail" = "Las firmas al final de sus últimos envíos.";
 "sig.sources.sent.button" = "Analizar";
 "sig.sources.analysing" = "Analizando…";
+"sig.sources.progress" = "Leyendo los mensajes enviados: %d de %d";
 "sig.sources.mail.title" = "Apple Mail";
 "sig.sources.mail.detail" = "Usted elige la carpeta de firmas de Mail.";
 "sig.sources.mail.button" = "Elegir carpeta…";
@@ -379,7 +380,7 @@
 "sig.sources.nothing" = "No se ha reconocido ninguna firma.";
 "sig.review.title" = "Datos encontrados";
 "sig.review.subtitle" = "Desmarque lo que no quiera recuperar.";
-"sig.review.mostUsed" = "La más usada (%d mensajes)";
+"sig.review.mostUsed" = "La más usada (mensajes: %d)";
 "sig.review.variantCount" = "Variante %d (%d)";
 "sig.review.variant" = "Variante %d";
 "sig.review.original" = "Firma original";

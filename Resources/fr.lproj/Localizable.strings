@@ -275,8 +275,8 @@
 "sig.field.jobTitle" = "Fonction";
 "sig.field.company" = "Société";
 "sig.field.department" = "Service";
-"sig.field.phone" = "Téléphone";
-"sig.field.mobile" = "Mobile";
+"sig.field.phone" = "Téléphone fixe";
+"sig.field.mobile" = "Téléphone portable";
 "sig.field.email" = "E-mail";
 "sig.field.website" = "Site web";
 "sig.field.booking" = "Prise de rendez-vous";
@@ -365,6 +365,7 @@
 "sig.sources.sent.detail" = "Les signatures repérées en bas de vos derniers envois.";
 "sig.sources.sent.button" = "Analyser";
 "sig.sources.analysing" = "Analyse…";
+"sig.sources.progress" = "Lecture des messages envoyés : %d sur %d";
 "sig.sources.mail.title" = "Apple Mail";
 "sig.sources.mail.detail" = "Vous choisissez le dossier des signatures de Mail.";
 "sig.sources.mail.button" = "Choisir le dossier…";
@@ -379,7 +380,7 @@
 "sig.sources.nothing" = "Aucune signature reconnue.";
 "sig.review.title" = "Informations trouvées";
 "sig.review.subtitle" = "Décochez ce que vous ne voulez pas reprendre.";
-"sig.review.mostUsed" = "La plus utilisée (%d messages)";
+"sig.review.mostUsed" = "La plus utilisée (messages : %d)";
 "sig.review.variantCount" = "Variante %d (%d)";
 "sig.review.variant" = "Variante %d";
 "sig.review.original" = "Signature d'origine";

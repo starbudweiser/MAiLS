@@ -275,7 +275,7 @@
 "sig.field.jobTitle" = "Job title";
 "sig.field.company" = "Company";
 "sig.field.department" = "Department";
-"sig.field.phone" = "Phone";
+"sig.field.phone" = "Landline";
 "sig.field.mobile" = "Mobile";
 "sig.field.email" = "Email";
 "sig.field.website" = "Website";
@@ -365,6 +365,7 @@
 "sig.sources.sent.detail" = "Signatures found at the bottom of your recent messages.";
 "sig.sources.sent.button" = "Analyse";
 "sig.sources.analysing" = "Analysing…";
+"sig.sources.progress" = "Reading sent messages: %d of %d";
 "sig.sources.mail.title" = "Apple Mail";
 "sig.sources.mail.detail" = "You choose Mail's signatures folder.";
 "sig.sources.mail.button" = "Choose folder…";
@@ -379,7 +380,7 @@
 "sig.sources.nothing" = "No signature recognised.";
 "sig.review.title" = "Details found";
 "sig.review.subtitle" = "Untick anything you do not want to keep.";
-"sig.review.mostUsed" = "Most used (%d messages)";
+"sig.review.mostUsed" = "Most used (messages: %d)";
 "sig.review.variantCount" = "Variant %d (%d)";
 "sig.review.variant" = "Variant %d";
 "sig.review.original" = "Original signature";

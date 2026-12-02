@@ -47,7 +47,7 @@ public enum SignatureExtractor {
     private static let jobWords = ["directeur", "directrice", "responsable", "chef", "ingénieur", "développeur", "consultant", "gérant", "gérante",
                                    "président", "avocat", "associé", "designer", "architecte", "chargé", "assistant", "fondateur", "fondatrice",
                                    "manager", "director", "engineer", "developer", "founder", "owner", "lawyer", "partner", "officer", "head of",
-                                   "gerente", "ingeniero", "direttore", "responsabile", "ceo", "cto", "artiste", "journaliste", "professeur", "docteur"]
+                                   "gerente", "ingeniero", "vidéaste", "vidéograph", "videograph", "photograph", "graphiste", "réalisateur", "réalisatrice", "monteur", "direttore", "responsabile", "ceo", "cto", "artiste", "journaliste", "professeur", "docteur"]
     private static let legalWords = ["environnement", "imprimer", "confidentiel", "destinataire", "confidential", "intended recipient",
                                      "environment before", "riservat", "confidencial", "pièces jointes"]
     private static let companyWords = ["sas", "sarl", "sa", "eurl", "inc", "ltd", "gmbh", "srl", "agency", "agence", "studio", "atelier", "cabinet", "group", "groupe", "association"]
@@ -85,10 +85,11 @@ public enum SignatureExtractor {
         var seenNetworks = Set<SocialNetwork>()
 
         for raw in text.components(separatedBy: .newlines) {
-            var line = raw.trimmingCharacters(in: .whitespaces)
+            // Les barres pleine chasse ou de tableau servent aussi de séparateurs.
+            var line = raw.replacingOccurrences(of: "｜", with: "|").replacingOccurrences(of: "│", with: "|")
+                .replacingOccurrences(of: "∣", with: "|").trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty, line != "--" else { continue }
-            let lower = line.lowercased()
-            if legalWords.contains(where: lower.contains) {
+            if legalWords.contains(where: line.lowercased().contains) {
                 out.values[.legal] = .init(line)
                 continue
             }
@@ -98,7 +99,7 @@ public enum SignatureExtractor {
                 line = line.replacingOccurrences(of: match, with: " ")
                 used = true
             }
-            for match in matches("(?:https?://)?(?:www\\.)?[A-Z0-9-]+(?:\\.[A-Z0-9-]+)*\\.(?:com|fr|net|org|io|eu|co|uk|it|es|de|be|ch|app|example|me|studio)(?:/[^\\s|]*)?", in: line) {
+            for match in matches("(?:https?://)?(?:www\\.)?[A-Z0-9-]+(?:\\.[A-Z0-9-]+)*\\.(?:com|fr|net|org|io|eu|co|uk|it|es|de|be|ch|app|example|me|studio)(?:/[^\\s|<>\"']*)?", in: line) {
                 if let network = SocialNetwork.detect(match) {
                     if seenNetworks.insert(network).inserted { out.networks.append(SocialLink(network: network, url: match)) }
                 } else if out.values[.website] == nil {
@@ -107,16 +108,34 @@ public enum SignatureExtractor {
                 line = line.replacingOccurrences(of: match, with: " ")
                 used = true
             }
-            if let detector {
+            // L'adresse d'abord : « Bât 113 - 06200 » ne doit pas passer pour un numéro.
+            let segments = line.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            var postal: [String] = []
+            var others: [String] = []
+            for segment in segments {
+                if looksPostal(segment), !looksPhone(segment) { postal.append(segment) } else { others.append(segment) }
+            }
+            if !postal.isEmpty {
+                let text = postal.joined(separator: ", ").trimmingCharacters(in: CharacterSet(charactersIn: " ,·-"))
+                out.values[.address] = .init(out.values[.address].map { $0.text + ", " + text } ?? text)
+                line = others.joined(separator: " | ")
+                used = true
+            }
+            if let detector, !line.isEmpty {
                 let range = NSRange(line.startIndex..., in: line)
-                if detector.matches(in: line, range: range).contains(where: { $0.resultType == .address }) {
+                let found = detector.matches(in: line, range: range)
+                if postal.isEmpty, found.contains(where: { $0.resultType == .address }), !looksPhone(line) {
                     out.values[.address] = .init(line.trimmingCharacters(in: CharacterSet(charactersIn: " |·-")))
                     continue
                 }
-                for found in detector.matches(in: line, range: range) where found.resultType == .phoneNumber {
-                    guard let r = Range(found.range, in: line) else { continue }
+                var previous = line.startIndex
+                for match in found where match.resultType == .phoneNumber {
+                    guard let r = Range(match.range, in: line) else { continue }
+                    // L'étiquette d'un numéro est le texte qui le sépare du précédent (« Cell. », « Fixe : »).
+                    let label = previous <= r.lowerBound ? line[previous..<r.lowerBound].lowercased() : ""
+                    previous = r.upperBound
                     for part in String(line[r]).components(separatedBy: "/") {
-                        addPhone(part.trimmingCharacters(in: .whitespaces), label: lower, into: &out)
+                        addPhone(part.trimmingCharacters(in: .whitespaces), label: label + " " + part.lowercased(), into: &out)
                     }
                     used = true
                 }
@@ -133,36 +152,55 @@ public enum SignatureExtractor {
         return out
     }
 
+    /// Une voie numérotée, ou un code postal suivi d'une ville.
+    private static func looksPostal(_ text: String) -> Bool {
+        let street = "rue|avenue|av\\.|boulevard|bd|chemin|corniche|place|impasse|allée|allee|route|cours|quai|promenade|street|road|calle|via|viale|piazza|avenida"
+        return !matches("\\b\\d{1,4}\\s*(?:bis|ter)?,?\\s+(?:\\p{L}+\\s+)?(?:\(street))(?![\\p{L}])", in: text).isEmpty
+            || !matches("\\b(?:\(street))\\s+[^|]{2,40}?,?\\s+\\d{1,4}\\b", in: text).isEmpty
+            || text.range(of: "\\b\\d{5}\\s+\\p{Lu}\\p{L}+", options: .regularExpression) != nil
+    }
+
+    private static func looksPhone(_ text: String) -> Bool {
+        !matches("\\+\\s?\\d{2}|\\b(?:tél|tel|cell|mob|port|fixe|home|phone|fax)\\b|\\b0\\d(?:[ .]?\\d{2}){4}\\b", in: text).isEmpty
+    }
+
     private static func addPhone(_ number: String, label: String, into out: inout ExtractedSignature) {
-        let digits = number.filter(\.isNumber)
-        guard digits.count >= 8 else { return }
-        let looksMobile = label.contains("mob") || label.contains("port") || label.contains("cell")
-            || digits.hasPrefix("06") || digits.hasPrefix("07") || digits.hasPrefix("336") || digits.hasPrefix("337")
-        if looksMobile, out.values[.mobile] == nil { out.values[.mobile] = .init(number) }
-        else if out.values[.phone] == nil { out.values[.phone] = .init(number) }
-        else if out.values[.mobile] == nil { out.values[.mobile] = .init(number, doubtful: true) }
+        // « +33 (0)6… » : le zéro entre parenthèses ne compte pas.
+        var digits = number.replacingOccurrences(of: "(0)", with: "").filter(\.isNumber)
+        guard digits.count >= 8, !label.contains("fax") else { return }
+        if digits.hasPrefix("00") { digits.removeFirst(2) }
+        let mobileLabel = ["mob", "port", "cell", "gsm", "móvil", "movil"].contains(where: label.contains)
+        let fixedLabel = ["fixe", "fisso", "fijo", "home", "domicile", "bureau", "office", "landline", "standard"].contains(where: label.contains)
+        let mobileNumber = ["06", "07", "336", "337"].contains(where: digits.hasPrefix)
+        let mobile = mobileLabel || (!fixedLabel && mobileNumber)
+        let field: ExtractedSignature.Field = mobile ? .mobile : .phone
+        if out.values[field] == nil { out.values[field] = .init(number) }
+        else if out.values[mobile ? .phone : .mobile] == nil { out.values[mobile ? .phone : .mobile] = .init(number, doubtful: true) }
     }
 
     private static func readIdentity(_ lines: [String], into out: inout ExtractedSignature) {
-        var parts = lines
-        if let index = parts.firstIndex(where: { line in
-            let words = line.split(separator: " ")
-            return (2...4).contains(words.count) && line.count <= 40 && words.allSatisfy { $0.first?.isUppercase == true }
-                && !jobWords.contains(where: line.lowercased().contains) && !isCompany(line)
+        // « Directrice artistique - ATELIER NORD », « Prénom NOM | Fonction » : plusieurs informations par ligne.
+        var parts = lines.flatMap { line in
+            line.replacingOccurrences(of: " – ", with: "|").replacingOccurrences(of: " - ", with: "|")
+                .replacingOccurrences(of: " · ", with: "|").split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+        }.filter { $0.count > 1 && $0.count <= 70 }
+        if let index = parts.firstIndex(where: { part in
+            let words = part.split(separator: " ")
+            return (2...5).contains(words.count) && part.count <= 40 && words.allSatisfy { $0.first?.isUppercase == true }
+                && !jobWords.contains(where: part.lowercased().contains) && !isCompany(part)
         }) {
             out.values[.name] = .init(parts.remove(at: index))
         } else if !parts.isEmpty, parts[0].count <= 40 {
             out.values[.name] = .init(parts.removeFirst(), doubtful: true)
         }
-        // « Directrice artistique - ATELIER NORD » : fonction et société sur la même ligne.
-        let pieces = parts.flatMap { line in
-            line.replacingOccurrences(of: " – ", with: "|").replacingOccurrences(of: " - ", with: "|")
-                .replacingOccurrences(of: " · ", with: "|").split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
-        }.filter { $0.count > 1 && $0.count <= 70 }
         var others: [String] = []
-        for piece in pieces {
-            if out.values[.jobTitle] == nil, jobWords.contains(where: piece.lowercased().contains) { out.values[.jobTitle] = .init(piece) }
-            else { others.append(piece) }
+        for part in parts {
+            if out.values[.jobTitle] == nil, jobWords.contains(where: part.lowercased().contains) { out.values[.jobTitle] = .init(part) }
+            else { others.append(part) }
+        }
+        // Un surnom reprenant le prénom n'est pas une société.
+        if let first = out.values[.name]?.text.split(separator: " ").first.map(String.init) {
+            others.removeAll { $0.range(of: first, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil }
         }
         if let company = others.first(where: isCompany) ?? others.first {
             out.values[.company] = .init(company == company.uppercased() ? company.capitalized : company, doubtful: true)
