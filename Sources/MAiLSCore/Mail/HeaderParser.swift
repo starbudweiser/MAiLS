@@ -29,6 +29,8 @@ public struct ParsedHeaders: Sendable, Equatable {
     public var replyTo: MailAddress?
     /// Message de diffusion : liste, envoi en nombre ou désabonnement annoncé.
     public var isBulk = false
+    /// Identifiant de la liste de diffusion (`List-ID`), en minuscules.
+    public var listID: String?
     /// Les en-têtes `Authentication-Results`, dans l'ordre du message.
     public var authentication: [String] = []
 
@@ -71,6 +73,9 @@ public enum HeaderParser {
                 result.replyTo = parseAddresses(value).first
             case "list-id":
                 result.isBulk = true
+                let inner = value.split(separator: "<").last.map { String($0.prefix { $0 != ">" }) } ?? value
+                let clean = inner.trimmingCharacters(in: .whitespaces).lowercased()
+                if !clean.isEmpty, clean.count < 200 { result.listID = clean }
             case "precedence":
                 if ["bulk", "list"].contains(value.lowercased().trimmingCharacters(in: .whitespaces)) { result.isBulk = true }
             case "authentication-results":

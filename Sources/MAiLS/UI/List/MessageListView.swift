@@ -159,15 +159,53 @@ struct MessageListView: NSViewRepresentable {
                 entry.target = self
                 menu.addItem(entry)
             }
+            addMoveTo(menu)
             if model.canMove(toRole: "archive") { item(L("action.archive"), #selector(archive)) }
             if model.canMove(toRole: "trash") { item(L("action.trash"), #selector(trash)) }
             if model.canMove(toRole: "inbox") { item(L("action.inbox"), #selector(restore)) }
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             item(model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead))
+            item(L("pdf.menu"), #selector(exportPDF))
             menu.addItem(.separator())
             if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
             item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
         }
+
+        /// Les dossiers proposés d'après le classement de l'utilisateur, puis « Autre dossier… ».
+        private func addMoveTo(_ menu: NSMenu) {
+            let found = model.suggestions()
+            if !found.isEmpty {
+                menu.addItem(.sectionHeader(title: L("sort.menu.header")))
+                for one in found {
+                    let entry = NSMenuItem(title: model.shortName(one.folder), action: #selector(moveSuggested(_:)), keyEquivalent: "")
+                    entry.target = self
+                    entry.representedObject = one.folder.id
+                    entry.subtitle = Self.reason(one.suggestion.reason)
+                    entry.badge = NSMenuItemBadge(string: "\(Int((one.suggestion.confidence * 100).rounded())) %")
+                    menu.addItem(entry)
+                }
+            }
+            let other = NSMenuItem(title: L(found.isEmpty ? "sort.menu.move" : "sort.menu.other"), action: #selector(pickFolder), keyEquivalent: "m")
+            other.keyEquivalentModifierMask = [.command, .shift]
+            other.target = self
+            menu.addItem(other)
+            menu.addItem(.separator())
+        }
+
+        private static func reason(_ reason: SortSuggestion.Reason) -> String {
+            switch reason {
+            case .sender(let n): L("sort.reason.sender", n)
+            case .list: L("sort.reason.list")
+            case .domain(let domain): L("sort.reason.domain", domain)
+            case .word(let word): L("sort.reason.word", word)
+            }
+        }
+
+        @objc private func moveSuggested(_ sender: NSMenuItem) {
+            if let id = sender.representedObject as? Int64, let folder = model.destinations.first(where: { $0.id == id }) { model.move(to: folder) }
+        }
+        @objc private func exportPDF() { model.exporting = true }
+        @objc private func pickFolder() { model.sorting.picking = true }
 
         @objc private func archive() { model.move(toRole: "archive") }
         @objc private func trash() { model.move(toRole: "trash") }

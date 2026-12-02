@@ -46,9 +46,14 @@ struct MAiLSApp: App {
                     .keyboardShortcut("a", modifiers: [.command, .control]).disabled(!model.canMove(toRole: "archive"))
                 Button(L("action.trash")) { model.move(toRole: "trash") }.disabled(!model.canMove(toRole: "trash"))
                 Button(L("action.inbox")) { model.move(toRole: "inbox") }.disabled(!model.canMove(toRole: "inbox"))
+                Button(L("sort.menu.move")) { model.sorting.picking = true }
+                    .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
                     .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
+                Divider()
+                Button(L("pdf.menu")) { model.exporting = true }
+                    .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()
                 Button(L("filter.block.menu")) { model.requestBlock() }
                     .keyboardShortcut("b", modifiers: [.command, .shift]).disabled(model.senderToBlock == nil)

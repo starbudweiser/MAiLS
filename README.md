@@ -41,6 +41,18 @@ The Signatures button in the toolbar (or ⇧⌘G) slides the signature studio ov
 
 Settings › Agent lets an AI agent connect to MAiLS over the Model Context Protocol. It is off by default. The server listens on this Mac only, asks for a key kept in the Keychain, and runs only while MAiLS is open. You choose the folders it sees. Reading and searching are allowed once it is on; marking, archiving and moving are a separate switch, with a confirmation before each action unless you turn it off. It cannot delete, send or read passwords. Keep in mind that an e-mail can contain text written to steer an agent, and that a cloud-hosted agent receives the messages it reads.
 
+## Filing suggestions
+
+Right-click a message to see up to three folders suggested from the way you have filed mail before, with the reason and a confidence figure. "Pre-learning" in Settings › Filing starts from your already sorted folders: it only reads headers, up to 200 recent messages per folder. Everything stays on your Mac and MAiLS never moves a message by itself. ⇧⌘M opens the list of all folders.
+
+## PDF export
+
+⇧⌘E exports the open message to a paginated PDF with selectable text. A panel lets you leave out the header, recipients, images, signature, legal notices, quoted messages or the attachment list, or click any block in the preview.
+
+## Default email app
+
+Settings › General can make MAiLS the default app for mailto links. MAiLS cannot send yet, so such a link shows the address and subject, which you can copy or pass to Mail.
+
 ## Keyboard
 
 | Keys | Action |

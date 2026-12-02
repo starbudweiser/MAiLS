@@ -57,7 +57,13 @@ private struct MessageContent: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(subject).font(Theme.font(18, .bold)).foregroundStyle(Theme.textStrong).textSelection(.enabled).padding(.bottom, 10)
+            HStack(alignment: .top, spacing: 12) {
+                Text(subject).font(Theme.font(18, .bold)).foregroundStyle(Theme.textStrong).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button { model.exporting = true } label: { Label(L("pdf.menu"), systemImage: "arrow.down.doc") }
+                    .buttonStyle(FlatButtonStyle(compact: true)).fixedSize().help(L("pdf.menu") + " (⇧⌘E)")
+            }
+            .padding(.bottom, 10)
             VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
                 if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }

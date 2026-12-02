@@ -37,6 +37,11 @@ struct RootView: View {
                     title: L("agent.ask.title"), message: event.title, confirm: L("agent.ask.allow"), cancel: L("agent.ask.deny"),
                     onConfirm: { model.agent.answer(true) }, onCancel: { model.agent.answer(false) })
             }
+            MovedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            ExportedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            if model.sorting.picking { MoveSheet() }
+            if model.exporting { PDFExportSheet() }
+            if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
         }
         .ignoresSafeArea(.container, edges: .top)
@@ -45,6 +50,7 @@ struct RootView: View {
             AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)
         }
         .task { await model.start() }
+        .onOpenURL { url in if let link = Mailto(url) { model.mailto = (link, url) } }
     }
 
     private var content: some View {

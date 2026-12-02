@@ -34,6 +34,8 @@ final class AppModel {
     private(set) var selectedMessage: MessageSummary?
     /// Déplacements encore annulables (le plus récent en dernier).
     private(set) var undoableMoves: [[Int64]] = []
+    /// Ce qu'un déplacement encore annulable a appris à MAiLS.
+    @ObservationIgnored private var lessons: [[Int64]: (sample: SortSample, folder: String)] = [:]
     /// Après un déplacement, la liste choisit le message qui prend la place.
     private var advanceSelection = false
     /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
@@ -43,6 +45,13 @@ final class AppModel {
     var showSignatures = false
     @ObservationIgnored private(set) lazy var signatures = SignaturesModel(store: store, folder: dataFolder)
     @ObservationIgnored var dataFolder = FileManager.default.temporaryDirectory
+    let sorting = SortingState()
+    /// Panneau d'export PDF du message ouvert, et dernier fichier écrit.
+    var exporting = false
+    /// Lien « mailto: » reçu, montré dans une fiche.
+    var mailto: (link: Mailto, url: URL)?
+    var exported: URL?
+    var readerIsReady: Bool { if case .ready = reader { true } else { false } }
     @ObservationIgnored private(set) lazy var agent = AgentModel(secrets: secrets)
     // Filtrage (méthodes dans AppModel+Filter.swift).
     /// Vue « Publicités » ou « Suspects » de la Réception.
@@ -476,6 +485,8 @@ final class AppModel {
         observers.forEach { $0.cancel() }
         observers = []
         agent.revoke()
+        stopPrelearning()
+        sorting.moved = nil
         agent.detach()
         await session?.stop()
         session = nil
@@ -546,7 +557,39 @@ final class AppModel {
 
     func undoMove() {
         guard let session, let ids = undoableMoves.popLast() else { return }
-        Task { _ = try? await session.undo(ids) }
+        if sorting.moved?.ids == ids { sorting.moved = nil }
+        let lesson = lessons.removeValue(forKey: ids), accountID = account?.id
+        Task {
+            if let count = try? await session.undo(ids), count > 0, let lesson, let accountID {
+                try? await store.learnMove(lesson.sample, to: lesson.folder, accountID: accountID, sign: -1)
+            }
+        }
+    }
+
+    /// Range le message choisi dans un dossier ; MAiLS retient ce choix. Annulable comme les autres déplacements.
+    func move(to target: FolderSummary) {
+        guard !showSignatures, let session, let folderID = selectedFolderID, target.id != folderID, let uid = selectedMessage?.uid,
+              let accountID = account?.id
+        else { return }
+        let sample = try? store.sortSample(folderID: folderID, uid: uid)
+        let name = shortName(target)
+        advanceSelection = true
+        clearSelection()
+        Task {
+            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: [uid], delay: Self.undoDelay),
+                  !ids.isEmpty
+            else { return }
+            undoableMoves.append(ids)
+            sorting.moved = SortingState.Moved(name: name, ids: ids)
+            if sorting.enabled, sorting.proposes(target), let sample {
+                try? await store.learnMove(sample, to: target.path, accountID: accountID)
+                lessons[ids] = (sample, target.path)
+            }
+            try? await Task.sleep(for: Self.undoDelay)
+            undoableMoves.removeAll { $0 == ids }
+            lessons.removeValue(forKey: ids)
+            if sorting.moved?.ids == ids { sorting.moved = nil }
+        }
     }
 
     /// Rend vrai une seule fois après un déplacement (lu par la liste quand elle se recharge).

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — PDF, classement, client par défaut</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;color:#fff;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.outils{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:6px}
+.groupe button{padding:5px 12px;border-radius:5px}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+.exp{color:#e9e5da;font-size:12px;margin-bottom:12px;max-width:1180px;min-height:32px}
+
+/* Jetons de Theme.swift */
+.f{--bg:#ece3d0;--card:#f7f1e3;--panel:#f7f1e3;--float:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--sunken:#e6dcc4;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#0369a1;--warn:#764b06;--ok:#276038;
+ width:1180px;height:800px;background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;position:relative;display:flex;padding:8px;gap:8px;transform-origin:0 0}
+.f.sombre{--bg:#131316;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;--ctl:#2c2c31;--sel:#35353a;--sunken:#0c0c0e;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0a84ff;--warn:#ff9f0a;--ok:#30d158}
+aside{width:260px;flex:none;background:var(--panel);border-radius:8px;display:flex;flex-direction:column}
+.feux{display:flex;gap:9px;height:46px;align-items:center;padding-left:14px}
+.feux i{width:14px;height:14px;border-radius:50%;background:#ff5f57}.feux i+i{background:#febc2e}.feux i+i+i{background:#28c840}
+h1{font-size:15px;color:var(--strong);padding:0 20px 6px}
+.ligne{display:flex;gap:10px;align-items:center;height:44px;margin:0 10px;padding:0 10px;border-radius:8px}
+.ligne.on{background:var(--sel);font-weight:600}
+.ligne small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.tuile{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;flex:none}
+.titre{font-size:11px;font-weight:600;color:var(--mut);padding:12px 20px 5px}
+.nouveau{margin:auto 10px 10px;height:34px;border-radius:6px;background:var(--ctl);display:flex;align-items:center;justify-content:center}
+main{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.barre{height:44px;display:flex;align-items:center;gap:10px;flex:none}
+.capsule{height:44px;background:var(--panel);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 16px 0 8px}
+.capsule small{display:block;font-size:11px;color:var(--mut)}
+.pousse{margin-left:auto}
+.seg{display:flex;gap:2px;background:var(--sunken);padding:2px;border-radius:12px}
+.seg button{padding:5px 12px;border-radius:10px;color:var(--mut);font-size:12px;white-space:nowrap}
+.seg button.on{background:var(--ctl);color:var(--strong);font-weight:600}
+.btn{height:34px;padding:0 14px;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;white-space:nowrap}
+.btn.pri{background:var(--acc);color:#fff}
+.vue{flex:1;min-height:0;display:flex;gap:8px}
+.galerie{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.carte{background:var(--card);border-radius:8px;padding:8px;text-align:left;height:236px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}
+.carte.on{border-color:var(--acc)}
+.carte header{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.carte header b{color:var(--strong)}.carte header span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.papier{background:#fff;border-radius:6px;overflow:hidden;position:relative}
+.carte .papier{flex:1}
+.carte .echelle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.73)}
+.inspecteur{width:380px;flex:none;background:var(--card);border-radius:8px;padding:14px 16px;overflow-y:auto}
+.apercu{flex:1;min-width:0;background:var(--card);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.apercu .papier{flex:1;padding:18px 12px;color:#222;overflow:auto}
+.apercu .papier p{font-size:13px;color:#555;margin-bottom:18px}
+.zoom{zoom:.85}
+h2{font-size:11px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+h2:first-child{margin-top:0}
+.choix{display:flex;flex-wrap:wrap;gap:5px}
+.choix button{height:30px;padding:0 10px;border-radius:6px;background:var(--ctl);font-size:12px;display:flex;align-items:center;gap:6px}
+.choix button.on{background:var(--acc);color:#fff}
+.choix button i{display:block;width:12px;height:12px;background:currentColor}
+.rg{display:grid;grid-template-columns:92px 1fr 40px;gap:8px;align-items:center;min-height:30px;font-size:12px}
+.rg output{color:var(--mut);text-align:right;font-size:11px}
+select{height:28px;border-radius:6px;border:0;background:var(--ctl);padding:0 8px;width:100%;color:var(--t)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:100%;height:26px;border:0;border-radius:6px;background:var(--ctl);padding:2px}
+.note{font-size:11px;color:var(--mut);line-height:1.45;margin-top:6px}
+.alerte{font-size:11px;color:var(--warn);margin-top:6px;min-height:14px}
+[data-el]{cursor:pointer}
+.apercu [data-el]:hover{outline:1px dashed #0a84ff;outline-offset:2px}
+.apercu [data-el].choisi{outline:2px solid #0a84ff;outline-offset:2px}
+
+/* Réglages / agent */
+.reg{width:760px;background:var(--bg);color:var(--t);border-radius:12px;padding:20px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.reg.f{height:auto;display:flex;padding:20px}
+.reg .seg{align-self:center}
+.bloc h2{margin:8px 8px 7px;font-size:12px}
+.bloc>div{background:var(--card);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;padding:6px 14px;min-height:46px}
+.row+.row{border-top:.5px solid var(--sep)}
+.row small{display:block;font-size:11px;color:var(--mut)}
+.sw{width:38px;height:22px;border-radius:11px;background:var(--ctl);position:relative;flex:none;margin-left:auto}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 0 0 .5px #0003}
+.sw.on{background:#248a3d}.sw.on::after{left:18px}
+.pill{margin-left:auto;font-size:11px;padding:3px 9px;border-radius:6px;background:var(--ctl);color:var(--mut);white-space:nowrap}
+code{font:11.5px ui-monospace,Menlo,monospace;background:var(--sunken);padding:7px 10px;border-radius:6px;flex:1;word-break:break-all}
+.off{opacity:.4;pointer-events:none}
+
+/* ---------- Signatures ---------- */
+.s{--fn:Helvetica,Arial,sans-serif;--fj:var(--fn);--fc:Helvetica,Arial,sans-serif;--zn:1;--zj:1;--zc:1;--wn:700;--ls:0em;--tt:none;--ph:1;
+ width:540px;position:relative;color:var(--ink);font-family:var(--fc);line-height:1.45;text-align:left;background:var(--paper)}
+.s .n{font-family:var(--fn);font-size:calc(var(--sn,28px)*var(--zn));font-weight:var(--wn);letter-spacing:var(--ls);text-transform:var(--tt);line-height:1.05;white-space:nowrap}
+.s .j{font-family:var(--fj);font-size:calc(var(--sj,11px)*var(--zj));color:var(--accent)}
+.s .c{font-size:calc(11.5px*var(--zc));color:var(--ink)}
+.s .m{color:var(--muted)}
+.s .photo{display:block;object-fit:cover;object-position:50% 22%;width:calc(var(--pw,96px)*var(--ph));aspect-ratio:var(--ar,1);border-radius:var(--br,0);clip-path:var(--clip,none);flex:none}
+.row-s{display:flex;gap:18px;align-items:center}
+.maj{text-transform:uppercase;letter-spacing:.16em;font-weight:700}
+
+.f{display:block;padding:0}
+.f *{box-sizing:border-box}
+.couche{position:absolute;inset:0;display:flex;gap:8px;padding:8px}
+#module{background:var(--bg);z-index:5;transition:transform .42s cubic-bezier(.32,.72,0,1);box-shadow:0 0 40px #0006;transform:translateX(102%);visibility:hidden;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s .42s}
+#module.bas{transform:translateY(102%)}
+#module.ouvert{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s}
+@media (prefers-reduced-motion:reduce){#module,#module.ouvert{transition:none}}
+#feux{position:absolute;left:22px;top:24px;z-index:9;display:flex;gap:9px}
+#feux i{width:14px;height:14px;border-radius:50%;background:#ff5f57}#feux i+i{background:#febc2e}#feux i+i+i{background:#28c840}
+.lat{width:300px;flex:none;background:var(--panel);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.haut{height:46px;flex:none}
+.saut{margin:0 10px 4px;height:32px;border-radius:12px;background:var(--ctl);color:var(--mut);display:flex;align-items:center;padding:0 12px}
+.r{display:flex;align-items:center;gap:10px;height:36px;margin:0 10px;padding:0 10px;border-radius:8px;flex:none}
+.r.on{background:var(--sel);font-weight:600}.r b{margin-left:auto;font-weight:400;font-size:12px;color:var(--mut)}
+.r .tuile{width:24px;height:24px}
+button.r{width:auto;text-align:left}
+.pied{margin-top:auto;display:flex;gap:8px;padding:8px 10px 10px}
+.pied span{height:34px;border-radius:6px;background:var(--ctl);display:flex;align-items:center;padding:0 14px}
+.pied span:first-child{flex:1}
+.carte2{flex:1;background:var(--card);border-radius:8px;display:flex;min-height:0}
+.liste2{width:330px;border-right:.5px solid var(--sep);padding:6px;overflow:hidden}
+.mel{padding:9px 10px 9px 52px;border-radius:8px;position:relative;height:60px}
+.mel.on{background:var(--sel)}
+.mel i{position:absolute;left:10px;top:13px;width:32px;height:32px;border-radius:50%;color:#fff;font:700 12px/32px -apple-system;text-align:center;font-style:normal}
+.mel div{display:flex;justify-content:space-between}.mel small{color:var(--mut)}
+.lect{flex:1;padding:18px 24px;font-size:14px;line-height:1.55}
+.lect h3{font-size:18px;color:var(--strong)}.lect .de{color:var(--mut);font-size:12px;margin:4px 0 18px;padding-bottom:14px;border-bottom:.5px solid var(--sep)}
+.rond{width:36px;height:36px;border-radius:12px;background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none}
+.cherche{width:210px;height:36px;border-radius:12px;background:var(--panel);color:var(--mut);display:flex;align-items:center;padding:0 12px;gap:8px}
+.etat{font-size:11px;background:#30d15826;color:var(--ok);padding:4px 10px;border-radius:6px;white-space:nowrap}
+.entree{height:44px;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px;border-radius:12px;background:var(--panel);font-weight:600;white-space:nowrap}
+.bord{position:absolute;right:0;top:300px;writing-mode:vertical-rl;background:var(--acc);color:#fff;border-radius:12px 0 0 12px;padding:16px 8px;font-weight:700;z-index:3}
+#module aside{width:260px}
+#module .galerie{grid-template-columns:1fr 1fr}
+
+.f .m0{position:absolute;inset:0;display:flex;gap:8px;padding:8px}
+.voile{position:absolute;inset:0;background:#0006;z-index:6;display:flex;align-items:center;justify-content:center}
+.feuille{background:var(--float);border-radius:18px;padding:20px;box-shadow:0 20px 60px #0007;display:flex;flex-direction:column;gap:12px}
+.feuille h4{font-size:16px;color:var(--strong)}
+.menu{position:absolute;z-index:7;width:290px;background:var(--float);border-radius:12px;padding:5px;box-shadow:0 12px 40px #0008,0 0 0 .5px var(--sep)}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:6px 10px;border-radius:7px;color:var(--t)}
+.menu button:hover{background:var(--acc);color:#fff}
+.menu button:hover small{color:#fff}
+.menu small{color:var(--mut);font-size:11px}
+.menu hr{border:0;border-top:.5px solid var(--sep);margin:4px 8px}
+.menu .t{font-size:11px;color:var(--mut);font-weight:600;padding:5px 10px 2px}
+.conf{margin-left:auto;width:44px;height:5px;border-radius:3px;background:var(--ctl);overflow:hidden}.conf i{display:block;height:100%;background:var(--ok)}
+.case{display:flex;gap:10px;align-items:center;min-height:30px;width:100%;text-align:left;color:var(--t)}
+.case i{width:16px;height:16px;border-radius:4px;background:var(--ctl);box-shadow:inset 0 0 0 1px var(--mut);flex:none;font:700 11px/16px -apple-system;text-align:center;color:#fff;font-style:normal}
+.case.on i{background:var(--acc)}
+.case small{margin-left:auto;color:var(--mut);font-size:11px}
+.page{width:430px;height:560px;background:#fff;color:#222;border-radius:4px;padding:30px 34px;overflow:auto;font:11.5px/1.55 -apple-system,BlinkMacSystemFont,Helvetica,sans-serif;flex:none}
+.page [data-b]{cursor:pointer;border-radius:3px}
+.page [data-b]:hover{outline:1px dashed #0a84ff;outline-offset:2px}
+.page .hors{opacity:.22;text-decoration:line-through}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--float);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 30px #0007;z-index:8;white-space:nowrap}
+.reg.f{width:760px;height:auto;display:flex;flex-direction:column;padding:20px;margin:0 auto}
+.bar{height:6px;border-radius:3px;background:var(--ctl);overflow:hidden;width:180px}.bar i{display:block;height:100%;width:72%;background:var(--acc)}
+</style></head><body>
+<div class="outils"><div class="groupe" id="ecrans"><button data-e="classer">1. Classement intelligent</button><button data-e="appris">2. Son réglage</button><button data-e="pdf">3. Export PDF</button><button data-e="defaut">4. Client par défaut</button></div>
+<div class="groupe" id="themes"><button data-t="sombre">Sombre</button><button data-t="clair">Sable</button></div></div>
+<p class="exp" id="exp"></p><div id="scene"></div>
+<script>
+let ecran='classer',theme='sombre',menu=true,fait='',defaut=false,apprend=true;
+const hors={pj:false,citation:true,signature:false,mentions:true,images:false,entete:false,dest:false};
+const $=id=>document.getElementById(id);
+const t=(c,s)=>`<span class="tuile" style="background:${c}">${s}</span>`;
+const sw=(on,k)=>`<button class="sw ${on?'on':''}" data-sw="${k}" aria-label="${k}"></button>`;
+function courrier(){
+ const dossiers=[['#0a84ff','⌂','Réception',12],['#5e5ce6','➤','Envoyés',''],['#ff9f0a','✎','Brouillons',2],['#248a3d','▣','Archive',''],['#ff453a','⌫','Corbeille','']];
+ const mails=[['#30b0c7','AN','Atelier Nord','Facture 2026-118','10:42'],['#bf5af2','HL','Hélène Lambert','Repérage de jeudi','09:15'],['#248a3d','JM','Julien Marec','Les rushes sont en ligne','hier'],['#ff9f0a','CR','Clara Rossi','Planning de décembre','hier'],['#5e5ce6','MP','Mairie de Nice','Autorisation de tournage','lundi']];
+ return `<div class="lat"><div class="haut"></div><div class="saut">Aller à un dossier  ⌘J</div><div class="titre">Boîtes</div>${dossiers.map(([c,s,n,x],i)=>`<div class="r ${i?'':'on'}">${t(c,s)}${n}<b>${x}</b></div>`).join('')}
+ <div class="titre">Dossiers</div><div class="r">${t('#8e8e93','▸')}Clients</div><div class="r">${t('#8e8e93','▸')}Comptabilité</div><div class="r">${t('#8e8e93','▸')}Tournages</div>
+ <div class="pied"><span>MA<i style="font-style:normal;color:#FF6B2B">i</i>LS</span><span>⚙</span></div></div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div class="barre"><div class="capsule">${t('#0a84ff','⌂')}<div><b>Réception</b><small>1 284 messages, 12 non lus</small></div></div><span class="pousse"></span>
+ <button class="entree">${t('#FF6B2B','✎')}Signatures</button><span class="etat">● À jour</span><div class="cherche">⌕ Rechercher<span class="pousse">⌘F</span></div><span class="rond">↻</span></div>
+ <div class="carte2"><div class="liste2" id="liste">${mails.map(([c,i,n,o,d],k)=>`<div class="mel ${k?'':'on'}"><i style="background:${c}">${i}</i><div><b>${n}</b><small>${d}</small></div><small>${o}</small></div>`).join('')}</div>
+ <div class="lect"><div style="display:flex;gap:8px"><h3>Facture 2026-118</h3><span class="pousse"></span><button class="btn" data-pdf="1">Exporter en PDF…  ⇧⌘E</button></div><div class="de">Atelier Nord · à moi · 10:42 · 1 pièce jointe</div><p>Bonjour Camille,<br><br>Voici la facture du tournage de novembre. Le règlement est attendu sous 30 jours.<br><br>Bien à vous</p></div></div></div>`;
+}
+function menuCtx(){return `<div class="menu" style="left:420px;top:120px">
+<div class="t">Déplacer dans (suggestions)</div>
+<button data-move="Comptabilité › Factures 2026"><span>Factures 2026<br><small>38 messages de cet expéditeur y sont</small></span><span class="conf"><i style="width:92%"></i></span></button>
+<button data-move="Clients › Atelier Nord"><span>Atelier Nord<br><small>même domaine</small></span><span class="conf"><i style="width:41%"></i></span></button>
+<button data-move="Comptabilité › À payer"><span>À payer<br><small>objet proche : « facture »</small></span><span class="conf"><i style="width:23%"></i></span></button>
+<hr><button>Autre dossier…<span class="pousse"><small>⇧⌘M</small></span></button><hr>
+<button>Archiver<span class="pousse"><small>E</small></span></button><button>Corbeille<span class="pousse"><small>⌫</small></span></button><button>Marquer comme non lu</button><button data-pdf="1">Exporter en PDF…</button></div>`}
+function pdf(){
+ const c=(k,n,d)=>`<button class="case ${hors[k]?'':'on'}" data-b="${k}"><i>${hors[k]?'':'✓'}</i>${n}<small>${d||''}</small></button>`;
+ const b=(k,html)=>`<div data-b="${k}" class="${hors[k]?'hors':''}">${html}</div>`;
+ return `<div class="voile"><div class="feuille" style="width:800px"><div><h4>Exporter en PDF</h4><p class="note" style="margin:2px 0 0">Décochez, ou cliquez dans la page, ce qui ne doit pas figurer.</p></div>
+ <div style="display:flex;gap:16px"><div class="page">
+ ${b('entete','<div style="font-size:16px;font-weight:700">Facture 2026-118</div><div style="color:#666">De : Atelier Nord &lt;compta@atelier-nord.example&gt; · 3 décembre 2026, 10:42</div>')}
+ ${b('dest','<div style="color:#666">À : camille@exemple.example · Cc : julien@exemple.example</div>')}
+ <hr style="border:0;border-top:1px solid #ddd;margin:10px 0">
+ <p>Bonjour Camille,<br><br>Voici la facture du tournage de novembre. Le règlement est attendu sous 30 jours.<br><br>Bien à vous</p>
+ ${b('images','<div style="height:54px;background:#e8e4da;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#8a8270;margin:8px 0">Image du message</div>')}
+ ${b('signature','<div style="border-left:3px solid #12355b;padding-left:8px;margin:8px 0"><b>Atelier Nord</b><br>04 93 00 00 00 · atelier-nord.example</div>')}
+ ${b('mentions','<div style="font-size:9.5px;color:#999;margin:8px 0">Ce message et ses pièces jointes sont confidentiels et destinés à la seule personne désignée.</div>')}
+ ${b('citation','<div style="border-left:2px solid #ccc;padding-left:8px;color:#777;margin:8px 0">Le 1 décembre, Camille a écrit :<br>Pouvez-vous m’envoyer la facture ?</div>')}
+ ${b('pj','<div style="margin-top:10px;color:#555">Pièce jointe : facture-2026-118.pdf (84 Ko)</div>')}</div>
+ <div style="flex:1;display:flex;flex-direction:column"><h2>Contenu</h2>${c('entete','Objet, expéditeur, date')}${c('dest','Destinataires')}${c('images','Images')}${c('signature','Signature')}${c('mentions','Mentions légales')}${c('citation','Messages cités')}${c('pj','Liste des pièces jointes')}
+ <h2>Page</h2><div class="choix"><button class="on">A4</button><button>US Letter</button></div>
+ <p class="note">Le texte reste sélectionnable. Aucun contenu distant n’est chargé. Les pièces jointes elles-mêmes ne sont pas ajoutées au PDF.</p>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:auto"><button class="btn" data-close="1">Annuler</button><button class="btn pri" data-export="1">Exporter…</button></div></div></div></div></div>`}
+function reglages(){return `<div class="f reg ${theme}"><div class="seg" style="align-self:center">${['Général','Filtrage','Expéditeurs bloqués','Classement','Agent'].map(n=>`<button class="${n===(ecran==='defaut'?'Général':'Classement')?'on':''}">${n}</button>`).join('')}</div>${ecran==='defaut'?`
+<div class="bloc"><h2>Client de messagerie</h2><div><div class="row"><div>Application par défaut pour les e-mails<small>${defaut?'MAiLS ouvre les liens « mailto: ».':'Aujourd’hui : Mail. macOS vous demandera de confirmer.'}</small></div><span class="pousse"></span>${defaut?'<span class="pill">✓ MAiLS</span>':'<button class="btn" data-def="1">Choisir MAiLS…</button>'}</div>
+<div class="row"><div>Tant que MAiLS n’envoie pas<small>Un lien « mailto: » ouvre une fiche avec l’adresse et l’objet, à copier ou à passer à Mail.</small></div></div></div></div>
+<div class="bloc"><h2>Apparence</h2><div><div class="row">Thème<span class="pousse"></span><span class="pill">Sombre</span></div></div></div>`:`
+<div class="bloc"><h2>Classement intelligent</h2><div><div class="row"><div>Apprendre de mon classement<small>Sur ce Mac seulement. MAiLS propose, il ne déplace jamais seul.</small></div>${sw(apprend,'apprend')}</div></div></div>
+<div class="bloc ${apprend?'':'off'}"><h2>Ce qu’il a appris</h2><div><div class="row"><div>14 820 messages dans 212 dossiers<small>Expéditeur, domaine, liste de diffusion et mots de l’objet. Pas le texte des messages.</small></div><span class="pousse"></span><div class="bar"><i></i></div></div>
+<div class="row"><div>Lire les en-têtes des dossiers jamais ouverts<small>Pour apprendre aussi de ceux-là. Lecture seule, une fois.</small></div><span class="pousse"></span><button class="btn">Analyser mes dossiers…</button></div>
+<div class="row"><div>Dossiers jamais proposés</div><span class="pousse"></span><button class="btn">Corbeille, Indésirables…</button></div>
+<div class="row"><div>Repartir de zéro</div><span class="pousse"></span><button class="btn">Oublier</button></div></div></div>`}</div>`}
+const EXP={classer:'Clic droit sur un message : trois dossiers proposés, avec la raison et un indice de confiance. Cliquez-en un.',pdf:'Panneau intermédiaire avant l’export. Cliquez une case ou un bloc de la page.',defaut:'Réglages › Général. Cliquez « Choisir MAiLS ».',appris:'Réglages : un onglet « Classement ».'};
+function rendre(){
+ $('exp').textContent=EXP[ecran];const s=$('scene');
+ if(ecran==='defaut'||ecran==='appris')s.innerHTML=reglages();
+ else{s.innerHTML=`<div class="f ${theme}" id="fen"><div id="feux"><i></i><i></i><i></i></div><div class="m0">${courrier()}</div>${ecran==='classer'&&menu?menuCtx():''}${ecran==='pdf'?pdf():''}${fait?`<div class="toast">${fait}<button class="btn" data-annuler="1">${fait.startsWith('Déplacé')?'Annuler  Z':'Afficher dans le Finder'}</button></div>`:''}</div>`;$('fen').style.zoom=Math.min(1,(innerWidth-40)/1180);}
+ for(const [id,v,a] of [['ecrans',ecran,'e'],['themes',theme,'t']])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[a]===v));
+}
+document.addEventListener('click',e=>{const el=e.target.closest('button,[data-b]');if(!el)return;const d=el.dataset;
+ if(d.e){ecran=d.e;fait='';menu=true}else if(d.t)theme=d.t;else if(d.b){hors[d.b]=!hors[d.b]}else if(d.move){menu=false;fait='Déplacé dans '+d.move}
+ else if(d.pdf){ecran='pdf';fait=''}else if(d.close){ecran='classer';menu=false}else if(d.export){ecran='classer';menu=false;fait='Facture 2026-118.pdf enregistré'}
+ else if(d.annuler){fait='';menu=true}else if(d.def)defaut=true;else if(d.sw)apprend=!apprend;else return;rendre();});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.mel')){e.preventDefault();ecran='classer';menu=true;fait='';rendre()}});
+rendre();
+</script></body></html>

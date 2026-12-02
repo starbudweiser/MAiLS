@@ -191,6 +191,23 @@ public final class MailStore: Sendable {
                 CREATE TABLE signature_recipes (id INTEGER PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL, recipe TEXT NOT NULL);
                 """)
         }
+        m.registerMigration("v7") { db in
+            // Classement proposé : ce que l'utilisateur range où (caractéristiques d'en-têtes, jamais le texte des messages).
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN list_id TEXT;
+                CREATE TABLE sort_features (
+                    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                    folder TEXT NOT NULL, feature TEXT NOT NULL, count INTEGER NOT NULL,
+                    PRIMARY KEY (account_id, folder, feature)
+                );
+                CREATE INDEX sort_feature ON sort_features(account_id, feature);
+                CREATE TABLE sort_folders (
+                    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                    folder TEXT NOT NULL, messages INTEGER NOT NULL,
+                    PRIMARY KEY (account_id, folder)
+                );
+                """)
+        }
         return m
     }
 
@@ -304,8 +321,8 @@ public final class MailStore: Sendable {
             let insert = try db.cachedStatement(sql: """
                 INSERT INTO messages(folder_id, uid, message_id, in_reply_to, refs, subject, from_name, from_email,
                                      to_text, cc_text, sent_at, internal_at, size, flags, unsubscribe_url, unsubscribe_one_click,
-                                     signals, reply_to, bulk, auth)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+                                     signals, reply_to, bulk, auth, list_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
                 ON CONFLICT(folder_id, uid) DO UPDATE SET flags = excluded.flags
                 """)
             let trusted = try Self.authServers(db, folderID: folderID)
@@ -320,7 +337,7 @@ public final class MailStore: Sendable {
                     h.cc.map(\.email).joined(separator: ", "),
                     h.sentAt ?? m.internalAt, m.internalAt, m.size, m.flags.rawValue,
                     h.unsubscribeURL, h.unsubscribeOneClick ? 1 : 0,
-                    h.replyTo?.email, h.isBulk ? 1 : 0, AuthResults.parse(h.authentication, trusted: trusted).stored,
+                    h.replyTo?.email, h.isBulk ? 1 : 0, AuthResults.parse(h.authentication, trusted: trusted).stored, h.listID,
                 ])
             }
             try Self.reapplyPendingFlags(db, folderID: folderID)

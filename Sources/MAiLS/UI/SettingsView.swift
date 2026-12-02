@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Réglages (⌘,) : quatre onglets.
+/// Réglages (⌘,) : cinq onglets.
 struct SettingsView: View {
-    private enum Tab: String, CaseIterable { case general, filtering, blocked, agent }
+    private enum Tab: String, CaseIterable { case general, filtering, blocked, sorting, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -15,6 +15,7 @@ struct SettingsView: View {
             case .general: general
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
+            case .sorting: SortingSettingsTab()
             case .agent: AgentSettingsTab()
             }
         }
@@ -34,6 +35,7 @@ struct SettingsView: View {
                     Segmented(options: Appearance.allCases, selection: appearance, label: { $0.label }, onSelect: { appearance = $0; $0.apply() })
                 }
             }
+            group(L("default.group")) { DefaultClientRows() }
             group(L("upd.title")) {
                 row {
                     Text(L("upd.autoShort"))

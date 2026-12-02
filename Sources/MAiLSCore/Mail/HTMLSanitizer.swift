@@ -25,6 +25,14 @@ public enum HTMLSanitizer {
     ]
     static let contentSecurityPolicy = "default-src 'none'; img-src data:; style-src 'unsafe-inline'"
 
+    static func exportMark(_ attrs: [String: String]) -> String? {
+        let names = ((attrs["class"] ?? "") + " " + (attrs["id"] ?? "")).lowercased()
+        if ["gmail_quote", "applemailquote", "moz-cite-prefix", "yahoo_quoted", "divrplyfwdmsg"].contains(where: names.contains)
+            || attrs["type"]?.lowercased() == "cite" { return "citation" }
+        if names.contains("signature") { return "signature" }
+        return nil
+    }
+
     public static func sanitize(_ html: String, inlineImages: [String: InlineImage] = [:]) -> SanitizedHTML {
         var out = ""
         var blocked = 0
@@ -58,6 +66,8 @@ public enum HTMLSanitizer {
                     let cleaned = sanitizeStyleAttribute(style)
                     if !cleaned.isEmpty { rendered += " style=\"\(escapeAttribute(cleaned))\"" }
                 }
+                // Repères pour l'export : citation ou signature reconnues avant que classes et identifiants soient retirés.
+                if let kind = exportMark(attrs) { rendered += " data-mx=\"\(kind)\"" }
                 if name == "a" {
                     if let href = attrs["href"], let safe = HTMLText.safeLinkTarget(href) {
                         rendered += " href=\"\(escapeAttribute(safe))\" rel=\"noopener noreferrer\""
