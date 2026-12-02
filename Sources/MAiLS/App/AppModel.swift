@@ -121,7 +121,12 @@ final class AppModel {
 
     // MARK: Signatures
 
-    func openSignatures() { showSignatures = true }
+    func openSignatures() {
+        // La liste resterait sinon au clavier sous le module (E, #, M agiraient sur un message caché).
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        NSApp.mainWindow?.makeFirstResponder(nil)
+        showSignatures = true
+    }
 
     func closeSignatures() {
         let signatures = signatures
@@ -501,7 +506,7 @@ final class AppModel {
 
     /// Vrai si le message choisi peut aller dans le dossier de ce rôle (il existe et on n'y est pas déjà).
     func canMove(toRole role: String) -> Bool {
-        guard selectedMessage != nil, let target = folder(role: role), let current = selectedFolder else { return false }
+        guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = selectedFolder else { return false }
         // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
         if role == "inbox" { return ["archive", "trash", "junk"].contains(current.role) }
         return target.id != current.id

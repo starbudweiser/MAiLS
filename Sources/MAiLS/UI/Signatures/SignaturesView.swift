@@ -47,10 +47,21 @@ struct SignaturesView: View {
             }
             WindowDragArea()
             Segmented(options: SignaturesModel.Panel.allCases, selection: model.panel, label: { L("sig.tab.\($0)") }) { model.panel = $0 }
-            Button { model.sheet = .learn } label: { Label(L("sig.learn"), systemImage: "sparkles") }
+            // En icône seule : la barre doit laisser lire le nom de la signature.
+            Button { model.sheet = .learn } label: { Image(systemName: "sparkles") }
                 .buttonStyle(FlatButtonStyle()).fixedSize().disabled(model.draft == nil)
+                .help(L("sig.learn")).accessibilityLabel(L("sig.learn"))
             Button { model.sheet = .sources } label: { Label(L("sig.reuse"), systemImage: "square.and.arrow.down") }
                 .buttonStyle(FlatButtonStyle()).fixedSize()
+            Button { app.closeSignatures() } label: {
+                HStack(spacing: 6) {
+                    Text(L("sig.close"))
+                    Text("esc").font(Theme.font(11)).opacity(0.75)
+                }
+            }
+            .buttonStyle(FlatButtonStyle(kind: .primary)).fixedSize()
+            // Échap ferme d'abord la feuille ouverte, puis le module.
+            .keyboardShortcut(model.sheet == nil && model.deleteRequest == nil ? .cancelAction : nil)
         }
         .frame(height: Theme.M.toolbarHeight)
     }
@@ -115,13 +126,7 @@ private struct SignatureSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                IconButton(symbol: "envelope", label: L("sig.backToMail"), size: 30, radius: Theme.R.button, fill: nil) { app.closeSignatures() }
-            }
-            .padding(.horizontal, 10)
-            .frame(height: Theme.M.topRow)
-            .background(WindowDragArea())
+            WindowDragArea().frame(height: Theme.M.topRow)
             Text(L("sig.title")).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong).padding(.horizontal, 20).padding(.bottom, 6)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

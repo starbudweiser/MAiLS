@@ -543,3 +543,5 @@
 "sig.anim.first" = "Show first frame";
 "sig.card.title" = "Panel";
 "sig.card.padding" = "Padding";
+"sig.close" = "Done";
+"sig.open.help" = "Create and adjust your signatures (⇧⌘G)";

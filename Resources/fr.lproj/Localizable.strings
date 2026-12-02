@@ -543,3 +543,5 @@
 "sig.anim.first" = "Voir la première image";
 "sig.card.title" = "Cartouche";
 "sig.card.padding" = "Marge";
+"sig.close" = "Terminer";
+"sig.open.help" = "Créer et régler vos signatures (⇧⌘G)";

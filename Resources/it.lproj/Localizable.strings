@@ -543,3 +543,5 @@
 "sig.anim.first" = "Mostra il primo fotogramma";
 "sig.card.title" = "Riquadro";
 "sig.card.padding" = "Margine";
+"sig.close" = "Fine";
+"sig.open.help" = "Crea e regola le tue firme (⇧⌘G)";

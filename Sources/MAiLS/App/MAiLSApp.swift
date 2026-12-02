@@ -48,7 +48,7 @@ struct MAiLSApp: App {
                 Button(L("action.inbox")) { model.move(toRole: "inbox") }.disabled(!model.canMove(toRole: "inbox"))
                 Divider()
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
-                    .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil)
+                    .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()
                 Button(L("filter.block.menu")) { model.requestBlock() }
                     .keyboardShortcut("b", modifiers: [.command, .shift]).disabled(model.senderToBlock == nil)

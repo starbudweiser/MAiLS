@@ -5,13 +5,27 @@ import SwiftUI
 /// Fenêtre Flat Round : fond, panneau latéral posé, barre d'outils en capsules, carte de contenu (liste et lecture).
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var model = model
         ZStack(alignment: .topLeading) {
             Theme.bg
             WindowDragArea().frame(height: Theme.M.cardTop)
-            if model.showSignatures { SignaturesView() } else { content }
+            // Le courrier reste dessous : le module Signatures glisse par-dessus depuis la droite, puis repart.
+            content
+                .allowsHitTesting(!model.showSignatures)
+                .accessibilityHidden(model.showSignatures)
+            ZStack {
+                if model.showSignatures {
+                    SignaturesView()
+                        .background(Theme.bg.contentShape(Rectangle()))
+                        .compositingGroup()
+                        .shadow(color: .black.opacity(0.35), radius: 24)
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            .animation(reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.42), value: model.showSignatures)
             if model.showRemoveConfirmation {
                 ConfirmDialog(
                     title: L("remove.title"), message: L("remove.message"), confirm: L("remove.confirm"), cancel: L("remove.cancel"),
@@ -68,6 +82,18 @@ private struct ToolbarRow: View {
             }
             if let folder = model.selectedFolder { FolderCapsule(folder: folder).layoutPriority(1) }
             Spacer(minLength: 0)
+            Button { model.openSignatures() } label: {
+                HStack(spacing: 8) {
+                    Tile(symbol: "signature", color: Brand.logoColor, size: 28)
+                    Text(L("sig.title")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize()
+                }
+                .padding(.leading, 8).padding(.trailing, 14)
+                .frame(height: Theme.M.toolbarHeight)
+                .surface(Theme.panel, radius: Theme.R.capsule)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(L("sig.open.help"))
             SyncPill()
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)

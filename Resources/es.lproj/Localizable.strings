@@ -543,3 +543,5 @@
 "sig.anim.first" = "Ver la primera imagen";
 "sig.card.title" = "Recuadro";
 "sig.card.padding" = "Margen";
+"sig.close" = "Listo";
+"sig.open.help" = "Crear y ajustar sus firmas (⇧⌘G)";
