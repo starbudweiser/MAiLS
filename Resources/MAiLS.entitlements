@@ -6,6 +6,9 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Serveur MCP sur 127.0.0.1, ouvert seulement si l'utilisateur autorise un agent (désactivé au départ). -->
+	<key>com.apple.security.network.server</key>
+	<true/>
 	<key>com.apple.security.files.downloads.read-write</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-only</key>

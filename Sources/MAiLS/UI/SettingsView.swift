@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Réglages (⌘,) : trois onglets.
+/// Réglages (⌘,) : quatre onglets.
 struct SettingsView: View {
-    private enum Tab: String, CaseIterable { case general, filtering, blocked }
+    private enum Tab: String, CaseIterable { case general, filtering, blocked, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -15,6 +15,7 @@ struct SettingsView: View {
             case .general: general
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
+            case .agent: AgentSettingsTab()
             }
         }
         .padding(20)

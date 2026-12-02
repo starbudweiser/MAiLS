@@ -142,4 +142,51 @@ final class SignatureTests: XCTestCase {
         XCTAssertNil(found.values[.company])
         XCTAssertEqual(found.networks.map(\.url), ["https://linkedin.com/in/camille", "https://instagram.com/camille"])
     }
+
+    func testEveryShapeKeepsItsRatio() throws {
+        let photo = try XCTUnwrap(SignatureImages.png(width: 400, height: 300) { NSColor.red.setFill(); $0.fill() })
+        for shape in PhotoShape.allCases {
+            var crop = PhotoCrop()
+            crop.shape = shape
+            let rect = SignatureImages.cropRect(imageWidth: 400, imageHeight: 300, crop: crop)
+            XCTAssertEqual(rect.width / rect.height, shape.aspect, accuracy: 0.001, "\(shape)")
+            let data = try XCTUnwrap(SignatureImages.photo(photo, crop: crop, width: 100, height: Int((100 / shape.aspect).rounded()), ringColor: "#000000"))
+            let rep = try XCTUnwrap(NSBitmapImageRep(data: data))
+            XCTAssertEqual(Double(rep.pixelsWide) / Double(rep.pixelsHigh), shape.aspect, accuracy: 0.01, "\(shape)")
+        }
+    }
+
+    func testElementSettings() {
+        var content = sample(.vitrine)
+        content.recipe.nameFont = "Futura"
+        content.recipe.contactFont = "Verdana"
+        content.recipe.ink = "#102030"
+        var out = SignatureRenderer.render(content, assets: .init())
+        XCTAssertTrue(out.attachments.contains { $0.contentID.hasPrefix("t-name") }, "une police du Mac part en image")
+        XCTAssertTrue(out.html.contains("Verdana"))
+        XCTAssertTrue(out.html.contains("#102030"))
+        XCTAssertFalse(out.html.contains("mails-el:"))
+        out = SignatureRenderer.render(content, assets: .init(), marks: true, selected: .contact)
+        XCTAssertTrue(out.html.contains("mails-el:contact"))
+        XCTAssertFalse(out.html.contains("mailto:"), "pas de liens imbriqués dans l'aperçu")
+    }
+
+    func testOldRecipeStillDecodes() throws {
+        let json = ##"{"layout":"nuit","accent":"#12355b","secondary":"#e0a43b","serif":false,"iconStyle":"round"}"##
+        let recipe = try JSONDecoder().decode(StyleRecipe.self, from: Data(json.utf8))
+        XCTAssertEqual(recipe.layout, .nuit)
+        XCTAssertNil(recipe.nameFont)
+    }
+
+    func testDumpGallery() throws {
+        guard let path = ProcessInfo.processInfo.environment["MAILS_DUMP"] else { throw XCTSkip("Rendu à regarder, sur demande") }
+        let photo = try Data(contentsOf: URL(fileURLWithPath: path + "/portrait.jpg"))
+        var page = "<!doctype html><meta charset=utf-8><body style=\"margin:8px;background:#999;display:grid;grid-template-columns:580px 580px;gap:8px;align-items:start\">"
+        for layout in SignatureLayout.allCases {
+            var content = sample(layout)
+            content.crop.shape = layout.defaultShape
+            page += "<div style=\"background:#fff;padding:12px;overflow:hidden\"><b>\(layout.rawValue)</b>\(SignatureRenderer.render(content, assets: .init(photo: photo)).selfContainedHTML)</div>"
+        }
+        try page.write(toFile: path + "/gallery.html", atomically: true, encoding: .utf8)
+    }
 }

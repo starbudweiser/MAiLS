@@ -35,7 +35,11 @@ Import from Apple Mail reads the blocked list (`~/Library/Preferences/com.apple.
 
 ## Signatures
 
-Window › Signatures (⇧⌘G) opens ten templates you fill with your details, social networks, a photo you can crop, a logo and a banner. MAiLS can read an existing signature from your sent messages, Mail's signature folder, a file or pasted text, and can derive a template from an example (image, HTML, web page or received message). It reuses the layout and colours, never the example's text or pictures. Images travel with the signature, so nothing is loaded from a server. For now you copy the signature; automatic insertion will come with sending.
+Window › Signatures (⇧⌘G) opens two sets of templates, Classic (14) and Design (12), that you fill with your details, social networks, a photo you can crop, a logo and a banner. MAiLS can read an existing signature from your sent messages, Mail's signature folder, a file or pasted text, and can derive a template from an example (image, HTML, web page or received message). It reuses the layout and colours, never the example's text or pictures. Click an element in the preview to change it: the photo takes one of seven shapes without being stretched, and fonts, sizes and colours can be set while the layout stays put. Images travel with the signature, so nothing is loaded from a server. For now you copy the signature; automatic insertion will come with sending.
+
+## Agent access (MCP)
+
+Settings › Agent lets an AI agent connect to MAiLS over the Model Context Protocol. It is off by default. The server listens on this Mac only, asks for a key kept in the Keychain, and runs only while MAiLS is open. You choose the folders it sees. Reading and searching are allowed once it is on; marking, archiving and moving are a separate switch, with a confirmation before each action unless you turn it off. It cannot delete, send or read passwords. Keep in mind that an e-mail can contain text written to steer an agent, and that a cloud-hosted agent receives the messages it reads.
 
 ## Keyboard
 

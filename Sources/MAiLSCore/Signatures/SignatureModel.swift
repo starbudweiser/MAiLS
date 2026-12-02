@@ -68,7 +68,17 @@ public enum IconStyle: String, Codable, Sendable, CaseIterable {
 }
 
 public enum PhotoShape: String, Codable, Sendable, CaseIterable {
-    case round, rounded, square, portrait
+    case round, square, rounded, portrait, landscape, arch, hexagon
+
+    /// Largeur divisée par hauteur : la photo est recadrée à ce rapport, jamais étirée.
+    public var aspect: Double {
+        switch self {
+        case .round, .square, .rounded, .hexagon: 1
+        case .portrait: 0.8
+        case .landscape: 1.5
+        case .arch: 0.75
+        }
+    }
 }
 
 /// Cadrage d'une photo. L'original n'est jamais modifié.
@@ -118,27 +128,93 @@ public struct SignatureProfile: Codable, Sendable, Equatable {
 }
 
 public enum SignatureLayout: String, Codable, Sendable, CaseIterable {
+    // Classic
     case vitrine, aplat, colonnes, pied, carte, portrait, nuit, manuscrite, campagne, compact
+    case partage, etiquettes, filets, rendezvous
+    // Design
+    case pellicule, viseur, une, billet, clap, planche, instantane, suisse, formes, monogramme, paraphe, console
+
+    public static let classics = Array(allCases.prefix(14))
+    public static let designs = Array(allCases.dropFirst(14))
+    public var isDesign: Bool { Self.designs.contains(self) }
+    /// Les dix premiers modèles gardent la couleur choisie quand on passe de l'un à l'autre.
+    public var keepsAccent: Bool { Self.allCases.prefix(10).contains(self) }
 
     public var usesPhoto: Bool { self != .colonnes && self != .campagne && self != .compact }
-    public var usesLogo: Bool { self == .colonnes || self == .pied || self == .campagne }
-    public var usesBanner: Bool { self == .vitrine || self == .campagne }
+    public var usesLogo: Bool { self == .colonnes || self == .pied || self == .campagne || self == .partage }
+    public var usesBanner: Bool { self == .vitrine || self == .campagne || self == .rendezvous }
+
+    /// Forme de photo posée quand on choisit le modèle ; elle reste modifiable.
+    public var defaultShape: PhotoShape {
+        switch self {
+        case .pied, .clap, .filets, .console: .rounded
+        case .portrait, .etiquettes, .pellicule, .une, .planche, .suisse: .portrait
+        case .viseur, .instantane: .square
+        case .formes, .monogramme: .arch
+        default: .round
+        }
+    }
+
+    /// Couleurs propres au modèle : accent, texte, fond.
+    public var palette: (accent: String, ink: String, paper: String) {
+        switch self {
+        case .partage: ("#0f4c81", "#1f2430", "#ffffff")
+        case .etiquettes: ("#7a2e4d", "#262626", "#ffffff")
+        case .filets: ("#1f6f54", "#222222", "#ffffff")
+        case .rendezvous: ("#b4410e", "#222222", "#ffffff")
+        case .pellicule: ("#f2b233", "#f4efe4", "#111013")
+        case .viseur: ("#e5402f", "#17181a", "#ffffff")
+        case .une: ("#c8102e", "#141414", "#ffffff")
+        case .billet: ("#d9480f", "#2a2118", "#f6ecd9")
+        case .clap: ("#ffd23f", "#ffffff", "#18191c")
+        case .planche: ("#e8641a", "#161616", "#ffffff")
+        case .instantane: ("#2457c5", "#222222", "#ffffff")
+        case .suisse: ("#e2231a", "#111111", "#ffffff")
+        case .formes: ("#1d4ed8", "#14213d", "#fbf6ec")
+        case .monogramme: ("#a8843f", "#2b2721", "#fffdf8")
+        case .paraphe: ("#1f3a5f", "#222222", "#ffffff")
+        case .console: ("#3ddc84", "#d7dde5", "#0f1720")
+        case .nuit: ("#12355b", "#ffffff", "#14171d")
+        default: ("#12355b", "#222222", "#ffffff")
+        }
+    }
 }
 
-/// Mise en forme : les dix modèles sont des recettes, les modèles appris aussi.
+/// Mise en forme : les modèles sont des recettes, les modèles appris aussi.
+/// Les champs facultatifs sont les réglages posés élément par élément ; vides, le modèle décide.
 public struct StyleRecipe: Codable, Sendable, Equatable {
     public var layout: SignatureLayout = .vitrine
     public var accent = "#12355b"
     public var secondary = "#e0a43b"
     public var serif = true
     public var iconStyle: IconStyle = .round
+    public var ink: String?
+    public var paper: String?
+    public var nameFont: String?
+    public var nameScale: Double?
+    /// 300, 400 ou 700.
+    public var nameWeight: Int?
+    /// Interlettrage en fraction du corps.
+    public var nameSpacing: Double?
+    public var nameUppercase: Bool?
+    public var jobFont: String?
+    public var jobScale: Double?
+    public var contactFont: String?
+    public var contactScale: Double?
+    public var photoScale: Double?
+
     public init(layout: SignatureLayout = .vitrine) {
         self.layout = layout
-        serif = [.vitrine, .portrait].contains(layout)
+        serif = [.vitrine, .portrait, .etiquettes].contains(layout)
         iconStyle = layout == .aplat ? .rounded : (layout == .carte ? .outline : .round)
+        accent = layout.palette.accent
     }
 
     public static let accents = ["#12355b", "#0369a1", "#1f6f54", "#7a2e4d", "#b4410e", "#4b3f8f", "#222222"]
+    /// Polices du Mac pour le nom et la fonction (envoyées en image).
+    public static let displayFonts = ["Helvetica", "Avenir Next", "Futura", "Gill Sans", "Optima", "Georgia", "Baskerville", "Didot", "American Typewriter", "Copperplate", "Snell Roundhand", "Menlo"]
+    /// Polices présentes chez presque tous les destinataires, pour les coordonnées en vrai texte.
+    public static let webFonts = ["Helvetica", "Georgia", "Verdana", "Trebuchet MS", "Times New Roman", "Courier New"]
 }
 
 /// Une signature enregistrée.

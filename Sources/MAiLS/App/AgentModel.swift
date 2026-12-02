@@ -1,0 +1,157 @@
+import AppKit
+import MAiLSCore
+import Observation
+import Security
+
+/// Accès d'un agent par MCP : droits, clé (au Trousseau), serveur local, journal et demandes à confirmer.
+@MainActor
+@Observable
+final class AgentModel {
+    private static let defaultsKey = "agentPermissions"
+    private static let tokenKey = "agent-token"
+
+    var permissions: AgentPermissions {
+        didSet {
+            guard permissions != oldValue else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(permissions), forKey: Self.defaultsKey)
+            if permissions.enabled != oldValue.enabled { restart() }
+            if !permissions.enabled || !permissions.organize { answer(false) }
+        }
+    }
+    private(set) var journal: [AgentEvent] = []
+    private(set) var pending: AgentEvent?
+    private(set) var error: String?
+    private(set) var token = ""
+    @ObservationIgnored private var continuation: CheckedContinuation<Bool, Never>?
+    @ObservationIgnored private var server: AgentServer?
+    @ObservationIgnored private weak var app: AppModel?
+    @ObservationIgnored private let secrets: any SecretStore
+
+    init(secrets: any SecretStore) {
+        self.secrets = secrets
+        permissions = UserDefaults.standard.data(forKey: Self.defaultsKey)
+            .flatMap { try? JSONDecoder().decode(AgentPermissions.self, from: $0) } ?? AgentPermissions()
+    }
+
+    var command: String {
+        "claude mcp add --transport http mails http://127.0.0.1:\(AgentServer.defaultPort)/mcp --header \"Authorization: Bearer \(token)\""
+    }
+
+    func attach(_ app: AppModel) {
+        self.app = app
+        restart()
+    }
+
+    func detach() {
+        answer(false)
+        server?.stop()
+        server = nil
+        app = nil
+    }
+
+    private func restart() {
+        server?.stop()
+        server = nil
+        error = nil
+        guard permissions.enabled, let app, let accountID = app.account?.id else {
+            answer(false)
+            return
+        }
+        do {
+            token = try secrets.password(for: Self.tokenKey) ?? newToken()
+            let mailbox = AgentMail(store: app.store, accountID: accountID, host: host(for: app))
+            let new = AgentServer(token: token, mailbox: mailbox)
+            try new.start { [weak self] reason in Task { @MainActor in self?.error = reason } }
+            server = new
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func newToken() throws -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        guard status == errSecSuccess else { throw SecretStoreError.keychain(status) }
+        let made = bytes.map { String(format: "%02x", $0) }.joined()
+        try secrets.setPassword(made, for: Self.tokenKey)
+        return made
+    }
+
+    /// L'ancienne clé cesse aussitôt de fonctionner.
+    func renewKey() {
+        do {
+            _ = try newToken()
+            restart()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func revoke() {
+        permissions = AgentPermissions()
+        try? secrets.deletePassword(for: Self.tokenKey)
+        token = ""
+        journal = []
+    }
+
+    func copyCommand() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+    }
+
+    private func host(for app: AppModel) -> AgentMail.Host {
+        AgentMail.Host(
+            permissions: { [weak self] in await self?.permissions ?? AgentPermissions() },
+            bytes: { [weak app] folder, uid in
+                guard let session = await app?.session else { throw CancellationError() }
+                return try await session.messageBytes(folderID: folder.id, folderPath: folder.path, uidValidity: folder.uidValidity ?? 0, uid: uid)
+            },
+            perform: { [weak app] action, folderID, uids in
+                guard let app else { throw CancellationError() }
+                return try await app.performForAgent(action, folderID: folderID, uids: uids)
+            },
+            confirm: { [weak self] event in await self?.ask(event) ?? false },
+            log: { [weak self] event in await self?.record(event) })
+    }
+
+    private func record(_ event: AgentEvent) {
+        journal.insert(event, at: 0)
+        if journal.count > 20 { journal.removeLast(journal.count - 20) }
+    }
+
+    /// Une demande à la fois ; sans réponse en une minute, c'est non. MAiLS ne passe pas devant le travail en cours.
+    private func ask(_ event: AgentEvent) async -> Bool {
+        guard continuation == nil else { return false }
+        NSApp.requestUserAttention(.informationalRequest)
+        return await withCheckedContinuation { next in
+            continuation = next
+            pending = event
+            Task {
+                try? await Task.sleep(for: .seconds(60))
+                if pending?.id == event.id { answer(false) }
+            }
+        }
+    }
+
+    func answer(_ accepted: Bool) {
+        let waiting = continuation
+        continuation = nil
+        pending = nil
+        waiting?.resume(returning: accepted)
+    }
+}
+
+extension AgentEvent {
+    var title: String {
+        switch kind {
+        case .listFolders: L("agent.event.listFolders")
+        case .listMessages: L("agent.event.listMessages", detail)
+        case .search: L("agent.event.search", detail)
+        case .readMessage: L("agent.event.read", detail)
+        case .markRead: L("agent.event.markRead", count, detail)
+        case .markUnread: L("agent.event.markUnread", count, detail)
+        case .archive: L("agent.event.archive", count, detail)
+        case .move: L("agent.event.move", count, detail)
+        }
+    }
+}

@@ -18,6 +18,11 @@ struct RootView: View {
                     onConfirm: { model.showRemoveConfirmation = false; Task { await model.removeAccount() } },
                     onCancel: { model.showRemoveConfirmation = false })
             }
+            if let event = model.agent.pending {
+                ConfirmDialog(
+                    title: L("agent.ask.title"), message: event.title, confirm: L("agent.ask.allow"), cancel: L("agent.ask.deny"),
+                    onConfirm: { model.agent.answer(true) }, onCancel: { model.agent.answer(false) })
+            }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
         }
         .ignoresSafeArea(.container, edges: .top)

@@ -43,6 +43,7 @@ final class AppModel {
     var showSignatures = false
     @ObservationIgnored private(set) lazy var signatures = SignaturesModel(store: store, folder: dataFolder)
     @ObservationIgnored var dataFolder = FileManager.default.temporaryDirectory
+    @ObservationIgnored private(set) lazy var agent = AgentModel(secrets: secrets)
     // Filtrage (méthodes dans AppModel+Filter.swift).
     /// Vue « Publicités » ou « Suspects » de la Réception.
     private(set) var smartFilter: Verdict?
@@ -193,6 +194,7 @@ final class AppModel {
         hideEmptyFolders = UserDefaults.standard.bool(forKey: Self.hideEmptyKey)
         let newSession = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache)
         session = newSession
+        agent.attach(self)
 
         observers.append(Task { [weak self] in
             for await state in await newSession.states() {
@@ -468,6 +470,8 @@ final class AppModel {
         guard let account, let id = account.id else { return }
         observers.forEach { $0.cancel() }
         observers = []
+        agent.revoke()
+        agent.detach()
         await session?.stop()
         session = nil
         try? secrets.deletePassword(for: account.secretKey)
@@ -517,6 +521,22 @@ final class AppModel {
             try? await Task.sleep(for: Self.undoDelay)
             undoableMoves.removeAll { $0 == ids }
         }
+    }
+
+    /// Action demandée par un agent, déjà autorisée. Un déplacement reste annulable comme ceux de l'utilisateur.
+    func performForAgent(_ action: MailAction, folderID: Int64, uids: [UInt32]) async throws -> Int {
+        guard let session else { throw CancellationError() }
+        var delay = Duration.zero
+        if case .move = action { delay = Self.undoDelay }
+        let ids = try await session.perform(action, folderID: folderID, uids: uids, delay: delay)
+        if delay != .zero, !ids.isEmpty {
+            undoableMoves.append(ids)
+            Task {
+                try? await Task.sleep(for: Self.undoDelay)
+                undoableMoves.removeAll { $0 == ids }
+            }
+        }
+        return ids.count
     }
 
     func undoMove() {

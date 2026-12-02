@@ -9,11 +9,17 @@ struct SignatureWebView: NSViewRepresentable {
     let html: String
     var zoom: CGFloat = 1
     var centered = false
+    var onElement: ((SignatureRenderer.Element) -> Void)?
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var shown = ""
+        var onElement: ((SignatureRenderer.Element) -> Void)?
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-            action.navigationType == .other ? .allow : .cancel
+            if let url = action.request.url, url.scheme == "mails-el" {
+                if let element = SignatureRenderer.Element(rawValue: String(url.absoluteString.dropFirst("mails-el:".count))) { onElement?(element) }
+                return .cancel
+            }
+            return action.navigationType == .other ? .allow : .cancel
         }
     }
 
@@ -37,6 +43,7 @@ struct SignatureWebView: NSViewRepresentable {
     }
 
     func updateNSView(_ web: PassiveWebView, context: Context) {
+        context.coordinator.onElement = onElement
         web.pageZoom = zoom
         let layout = centered ? "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0" : "margin:14px"
         // La politique de sécurité interdit tout chargement : seules les images incorporées s'affichent.
@@ -117,6 +124,40 @@ struct SmallCheck: View {
             .frame(width: 16, height: 16)
             .rounded(on ? Theme.accent : Theme.control, radius: 4)
             .accessibilityHidden(true)
+    }
+}
+
+/// Pastilles à choix unique, sur plusieurs lignes.
+struct Chips<Option: Hashable>: View {
+    let options: [Option]
+    let selection: Option?
+    let label: (Option) -> String
+    var minimum: CGFloat = 86
+    let onSelect: (Option) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 5)], alignment: .leading, spacing: 5) {
+            ForEach(options, id: \.self) { option in
+                let on = option == selection
+                Button { onSelect(option) } label: {
+                    Text(label(option)).font(Theme.font(12)).lineLimit(1).minimumScaleFactor(0.85)
+                        .foregroundStyle(on ? Color.white : Theme.textStrong)
+                        .frame(maxWidth: .infinity).frame(height: 30)
+                        .rounded(on ? Theme.accent : Theme.control, radius: Theme.R.button)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+}
+
+struct ShapeChoice: View {
+    let selection: PhotoShape
+    let onSelect: (PhotoShape) -> Void
+    var body: some View {
+        Chips(options: PhotoShape.allCases, selection: selection, label: { L("sig.shape.\($0.rawValue)") }, onSelect: onSelect)
     }
 }
 

@@ -156,25 +156,27 @@ struct SignatureEditor: View {
 
     // MARK: Photo et logo
 
+    private var content: MailSignature.Content { model.draft?.content ?? MailSignature.Content() }
+
     @ViewBuilder private var photo: some View {
-        FieldLabel(L("sig.group.photo"))
-        if let data = model.photoData, let content = model.draft?.content {
-            let portrait = content.crop.shape == .portrait
-            if let png = SignatureImages.photo(data, crop: content.crop, width: portrait ? 112 : 120, height: portrait ? 146 : 120, ringColor: content.recipe.accent),
-               let image = NSImage(data: png) {
-                Image(nsImage: image).resizable().frame(width: portrait ? 112 : 120, height: portrait ? 146 : 120)
-                    .accessibilityLabel(L("sig.group.photo"))
-            }
+        if model.photoData != nil {
+            FieldLabel(L("sig.photo.shape"))
+            ShapeChoice(selection: content.crop.shape) { model.draft?.content.crop.shape = $0 }
+            note("sig.photo.neverStretched")
+            FieldLabel(L("sig.photo.sizeGroup"))
+            slider("sig.el.size", \.recipe.photoScale, 0.7...1.35, fallback: 1) { "\(Int(($0 * 100).rounded())) %" }
             HStack(spacing: 8) {
                 Button(L("sig.photo.crop")) { model.sheet = .crop }.buttonStyle(FlatButtonStyle())
                 Button(L("sig.photo.remove")) { model.removePhoto() }.buttonStyle(FlatButtonStyle())
             }
-            .padding(.top, 10)
+            .padding(.top, 8)
         } else {
+            FieldLabel(L("sig.group.photo"))
             Text(L("sig.photo.drop")).font(Theme.font(12)).foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity).frame(height: 120)
                 .overlay(RoundedRectangle(cornerRadius: Theme.R.row).strokeBorder(Theme.textSubtle, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
         }
+        if model.draft?.content.recipe.layout.usesPhoto == false { note("sig.photo.unused") }
         HStack(spacing: 8) {
             Button(L("sig.photo.file")) { pickImage { model.setPhoto($0) } }.buttonStyle(FlatButtonStyle())
             PhotosPicker(L("sig.photo.library"), selection: $photoItem, matching: .images).buttonStyle(FlatButtonStyle())
@@ -233,36 +235,148 @@ struct SignatureEditor: View {
         }
     }
 
-    // MARK: Style
+    // MARK: Style, élément par élément
+
+    private static let elements: [SignatureRenderer.Element] = [.name, .job, .contact, .colors]
 
     @ViewBuilder private var style: some View {
-        FieldLabel(L("sig.style.color"))
+        Chips(options: Self.elements, selection: model.element, label: { L("sig.el.\($0.rawValue)") }, minimum: 72) { model.element = $0 }
+            .padding(.top, 10)
+        switch model.element {
+        case .job:
+            FieldLabel(L("sig.el.job"))
+            font(\.recipe.jobFont, StyleRecipe.displayFonts)
+            slider("sig.el.size", \.recipe.jobScale, 0.8...1.25, fallback: 1, percent)
+            color("sig.el.color", \.recipe.accent)
+            note("sig.el.jobNote")
+        case .contact:
+            FieldLabel(L("sig.el.contact"))
+            font(\.recipe.contactFont, StyleRecipe.webFonts)
+            slider("sig.el.size", \.recipe.contactScale, 0.9...1.15, fallback: 1, percent)
+            color("sig.el.color", \.recipe.ink, fallback: content.recipe.layout.palette.ink)
+            note("sig.el.contactNote")
+        case .colors:
+            FieldLabel(L("sig.palette.title"))
+            Chips(options: Palette.all.map(\.key), selection: nil, label: { L("sig.palette.\($0)") }) { apply($0) }
+            FieldLabel(L("sig.palette.one"))
+            color("sig.palette.accent", \.recipe.accent)
+            color("sig.palette.text", \.recipe.ink, fallback: content.recipe.layout.palette.ink)
+            color("sig.palette.paper", \.recipe.paper, fallback: content.recipe.layout.palette.paper)
+        default:
+            FieldLabel(L("sig.el.name"))
+            font(\.recipe.nameFont, StyleRecipe.displayFonts)
+            slider("sig.el.size", \.recipe.nameScale, 0.75...1.25, fallback: 1, percent)
+            picker("sig.el.weight", \.recipe.nameWeight, [(300, "sig.el.weight.light"), (400, "sig.el.weight.regular"), (700, "sig.el.weight.bold")])
+            slider("sig.el.spacing", \.recipe.nameSpacing, -0.04...0.2, fallback: 0) { String(format: "%.2f", $0) }
+            picker("sig.el.case", \.recipe.nameUppercase, [(false, "sig.el.case.typed"), (true, "sig.el.case.upper")])
+            note("sig.el.nameNote")
+        }
+        if let ratio = contrast, ratio < 4.5 {
+            Text(L("sig.contrast", ratio)).font(Theme.font(11)).foregroundStyle(Theme.warning).padding(.top, 6)
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Button(L("sig.el.revert")) { model.revertToModel() }.buttonStyle(FlatButtonStyle())
+            Button(L("sig.el.saveModel")) { model.saveAsModel() }.buttonStyle(FlatButtonStyle())
+        }
+        .padding(.top, 14)
+    }
+
+    private var percent: (Double) -> String { { "\(Int(($0 * 100).rounded())) %" } }
+
+    private func note(_ key: String) -> some View {
+        Text(L(key)).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted).padding(.top, 8).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func labeled<Control: View>(_ key: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 8) {
-            ForEach(StyleRecipe.accents, id: \.self) { hex in
-                let on = model.draft?.content.recipe.accent == hex
-                Button { model.draft?.content.recipe.accent = hex } label: {
-                    Circle().fill(Color(signatureHex: hex)).frame(width: 22, height: 22)
-                        .overlay(Circle().strokeBorder(Theme.textSubtle, lineWidth: 1))
-                        .padding(3)
-                        .overlay(Circle().strokeBorder(on ? Theme.accent : .clear, lineWidth: 2))
-                }
-                .buttonStyle(.plain).accessibilityLabel(hex).accessibilityAddTraits(on ? .isSelected : [])
+            Text(L(key)).font(Theme.font(12)).foregroundStyle(Theme.text).frame(width: 92, alignment: .leading)
+            control()
+        }
+        .frame(minHeight: 30)
+    }
+
+    private func picker<Value: Hashable>(_ key: String, _ path: WritableKeyPath<MailSignature.Content, Value?>, _ options: [(Value, String)]) -> some View {
+        labeled(key) {
+            Picker(L(key), selection: bind(path, nil)) {
+                Text(L("sig.el.default")).tag(Value?.none)
+                ForEach(options, id: \.0) { Text(L($0.1)).tag(Value?.some($0.0)) }
             }
-            ColorPicker("", selection: Binding(get: { Color(signatureHex: model.draft?.content.recipe.accent ?? "#12355b") },
-                                               set: { model.draft?.content.recipe.accent = $0.signatureHex }), supportsOpacity: false)
-                .labelsHidden().accessibilityLabel(L("sig.style.color"))
+            .labelsHidden()
         }
-        FieldLabel(L("sig.style.font"))
-        Segmented(options: [true, false], selection: model.draft?.content.recipe.serif ?? false,
-                  label: { $0 ? L("sig.style.serif") : L("sig.style.sans") }, fill: true) { model.draft?.content.recipe.serif = $0 }
-        FieldLabel(L("sig.networks.style"))
-        iconStyles
-        FieldLabel(L("sig.style.layout"))
-        HStack {
-            Text(model.draft?.content.recipe.layout.title ?? "").font(Theme.font(12.5)).foregroundStyle(Theme.textStrong)
+    }
+
+    private func font(_ path: WritableKeyPath<MailSignature.Content, String?>, _ families: [String]) -> some View {
+        labeled("sig.el.font") {
+            Picker(L("sig.el.font"), selection: bind(path, nil)) {
+                Text(L("sig.el.default")).tag(String?.none)
+                ForEach(families, id: \.self) { Text($0).tag(String?.some($0)) }
+            }
+            .labelsHidden()
+        }
+    }
+
+    private func slider(_ key: String, _ path: WritableKeyPath<MailSignature.Content, Double?>, _ range: ClosedRange<Double>,
+                        fallback: Double, _ format: (Double) -> String) -> some View {
+        let value = content[keyPath: path] ?? fallback
+        return labeled(key) {
+            Slider(value: Binding(get: { value }, set: { model.draft?.content[keyPath: path] = $0 }), in: range).accessibilityLabel(L(key))
+            Text(format(value)).font(Theme.font(11)).foregroundStyle(Theme.textMuted).monospacedDigit().frame(width: 40, alignment: .trailing)
+        }
+    }
+
+    private func color(_ key: String, _ path: WritableKeyPath<MailSignature.Content, String>) -> some View {
+        labeled(key) {
+            ColorPicker(L(key), selection: Binding(get: { Color(signatureHex: content[keyPath: path]) },
+                                                   set: { model.draft?.content[keyPath: path] = $0.signatureHex }), supportsOpacity: false)
+                .labelsHidden()
             Spacer()
-            Button(L("sig.style.choose")) { model.showGallery = true }.buttonStyle(FlatButtonStyle(compact: true))
         }
+    }
+
+    private func color(_ key: String, _ path: WritableKeyPath<MailSignature.Content, String?>, fallback: String) -> some View {
+        labeled(key) {
+            ColorPicker(L(key), selection: Binding(get: { Color(signatureHex: content[keyPath: path] ?? fallback) },
+                                                   set: { model.draft?.content[keyPath: path] = $0.signatureHex }), supportsOpacity: false)
+                .labelsHidden()
+            Spacer()
+        }
+    }
+
+    private struct Palette {
+        let key: String
+        let colors: (accent: String, ink: String, paper: String)?
+        static let all = [
+            Palette(key: "model", colors: nil),
+            Palette(key: "ink", colors: ("#1f3a5f", "#222222", "#ffffff")),
+            Palette(key: "night", colors: ("#e0a43b", "#eef0f4", "#14171d")),
+            Palette(key: "sage", colors: ("#4f7a5a", "#26301f", "#f3f5ee")),
+            Palette(key: "brick", colors: ("#b4410e", "#2b2118", "#fdf6ec")),
+            Palette(key: "plum", colors: ("#c04c8a", "#f6eef5", "#241426")),
+        ]
+    }
+
+    private func apply(_ key: String) {
+        guard var recipe = model.draft?.content.recipe, let palette = Palette.all.first(where: { $0.key == key }) else { return }
+        recipe.accent = palette.colors?.accent ?? recipe.layout.palette.accent
+        recipe.ink = palette.colors?.ink
+        recipe.paper = palette.colors?.paper
+        model.draft?.content.recipe = recipe
+    }
+
+    /// Contraste du texte sur le fond (`nil` tant que les couleurs sont celles du modèle).
+    private var contrast: Double? {
+        let recipe = content.recipe
+        guard recipe.ink != nil || recipe.paper != nil else { return nil }
+        func luminance(_ hex: String) -> Double {
+            let v = Int(hex.dropFirst(), radix: 16) ?? 0
+            let parts = [16, 8, 0].map { shift -> Double in
+                let c = Double((v >> shift) & 0xFF) / 255
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }
+        let a = luminance(recipe.ink ?? recipe.layout.palette.ink), b = luminance(recipe.paper ?? recipe.layout.palette.paper)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 }
 

@@ -34,14 +34,21 @@ public struct SignatureRenderer {
         }
     }
 
-    private let profile: SignatureProfile
-    private let recipe: StyleRecipe
-    private let crop: PhotoCrop
-    private let assets: Assets
+    let profile: SignatureProfile
+    let recipe: StyleRecipe
+    let crop: PhotoCrop
+    let assets: Assets
+    /// Aperçu de l'éditeur : chaque élément devient un lien `mails-el:` qui ouvre ses réglages.
+    var marks = false
+    var selected: Element?
     private var files: [String: Data] = [:]
 
-    public static func render(_ content: MailSignature.Content, assets: Assets) -> RenderedSignature {
+    public enum Element: String, Sendable { case photo, name, job, contact, colors }
+
+    public static func render(_ content: MailSignature.Content, assets: Assets, marks: Bool = false, selected: Element? = nil) -> RenderedSignature {
         var renderer = SignatureRenderer(profile: content.profile, recipe: content.recipe, crop: content.crop, assets: assets)
+        renderer.marks = marks
+        renderer.selected = selected
         let html = renderer.body()
         let attachments = renderer.files.sorted { $0.key < $1.key }.map { SignatureAttachment(contentID: $0.key, png: $0.value) }
         return RenderedSignature(html: html, text: plainText(content.profile), attachments: attachments)
@@ -61,7 +68,7 @@ public struct SignatureRenderer {
 
     // MARK: Briques
 
-    private static func escape(_ s: String) -> String {
+    static func escape(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
     }
@@ -76,40 +83,102 @@ public struct SignatureRenderer {
         return "https://" + value
     }
 
-    private static func color(_ value: String, or fallback: String) -> String {
+    static func color(_ value: String, or fallback: String) -> String {
         value.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) != nil ? value : fallback
     }
 
-    private var accent: String { Self.color(recipe.accent, or: "#12355b") }
-    private var second: String { Self.color(recipe.secondary, or: "#e0a43b") }
-    private var titleFont: String { recipe.serif ? "font-family:Georgia,'Times New Roman',serif;" : "font-weight:bold;" }
+    var accent: String { Self.color(recipe.accent, or: "#12355b") }
+    var second: String { Self.color(recipe.secondary, or: "#e0a43b") }
+    var titleFont: String { recipe.serif ? "font-family:Georgia,'Times New Roman',serif;" : "font-weight:bold;" }
 
-    private func anchor(_ url: String, _ inner: String, color: String) -> String {
-        let target = Self.link(url)
+    var ink: String { Self.color(recipe.ink ?? recipe.layout.palette.ink, or: "#222222") }
+    var paper: String { Self.color(recipe.paper ?? recipe.layout.palette.paper, or: "#ffffff") }
+    /// La couleur de texte du modèle, sauf si l'utilisateur en a choisi une.
+    func text(_ fallback: String) -> String { recipe.ink.map { Self.color($0, or: fallback) } ?? fallback }
+
+    /// Dans l'aperçu, rend un élément cliquable et montre celui qui est choisi.
+    func mark(_ element: Element, _ inner: String) -> String {
+        guard marks, !inner.isEmpty else { return inner }
+        let outline = selected == element ? "outline:2px solid #0a84ff;outline-offset:2px;" : ""
+        return "<a href=\"mails-el:\(element.rawValue)\" style=\"display:block;text-decoration:none;color:inherit;cursor:pointer;\(outline)\">\(inner)</a>"
+    }
+
+    static func cssFamily(_ family: String) -> String {
+        let generic = family == "Georgia" || family == "Times New Roman" ? "serif" : (family == "Courier New" ? "monospace" : "sans-serif")
+        return "font-family:'\(family)',\(generic);"
+    }
+
+    /// Police qu'on peut écrire en vrai texte chez le destinataire ; les autres partent en image.
+    static func isWeb(_ family: String) -> Bool { StyleRecipe.webFonts.contains(family) }
+
+    /// Nom ou fonction : vrai texte avec une police courante, image avec une police du Mac.
+    mutating func styled(_ value: String, element: Element, size: Double, color: String, family: String?, fallbackCSS: String,
+                         weight: Int?, spacing: Double, uppercase: Bool, maxWidth: Int, style: String = "") -> String {
+        guard !value.isEmpty else { return "" }
+        if let family, !Self.isWeb(family) {
+            guard let made = SignatureImages.text(value, family: family, size: size, weight: weight ?? 400, color: color,
+                                                  spacing: spacing, uppercase: uppercase, maxWidth: maxWidth) else { return "" }
+            let id = "t-\(element.rawValue)-\(abs(value.hashValue % 100_000))"
+            return mark(element, "<div style=\"\(style)\">\(image(id, made.png, width: made.width, height: made.height, alt: value))</div>")
+        }
+        var css = family.map(Self.cssFamily) ?? fallbackCSS
+        if let weight { css += "font-weight:\(weight);" }
+        if spacing != 0 { css += "letter-spacing:\(String(format: "%.1f", spacing * size))px;" }
+        if uppercase { css += "text-transform:uppercase;" }
+        return mark(element, "<div style=\"\(css)font-size:\(String(format: "%g", (size * 10).rounded() / 10))px;color:\(color);line-height:1.2;\(style)\">\(Self.escape(value))</div>")
+    }
+
+    mutating func nameBlock(_ size: Double, _ color: String, css: String? = nil, family: String? = nil, spacing: Double = 0,
+                            uppercase: Bool = false, maxWidth: Int = 300, value: String? = nil, style: String = "") -> String {
+        styled(value ?? profile.name, element: .name, size: size * (recipe.nameScale ?? 1), color: color,
+               family: recipe.nameFont ?? family, fallbackCSS: css ?? titleFont, weight: recipe.nameWeight,
+               spacing: recipe.nameSpacing ?? spacing, uppercase: recipe.nameUppercase ?? uppercase, maxWidth: maxWidth, style: style)
+    }
+
+    mutating func jobBlock(_ size: Double, _ color: String, css: String = "", family: String? = nil, spacing: Double = 0,
+                           uppercase: Bool = false, maxWidth: Int = 300, value: String? = nil, style: String = "") -> String {
+        styled(value ?? profile.jobTitle, element: .job, size: size * (recipe.jobScale ?? 1), color: color,
+               family: recipe.jobFont ?? family, fallbackCSS: css, weight: nil, spacing: spacing, uppercase: uppercase,
+               maxWidth: maxWidth, style: style)
+    }
+
+    var contactCSS: String { recipe.contactFont.map(Self.cssFamily) ?? "" }
+    func contactSize(_ base: Double) -> String { String(format: "%g", (base * (recipe.contactScale ?? 1) * 10).rounded() / 10) }
+
+    func anchor(_ url: String, _ inner: String, color: String) -> String {
+        let target = marks ? "" : Self.link(url)
         return target.isEmpty ? inner : "<a href=\"\(Self.escape(target))\" style=\"color:\(color);text-decoration:none\">\(inner)</a>"
     }
 
-    private mutating func image(_ id: String, _ data: Data?, width: Int, height: Int, alt: String = "") -> String {
+    mutating func image(_ id: String, _ data: Data?, width: Int, height: Int, alt: String = "") -> String {
         guard let data else { return "" }
         files[id] = data
         return "<img src=\"cid:\(id)\" width=\"\(width)\" height=\"\(height)\" alt=\"\(Self.escape(alt))\" style=\"display:block;border:0\">"
     }
 
-    private mutating func icon(_ icon: SignatureIcon, alt: String) -> String {
+    mutating func icon(_ icon: SignatureIcon, alt: String) -> String {
         image(icon.contentID, icon.png(), width: icon.size, height: icon.size, alt: alt)
     }
 
-    private mutating func photo(_ width: Int, _ height: Int? = nil, shape: PhotoShape? = nil, ring: String? = nil) -> String {
-        guard let source = assets.photo else { return "" }
+    /// Taille et données de la photo à la forme choisie ; le rapport est toujours respecté.
+    func photoImage(_ base: Int, ring: String? = nil, monochrome: Bool = false) -> (png: Data, width: Int, height: Int)? {
+        guard let source = assets.photo else { return nil }
         var framing = crop
-        if let shape { framing.shape = shape }
         if ring != nil { framing.ring = true }
-        let h = height ?? width
-        let data = SignatureImages.photo(source, crop: framing, width: width, height: h, ringColor: ring ?? accent)
-        return image("photo-\(width)", data, width: width, height: h, alt: profile.name)
+        if monochrome { framing.monochrome = true }
+        let aspect = framing.shape.aspect
+        let width = Int((Double(base) * (recipe.photoScale ?? 1) * max(1, aspect.squareRoot())).rounded())
+        let height = Int((Double(width) / aspect).rounded())
+        guard let data = SignatureImages.photo(source, crop: framing, width: width, height: height, ringColor: ring ?? accent) else { return nil }
+        return (data, width, height)
     }
 
-    private mutating func logo(_ side: Int) -> String {
+    mutating func photo(_ base: Int, ring: String? = nil, monochrome: Bool = false) -> String {
+        guard let made = photoImage(base, ring: ring, monochrome: monochrome) else { return "" }
+        return mark(.photo, image("photo-\(made.width)", made.png, width: made.width, height: made.height, alt: profile.name))
+    }
+
+    mutating func logo(_ side: Int) -> String {
         if let source = assets.logo, let made = SignatureImages.logo(source, maxSide: side) {
             return image("logo-\(side)", made.png, width: made.width, height: made.height, alt: profile.company)
         }
@@ -117,9 +186,9 @@ public struct SignatureRenderer {
         return image("logo-\(side)", SignatureImages.monogram(profile.company, side: side, color: accent), width: side, height: side, alt: profile.company)
     }
 
-    private enum ContactStyle { case plain, disc, square, hollow }
+    enum ContactStyle { case plain, disc, square, hollow }
 
-    private var contacts: [(glyph: String, value: String, url: String)] {
+    var contacts: [(glyph: String, value: String, url: String)] {
         let p = profile
         return [
             ("phone", p.phone, p.phone.isEmpty ? "" : "tel:" + p.phone.filter { $0.isNumber || $0 == "+" }),
@@ -131,7 +200,8 @@ public struct SignatureRenderer {
         ].filter { !$0.value.isEmpty }
     }
 
-    private mutating func infos(_ style: ContactStyle, glyphColor: String? = nil, textColor: String = "#333333") -> String {
+    mutating func infos(_ style: ContactStyle, glyphColor: String? = nil, textColor: String = "#333333") -> String {
+        let textColor = text(textColor)
         var rows = ""
         for item in contacts {
             let tint = glyphColor ?? accent
@@ -142,12 +212,12 @@ public struct SignatureRenderer {
             case .hollow: SignatureIcon(glyph: item.glyph, size: 18, color: tint, background: "#ffffff")
             }
             rows += "<tr><td style=\"padding:2px 8px 2px 0;vertical-align:middle\">\(icon(pictogram, alt: ""))</td>"
-            rows += "<td style=\"padding:2px 0;font-size:11.5px;color:\(textColor);white-space:nowrap;vertical-align:middle\">\(anchor(item.url, Self.escape(item.value), color: textColor))</td></tr>"
+            rows += "<td style=\"padding:2px 0;\(contactCSS)font-size:\(contactSize(11.5))px;color:\(textColor);white-space:nowrap;vertical-align:middle\">\(anchor(item.url, Self.escape(item.value), color: textColor))</td></tr>"
         }
-        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\(rows)</table>"
+        return mark(.contact, "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\(rows)</table>")
     }
 
-    private func networkIcon(_ network: SocialNetwork, size: Int, dark: Bool) -> SignatureIcon {
+    func networkIcon(_ network: SocialNetwork, size: Int, dark: Bool) -> SignatureIcon {
         if dark { return SignatureIcon(glyph: network.rawValue, size: size, color: "#ffffff", background: "#262b34") }
         return switch recipe.iconStyle {
         case .round: SignatureIcon(glyph: network.rawValue, size: size, color: "#ffffff", background: accent)
@@ -158,7 +228,7 @@ public struct SignatureRenderer {
         }
     }
 
-    private mutating func networks(_ size: Int, column: Bool = false, dark: Bool = false, onAccent: Bool = false) -> String {
+    mutating func networks(_ size: Int, column: Bool = false, dark: Bool = false, onAccent: Bool = false) -> String {
         let links = profile.networks.filter { !$0.url.isEmpty }
         guard !links.isEmpty else { return "" }
         var cells: [String] = []
@@ -174,7 +244,7 @@ public struct SignatureRenderer {
         return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\(body)</table>"
     }
 
-    private mutating func banner(_ width: Int) -> String {
+    mutating func banner(_ width: Int) -> String {
         let b = profile.banner
         guard b.enabled, !b.title.isEmpty else { return "" }
         let background = Self.color(b.background, or: recipe.layout == .campagne ? "#e9dfcc" : accent)
@@ -195,102 +265,109 @@ public struct SignatureRenderer {
         return 0.299 * Double((v >> 16) & 0xFF) + 0.587 * Double((v >> 8) & 0xFF) + 0.114 * Double(v & 0xFF) > 160
     }
 
-    private func line(_ text: String, size: Double, color: String, style: String = "") -> String {
+    func line(_ text: String, size: Double, color: String, style: String = "") -> String {
         text.isEmpty ? "" : "<div style=\"font-size:\(size)px;color:\(color);\(style)\">\(Self.escape(text))</div>"
     }
 
-    private func caps(_ text: String, color: String) -> String {
+    mutating func capsJob(_ value: String, color: String) -> String {
+        jobBlock(10, color, css: "font-weight:bold;", spacing: 0.13, uppercase: true, value: value)
+    }
+
+    func caps(_ text: String, color: String) -> String {
         line(text, size: 10, color: color, style: "letter-spacing:1.3px;text-transform:uppercase;font-weight:bold")
     }
 
-    private func table(_ cells: String, width: Int? = nil, style: String = "") -> String {
+    func table(_ cells: String, width: Int? = nil, style: String = "") -> String {
         "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\"\(width.map { " width=\"\($0)\"" } ?? "") style=\"\(style)\"><tr>\(cells)</tr></table>"
     }
 
-    private func cell(_ inner: String, _ style: String = "vertical-align:middle") -> String {
+    func cell(_ inner: String, _ style: String = "vertical-align:middle") -> String {
         inner.isEmpty ? "" : "<td style=\"\(style)\">\(inner)</td>"
     }
 
-    private var role: String { [profile.jobTitle, profile.company].filter { !$0.isEmpty }.joined(separator: " · ") }
+    var role: String { [profile.jobTitle, profile.company].filter { !$0.isEmpty }.joined(separator: " · ") }
 
-    private func wrap(_ inner: String, style: String = "") -> String {
+    func wrap(_ inner: String, style: String = "") -> String {
         var legal = ""
         if !profile.legal.isEmpty, recipe.layout != .compact {
             legal = line(profile.legal, size: 9.5, color: "#999999", style: "margin-top:7px;line-height:1.4;max-width:440px")
         }
-        return "<div style=\"font-family:Helvetica,Arial,sans-serif;line-height:1.4;color:#222222;\(style)\">\(inner)</div>\(legal)"
+        // Un fond choisi par l'utilisateur s'ajoute aux modèles classiques qui n'en dessinent pas.
+        let ground = !recipe.layout.isDesign && recipe.layout != .nuit && recipe.paper != nil ? "background:\(paper);padding:12px;display:inline-block;" : ""
+        return "<div style=\"font-family:Helvetica,Arial,sans-serif;line-height:1.4;color:\(text("#222222"));\(ground)\(style)\">\(inner)</div>\(legal)"
     }
 
     // MARK: Les dix dispositions
 
-    private mutating func body() -> String {
+    mutating func body() -> String {
         let p = profile
         let e = Self.escape
-        let name = { (size: Double, color: String, font: String) in "<div style=\"\(font)font-size:\(size)px;color:\(color)\">\(e(p.name))</div>" }
         switch recipe.layout {
         case .vitrine:
-            let text = name(21, "#111111", titleFont) + line(role, size: 12.5, color: "#333333", style: "margin-bottom:6px") + infos(.plain)
+            let text = nameBlock(21, self.text("#111111")) + jobBlock(12.5, self.text("#333333"), value: role, style: "margin-bottom:6px") + infos(.plain)
             let top = cell(photo(84), "width:96px;vertical-align:middle") + cell(text) + cell(networks(26, column: true), "vertical-align:middle;padding-left:14px")
             return wrap(table(top, width: 440) + banner(440))
         case .aplat:
             let left = photo(78, ring: "#ffffff") + line(p.company, size: 13, color: "#ffffff", style: "\(titleFont)margin-top:8px")
-            let right = name(18, "#111111", titleFont) + caps(p.jobTitle, color: accent) + "<div style=\"height:9px\"></div>" + infos(.square)
+            let right = nameBlock(18, text("#111111")) + capsJob(p.jobTitle, color: accent) + "<div style=\"height:9px\"></div>" + infos(.square)
                 + "<div style=\"margin-top:10px\">\(networks(22))</div>"
             let cells = "<td align=\"center\" width=\"134\" style=\"background:\(accent);padding:18px 12px;vertical-align:middle\">\(left)</td>" + cell(right, "padding:16px 18px;vertical-align:middle")
             return wrap(table(cells, width: 440, style: "border:1px solid #e3e3e3;border-radius:10px"))
         case .colonnes:
             let left = logo(62) + line(p.company, size: 12, color: "#111111", style: "\(titleFont)margin-top:7px;white-space:nowrap")
-            let right = name(18, "#111111", titleFont) + line(p.jobTitle, size: 12, color: "#666666", style: "margin-bottom:8px") + infos(.disc)
+            let right = nameBlock(18, text("#111111")) + jobBlock(12, text("#666666"), style: "margin-bottom:8px") + infos(.disc)
                 + "<div style=\"margin-top:10px\">\(networks(22))</div>"
             return wrap(table("<td align=\"center\" style=\"padding-right:20px;vertical-align:middle\">\(left)</td>" + cell(right, "border-left:2px solid \(accent);padding-left:20px;vertical-align:middle")))
         case .pied:
-            let text = name(18, "#111111", titleFont) + line(p.jobTitle, size: 12, color: accent, style: "font-weight:bold") + "<div style=\"margin-top:6px\">\(infos(.plain))</div>"
-            let top = cell(photo(76, shape: .rounded), "width:88px;vertical-align:middle") + cell(text) + "<td align=\"right\" style=\"vertical-align:middle\">\(logo(46))</td>"
+            let identity = nameBlock(18, self.text("#111111")) + jobBlock(12, accent, css: "font-weight:bold;") + "<div style=\"margin-top:6px\">\(infos(.plain))</div>"
+            let top = cell(photo(76), "width:88px;vertical-align:middle") + cell(identity) + "<td align=\"right\" style=\"vertical-align:middle\">\(logo(46))</td>"
             let site = anchor(p.website, e(p.website), color: "#ffffff")
             let bar = "<td style=\"padding:9px 14px;color:#ffffff;font-size:11.5px\">\(site)</td><td align=\"right\" style=\"padding:9px 14px\">\(networks(22, onAccent: true))</td>"
             return wrap(table(top, width: 440) + table(bar, width: 440, style: "background:\(accent);border-radius:8px;margin-top:12px"))
         case .carte:
             let head = "<td align=\"right\" height=\"54\" style=\"background:\(accent);padding:0 14px;color:#ffffff;font-size:15px;\(titleFont)\">\(e(p.company))</td>"
-            let identity = name(18, "#111111", titleFont) + line(p.jobTitle, size: 12, color: "#666666")
+            let identity = nameBlock(18, text("#111111")) + jobBlock(12, text("#666666"))
             let middle = table(cell(identity, "vertical-align:bottom") + "<td align=\"right\" style=\"vertical-align:bottom\">\(networks(24))</td>", width: 364, style: "margin-top:6px")
             let bottom = "<div style=\"border-top:1px solid #eeeeee;margin-top:10px;padding-top:8px\">\(infos(.plain))</div>"
             let content = "<div style=\"padding:10px 18px 14px\">\(photo(72, ring: "#ffffff"))\(middle)\(bottom)</div>"
             return wrap("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"400\" style=\"border:1px solid #e3e3e3;border-radius:12px\"><tr>\(head)</tr><tr><td>\(content)</td></tr></table>")
         case .portrait:
-            let text = name(24, "#111111", titleFont) + caps(role, color: accent)
+            let identity = nameBlock(24, self.text("#111111")) + capsJob(role, color: accent)
                 + "<div style=\"width:40px;height:2px;background:\(accent);margin:10px 0;font-size:0\">&nbsp;</div>" + infos(.hollow)
                 + "<div style=\"margin-top:8px\">\(networks(23))</div>"
-            return wrap(table(cell(photo(112, 146, shape: .portrait), "padding-right:20px;vertical-align:top") + cell(text, "vertical-align:top;padding-top:2px")))
+            return wrap(table(cell(photo(112), "padding-right:20px;vertical-align:top") + cell(identity, "vertical-align:top;padding-top:2px")))
         case .nuit:
-            let text = name(18, "#ffffff", titleFont) + caps(p.jobTitle, color: second)
+            let identity = nameBlock(18, self.text("#ffffff")) + capsJob(p.jobTitle, color: second)
                 + "<div style=\"margin-top:8px\">\(infos(.plain, glyphColor: second, textColor: "#dfe2e8"))</div>"
-            let cells = cell(photo(78, ring: second), "width:78px;vertical-align:middle;padding:18px 16px 18px 20px") + cell(text)
+            let cells = cell(photo(78, ring: second), "width:78px;vertical-align:middle;padding:18px 16px 18px 20px") + cell(identity)
                 + cell(networks(26, column: true, dark: true), "vertical-align:middle;padding:0 20px 0 14px")
-            return wrap(table(cells, width: 440, style: "background:#14171d;border-radius:12px"))
+            return wrap(table(cells, width: 440, style: "background:\(paper);border-radius:12px"))
         case .manuscrite:
-            let paraph = "<div style=\"font-family:'Snell Roundhand','Apple Chancery',cursive;font-size:34px;color:\(accent);line-height:1.1\">\(e(p.name))</div>"
+            let paraph = nameBlock(34, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", maxWidth: 420)
             let inline = inlineContacts()
-            let text = line([p.jobTitle, p.company].filter { !$0.isEmpty }.joined(separator: ", "), size: 13, color: "#111111", style: "font-weight:bold") + inline
-            let row = table(cell(photo(52), "padding-right:14px;vertical-align:middle") + cell(text))
+            let identity = jobBlock(13, self.text("#111111"), css: "font-weight:bold;", value: [p.jobTitle, p.company].filter { !$0.isEmpty }.joined(separator: ", ")) + inline
+            let row = table(cell(photo(52), "padding-right:14px;vertical-align:middle") + cell(identity))
             return wrap(paraph + "<div style=\"border-top:1px solid #dddddd;padding-top:11px;margin-top:6px\">\(row)</div>")
         case .campagne:
-            let text = line(p.name, size: 15, color: "#111111", style: titleFont)
-                + line([p.jobTitle, p.mobile.isEmpty ? p.phone : p.mobile].filter { !$0.isEmpty }.joined(separator: " · "), size: 11.5, color: "#666666")
-            let top = cell(logo(40), "padding-right:12px;vertical-align:middle") + cell(text) + "<td align=\"right\" style=\"vertical-align:middle\">\(networks(24))</td>"
+            let identity = nameBlock(15, self.text("#111111"))
+                + jobBlock(11.5, self.text("#666666"), value: [p.jobTitle, p.mobile.isEmpty ? p.phone : p.mobile].filter { !$0.isEmpty }.joined(separator: " · "))
+            let top = cell(logo(40), "padding-right:12px;vertical-align:middle") + cell(identity) + "<td align=\"right\" style=\"vertical-align:middle\">\(networks(24))</td>"
             return wrap(table(top, width: 440) + banner(440))
         case .compact:
-            let head = "<div><b style=\"font-size:13.5px;color:#111111\">\(e(p.name))</b><span style=\"font-size:12px;color:#666666\"> &nbsp;\(e([p.jobTitle, p.company].filter { !$0.isEmpty }.joined(separator: ", ")))</span></div>"
+            let head = nameBlock(13.5, text("#111111"), css: "font-weight:bold;") + jobBlock(12, text("#666666"), value: [p.jobTitle, p.company].filter { !$0.isEmpty }.joined(separator: ", "))
             return wrap(head + inlineContacts(trailing: networks(18)), style: "border-left:3px solid \(accent);padding-left:12px")
+        default:
+            return extraBody()
         }
     }
 
-    private mutating func inlineContacts(trailing: String = "") -> String {
+    mutating func inlineContacts(trailing: String = "") -> String {
         var cells = ""
         for item in contacts.filter({ $0.glyph == "mobile" || $0.glyph == "web" || ($0.glyph == "phone" && profile.mobile.isEmpty) }) {
             cells += cell(icon(SignatureIcon(glyph: item.glyph, size: 12, color: accent), alt: ""), "padding-right:5px;vertical-align:middle")
-            cells += cell(anchor(item.url, Self.escape(item.value), color: "#444444"), "padding-right:14px;font-size:11.5px;color:#444444;vertical-align:middle;white-space:nowrap")
+            cells += cell(anchor(item.url, Self.escape(item.value), color: text("#444444")), "padding-right:14px;\(contactCSS)font-size:\(contactSize(11.5))px;color:\(text("#444444"));vertical-align:middle;white-space:nowrap")
         }
-        cells += cell(trailing)
-        return table(cells, style: "margin-top:5px")
+        let details = mark(.contact, table(cells))
+        return table(cell(details) + cell(trailing), style: "margin-top:5px")
     }
 }

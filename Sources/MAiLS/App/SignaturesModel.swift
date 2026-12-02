@@ -8,6 +8,7 @@ import Observation
 final class SignaturesModel {
     enum Tab: Int, CaseIterable { case identity, networks, photo, banner, style }
     enum Sheet: Equatable { case crop, learn, sources, review }
+    enum Panel: CaseIterable { case content, classic, design }
 
     let store: MailStore
     private let folder: URL
@@ -16,8 +17,13 @@ final class SignaturesModel {
     var recipes: [LearnedRecipe] = []
     /// La signature en cours de modification.
     var draft: MailSignature? { didSet { if draft?.content != oldValue?.content || draft?.id != oldValue?.id { scheduleRender() } } }
-    var tab = Tab.identity
-    var showGallery = false
+    var tab = Tab.identity { didSet { if tab != oldValue { scheduleRender() } } }
+    /// Contenu de la signature, ou l'une des deux galeries de modèles.
+    var panel = Panel.content
+    /// L'élément réglé dans l'onglet Style.
+    var element = SignatureRenderer.Element.name { didSet { if element != oldValue { scheduleRender() } } }
+    /// L'aperçu cliquable ; `rendered` reste la version à copier.
+    var preview = ""
     var sheet: Sheet?
     var rendered: RenderedSignature?
     var message: String?
@@ -57,7 +63,7 @@ final class SignaturesModel {
     }
 
     private func show(_ signature: MailSignature) {
-        showGallery = false
+        panel = .content
         photoData = read(signature.content.photoFile)
         logoData = read(signature.content.logoFile)
         draft = signature
@@ -126,8 +132,45 @@ final class SignaturesModel {
 
     func apply(_ recipe: StyleRecipe) {
         if draft == nil { return }
+        if draft?.content.recipe.layout != recipe.layout { draft?.content.crop.shape = recipe.layout.defaultShape }
         draft?.content.recipe = recipe
-        showGallery = false
+        panel = .content
+        tab = .photo
+    }
+
+    /// La recette d'un modèle proposé ; les dix premiers gardent la couleur choisie.
+    func recipe(for layout: SignatureLayout) -> StyleRecipe {
+        var recipe = StyleRecipe(layout: layout)
+        if layout.keepsAccent, let current = draft?.content.recipe, current.layout.keepsAccent { recipe.accent = current.accent }
+        return recipe
+    }
+
+    /// Clic dans l'aperçu : on ouvre les réglages de l'élément.
+    func choose(_ chosen: SignatureRenderer.Element) {
+        panel = .content
+        if chosen == .photo {
+            tab = .photo
+        } else {
+            element = chosen
+            tab = .style
+        }
+    }
+
+    func revertToModel() {
+        guard let layout = draft?.content.recipe.layout else { return }
+        draft?.content.recipe = StyleRecipe(layout: layout)
+        draft?.content.crop.shape = layout.defaultShape
+    }
+
+    func saveAsModel() {
+        guard let recipe = draft?.content.recipe else { return }
+        let count = recipes.filter { $0.source == "custom" }.count
+        let learned = LearnedRecipe(name: "\(recipe.layout.title) \(count + 1)", source: "custom", recipe: recipe)
+        Task {
+            try? await store.add(learned)
+            recipes = (try? await store.learnedRecipes()) ?? recipes
+            message = L("sig.model.saved", learned.name)
+        }
     }
 
     func add(_ learned: LearnedRecipe) {
@@ -135,7 +178,7 @@ final class SignaturesModel {
             try? await store.add(learned)
             recipes = (try? await store.learnedRecipes()) ?? recipes
             apply(learned.recipe)
-            showGallery = true
+            panel = learned.recipe.layout.isDesign ? .design : .classic
         }
     }
 
@@ -171,7 +214,7 @@ final class SignaturesModel {
         guard draft != nil, let name = keep(data) else { return }
         photoData = data
         var crop = PhotoCrop()
-        crop.shape = draft?.content.recipe.layout == .portrait ? .portrait : .round
+        crop.shape = draft?.content.recipe.layout.defaultShape ?? .round
         draft?.content.crop = SignatureImages.centeredOnFace(data, crop: crop) ?? crop
         draft?.content.photoFile = name
         sheet = .crop
@@ -200,17 +243,22 @@ final class SignaturesModel {
         renderTask?.cancel()
         guard let content = draft?.content else { return }
         let assets = SignatureRenderer.Assets(photo: photoData, logo: logoData)
+        let selected: SignatureRenderer.Element? = tab == .photo ? .photo : (tab == .style ? element : nil)
         renderTask = Task {
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
-            let out = await Task.detached(priority: .userInitiated) { SignatureRenderer.render(content, assets: assets) }.value
+            let out = await Task.detached(priority: .userInitiated) {
+                (SignatureRenderer.render(content, assets: assets),
+                 SignatureRenderer.render(content, assets: assets, marks: true, selected: selected).selfContainedHTML)
+            }.value
             guard !Task.isCancelled else { return }
-            rendered = out
+            rendered = out.0
+            preview = out.1
         }
     }
 
     /// Rendu pour la galerie : les informations de la signature en cours, sinon un exemple fictif.
-    func preview(of recipe: StyleRecipe) async -> String {
+    func thumbnail(of recipe: StyleRecipe) async -> String {
         var content = draft?.content ?? MailSignature.Content()
         content.recipe = recipe
         if content.profile.isEmpty { content.profile = Self.sample }
@@ -218,8 +266,9 @@ final class SignaturesModel {
         if photo == nil, recipe.layout.usesPhoto {
             photo = SignatureImages.monogram(content.profile.name, side: 140, color: "#8a8f98")
             content.crop = PhotoCrop()
+            content.crop.shape = recipe.layout.defaultShape
         }
-        if recipe.layout == .portrait { content.crop.shape = .portrait }
+        if recipe.layout != draft?.content.recipe.layout { content.crop.shape = recipe.layout.defaultShape }
         let assets = SignatureRenderer.Assets(photo: photo, logo: logoData)
         let final = content
         return await Task.detached(priority: .utility) { SignatureRenderer.render(final, assets: assets).selfContainedHTML }.value
@@ -234,6 +283,7 @@ final class SignaturesModel {
         p.email = "camille@atelier-nord.example"
         p.website = "atelier-nord.example"
         p.networks = [.linkedin, .instagram, .x].map { SocialLink(network: $0, url: "example.com") }
+        p.address = L("sig.sample.address")
         p.banner.enabled = true
         p.banner.title = L("sig.sample.bannerTitle")
         p.banner.subtitle = L("sig.sample.bannerSubtitle")

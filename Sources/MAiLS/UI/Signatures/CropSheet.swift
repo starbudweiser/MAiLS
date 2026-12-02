@@ -14,14 +14,17 @@ struct CropSheet: View {
     private var model: SignaturesModel { app.signatures }
 
     private let stage: CGFloat = 420
-    private var mask: CGSize { crop.shape == .portrait ? CGSize(width: 230, height: 300) : CGSize(width: 300, height: 300) }
-    private var radius: CGFloat {
-        switch crop.shape {
-        case .round: 150
-        case .rounded: 48
-        case .square: 0
-        case .portrait: 14
-        }
+    /// Le cadre à l'écran a exactement le rapport de la forme.
+    private var mask: CGSize {
+        let aspect = crop.shape.aspect
+        return aspect >= 1 ? CGSize(width: aspect > 1 ? 330 : 300, height: (aspect > 1 ? 330 : 300) / aspect)
+            : CGSize(width: 300 * aspect, height: 300)
+    }
+
+    private func outline(in rect: CGRect) -> Path {
+        // Le contour du cœur a l'origine en bas ; SwiftUI l'a en haut.
+        let flip = CGAffineTransform(translationX: 0, y: rect.minY + rect.maxY).scaledBy(x: 1, y: -1)
+        return Path(SignatureImages.outline(crop.shape, in: rect).cgPath).applying(flip)
     }
 
     var body: some View {
@@ -85,7 +88,7 @@ struct CropSheet: View {
                 let hole = CGRect(x: (stage - mask.width) / 2, y: (stage - mask.height) / 2, width: mask.width, height: mask.height)
                 Path { path in
                     path.addRect(CGRect(x: 0, y: 0, width: stage, height: stage))
-                    path.addRoundedRect(in: hole, cornerSize: CGSize(width: radius, height: radius))
+                    path.addPath(outline(in: hole))
                 }
                 .fill(Color.black.opacity(0.58), style: FillStyle(eoFill: true))
                 Path { path in
@@ -96,8 +99,8 @@ struct CropSheet: View {
                     }
                 }
                 .stroke(Color.white.opacity(0.35), lineWidth: 1)
-                .clipShape(RoundedRectangle(cornerRadius: radius).path(in: hole))
-                RoundedRectangle(cornerRadius: radius).path(in: hole).stroke(Color.white, lineWidth: 2)
+                .clipShape(outline(in: hole))
+                outline(in: hole).stroke(Color.white, lineWidth: 2)
             }
             Text(L("sig.crop.hint")).font(Theme.font(11.5)).foregroundStyle(.white)
                 .frame(width: stage).offset(y: stage - 28)
@@ -132,7 +135,7 @@ struct CropSheet: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("sig.crop.shape")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted).padding(.bottom, 6)
-            Segmented(options: PhotoShape.allCases, selection: crop.shape, label: { L("sig.shape.\($0.rawValue)") }, fill: true) { crop.shape = $0 }
+            ShapeChoice(selection: crop.shape) { crop.shape = $0 }
             FieldLabel(L("sig.crop.zoom"))
             Slider(value: $crop.zoom, in: 1...4).accessibilityLabel(L("sig.crop.zoom"))
             FieldLabel(L("sig.crop.straighten"))
@@ -163,14 +166,14 @@ struct CropSheet: View {
     }
 
     @ViewBuilder private var sizes: some View {
-        let portrait = crop.shape == .portrait
+        let height = Int((84 / crop.shape.aspect).rounded())
         let accent = model.draft?.content.recipe.accent ?? "#12355b"
         if let data = model.photoData,
-           let png = SignatureImages.photo(data, crop: crop, width: 84, height: portrait ? 110 : 84, ringColor: accent),
+           let png = SignatureImages.photo(data, crop: crop, width: 84, height: height, ringColor: accent),
            let preview = NSImage(data: png) {
             HStack(spacing: 18) {
                 ForEach([84.0, 56, 40], id: \.self) { side in
-                    Image(nsImage: preview).resizable().frame(width: side, height: portrait ? side * 110 / 84 : side)
+                    Image(nsImage: preview).resizable().frame(width: side, height: side / crop.shape.aspect)
                 }
                 Spacer(minLength: 0)
             }

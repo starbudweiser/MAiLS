@@ -12,8 +12,8 @@ struct SignaturesView: View {
                 SignatureSidebar().frame(width: 260)
                 VStack(spacing: Theme.M.margin) {
                     toolbar
-                    if model.showGallery {
-                        SignatureGallery()
+                    if model.panel != .content, model.draft != nil {
+                        SignatureGallery(design: model.panel == .design)
                     } else if model.draft != nil {
                         HStack(spacing: Theme.M.margin) {
                             SignatureEditor().frame(width: 380)
@@ -46,9 +46,7 @@ struct SignaturesView: View {
                 .surface(Theme.panel, radius: Theme.R.capsule)
             }
             WindowDragArea()
-            Segmented(options: [false, true], selection: model.showGallery, label: { $0 ? L("sig.tab.models") : L("sig.tab.content") }) {
-                model.showGallery = $0
-            }
+            Segmented(options: SignaturesModel.Panel.allCases, selection: model.panel, label: { L("sig.tab.\($0)") }) { model.panel = $0 }
             Button { model.sheet = .learn } label: { Label(L("sig.learn"), systemImage: "sparkles") }
                 .buttonStyle(FlatButtonStyle()).fixedSize().disabled(model.draft == nil)
             Button { model.sheet = .sources } label: { Label(L("sig.reuse"), systemImage: "square.and.arrow.down") }
@@ -59,9 +57,9 @@ struct SignaturesView: View {
 
     private var preview: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("sig.preview")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted).padding(.bottom, 8)
+            Text(L("sig.preview.click")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted).padding(.bottom, 8)
             SignatureWebView(html: "<p style=\"font:13px -apple-system;color:#555;margin:0 0 18px\">\(L("sig.preview.letter"))</p>"
-                + (model.rendered?.selfContainedHTML ?? ""))
+                + model.preview, zoom: 0.85, onElement: { model.choose($0) })
                 .clipShape(RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous))
             HStack(spacing: 8) {
                 Text(model.message ?? L("sig.preview.note")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).lineLimit(2)
@@ -199,38 +197,40 @@ private struct SignatureSidebar: View {
     }
 }
 
+/// Panneaux « Classic » et « Design » : les modèles, avec les informations de la signature en cours.
 private struct SignatureGallery: View {
     @Environment(AppModel.self) private var app
+    let design: Bool
     private var model: SignaturesModel { app.signatures }
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(SignatureLayout.allCases, id: \.self) { layout in
-                    var recipe = StyleRecipe(layout: layout)
-                    // Changer de modèle garde la couleur choisie.
-                    recipe.accent = model.draft?.content.recipe.accent ?? recipe.accent
-                    return GalleryCard(title: layout.title, subtitle: layout.subtitle, recipe: recipe,
-                                       selected: model.draft?.content.recipe.layout == layout
-                                       && !model.recipes.contains { $0.recipe == model.draft?.content.recipe })
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(design ? SignatureLayout.designs : SignatureLayout.classics, id: \.self) { layout in
+                    let recipe = model.recipe(for: layout)
+                    GalleryCard(title: layout.title, subtitle: layout.subtitle, recipe: recipe,
+                                selected: model.draft?.content.recipe.layout == layout
+                                    && !model.recipes.contains { $0.recipe == model.draft?.content.recipe })
                 }
-                ForEach(model.recipes) { learned in
+                ForEach(model.recipes.filter { $0.recipe.layout.isDesign == design }) { learned in
                     GalleryCard(title: learned.name, subtitle: L("sig.learned.badge"), recipe: learned.recipe,
                                 selected: model.draft?.content.recipe == learned.recipe)
                 }
-                Button { model.sheet = .learn } label: {
-                    VStack(spacing: 10) {
-                        Image(systemName: "sparkles")
-                        Text(L("sig.learn")).font(Theme.font(12))
+                if !design {
+                    Button { model.sheet = .learn } label: {
+                        VStack(spacing: 10) {
+                            Image(systemName: "sparkles")
+                            Text(L("sig.learn")).font(Theme.font(12))
+                        }
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(maxWidth: .infinity).frame(height: 236)
+                        .surface(Theme.card, radius: Theme.R.panel).contentShape(Rectangle())
                     }
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(maxWidth: .infinity).frame(height: 190)
-                    .surface(Theme.card, radius: Theme.R.panel).contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                .disabled(model.draft == nil)
             }
         }
+        .id(design)
     }
 }
 
@@ -241,28 +241,30 @@ private struct GalleryCard: View {
     let recipe: StyleRecipe
     let selected: Bool
     @State private var html = ""
+    @State private var width: CGFloat = 440
 
     var body: some View {
         Button { app.signatures.apply(recipe) } label: {
             VStack(spacing: 6) {
-                HStack {
+                HStack(spacing: 8) {
                     Text(title).font(Theme.font(12, .semibold)).foregroundStyle(Theme.textStrong)
                     Spacer()
                     Text(subtitle).font(Theme.font(12)).foregroundStyle(Theme.textMuted)
                 }
                 .lineLimit(1)
-                SignatureWebView(html: html, zoom: 0.44, centered: true)
+                SignatureWebView(html: html, zoom: min(recipe.layout.isDesign ? 0.66 : 0.7, (width - 24) / 560), centered: true)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous))
             }
-            .padding(8)
-            .frame(height: 190)
+            .padding(10)
+            .frame(height: 236)
             .surface(Theme.card, radius: Theme.R.panel)
             .overlay(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .task(id: "\(recipe)\(app.signatures.draft?.content.profile.name ?? "")") { html = await app.signatures.preview(of: recipe) }
+        .task(id: "\(recipe)\(app.signatures.draft?.content.profile.name ?? "")") { html = await app.signatures.thumbnail(of: recipe) }
     }
 }

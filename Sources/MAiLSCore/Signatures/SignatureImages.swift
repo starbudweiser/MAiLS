@@ -31,7 +31,7 @@ public enum SignatureImages {
 
     /// Rectangle à découper (origine en haut à gauche) pour un cadrage donné.
     public static func cropRect(imageWidth: Double, imageHeight: Double, crop: PhotoCrop) -> CGRect {
-        let aspect = crop.shape == .portrait ? 112.0 / 146.0 : 1.0
+        let aspect = crop.shape.aspect
         var height = min(imageHeight, imageWidth / aspect) / max(1, crop.zoom)
         var width = height * aspect
         width = min(width, imageWidth)
@@ -68,13 +68,7 @@ public enum SignatureImages {
         guard let cut = turned.cropping(to: rect.integral) else { return nil }
         let scale = 3
         return png(width: width * scale, height: height * scale) { bounds in
-            let radius: CGFloat = switch crop.shape {
-            case .round: min(bounds.width, bounds.height) / 2
-            case .rounded: bounds.width * 0.16
-            case .square: 0
-            case .portrait: bounds.width * 0.055
-            }
-            let path = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
+            let path = outline(crop.shape, in: bounds)
             path.addClip()
             NSImage(cgImage: cut, size: bounds.size).draw(in: bounds)
             if crop.ring, let color = NSColor(hexString: ringColor) {
@@ -85,6 +79,33 @@ public enum SignatureImages {
         }
     }
 
+    /// Contour d'une forme de photo, dans un rectangle dont le rapport est déjà le bon.
+    public static func outline(_ shape: PhotoShape, in r: NSRect) -> NSBezierPath {
+        switch shape {
+        case .round: return NSBezierPath(ovalIn: r)
+        case .square: return NSBezierPath(rect: r)
+        case .rounded: return NSBezierPath(roundedRect: r, xRadius: r.width * 0.16, yRadius: r.width * 0.16)
+        case .portrait, .landscape: return NSBezierPath(roundedRect: r, xRadius: r.height * 0.045, yRadius: r.height * 0.045)
+        case .arch:
+            let radius = r.width / 2, path = NSBezierPath()
+            path.move(to: NSPoint(x: r.minX, y: r.minY))
+            path.line(to: NSPoint(x: r.maxX, y: r.minY))
+            path.line(to: NSPoint(x: r.maxX, y: r.maxY - radius))
+            path.appendArc(withCenter: NSPoint(x: r.midX, y: r.maxY - radius), radius: radius, startAngle: 0, endAngle: 180)
+            path.close()
+            return path
+        case .hexagon:
+            let path = NSBezierPath()
+            let points = [(0.5, 1.0), (0.93, 0.75), (0.93, 0.25), (0.5, 0.0), (0.07, 0.25), (0.07, 0.75)]
+            for (i, p) in points.enumerated() {
+                let point = NSPoint(x: r.minX + r.width * p.0, y: r.minY + r.height * p.1)
+                if i == 0 { path.move(to: point) } else { path.line(to: point) }
+            }
+            path.close()
+            return path
+        }
+    }
+
     /// Logo réduit, proportions gardées ; renvoie aussi la taille affichée.
     public static func logo(_ data: Data, maxSide: Int) -> (png: Data, width: Int, height: Int)? {
         guard let image = load(data, maxPixels: maxSide * 3) else { return nil }
@@ -92,6 +113,30 @@ public enum SignatureImages {
         let width = max(1, Int((Double(image.width) * ratio).rounded()))
         let height = max(1, Int((Double(image.height) * ratio).rounded()))
         guard let out = png(width: width * 3, height: height * 3, draw: { NSImage(cgImage: image, size: $0.size).draw(in: $0) }) else { return nil }
+        return (out, width, height)
+    }
+
+    /// Un mot ou un nom composé avec une police du Mac ; réduit s'il dépasse la largeur permise.
+    public static func text(_ value: String, family: String, size: Double, weight: Int, color: String, spacing: Double,
+                            uppercase: Bool, maxWidth: Int, italic: Bool = false) -> (png: Data, width: Int, height: Int)? {
+        let shown = uppercase ? value.uppercased() : value
+        func make(_ points: Double) -> NSAttributedString {
+            let strength: NSFont.Weight = weight >= 700 ? .bold : (weight <= 300 ? .light : .regular)
+            var descriptor = NSFontDescriptor(fontAttributes: [.family: family, .traits: [NSFontDescriptor.TraitKey.weight: strength]])
+            if italic { descriptor = descriptor.withSymbolicTraits(.italic) }
+            let font = NSFont(descriptor: descriptor, size: points) ?? .systemFont(ofSize: points, weight: strength)
+            return NSAttributedString(string: shown, attributes: [
+                .font: font, .foregroundColor: NSColor(hexString: color) ?? .black, .kern: spacing * points,
+            ])
+        }
+        var string = make(size * 3)
+        if string.size().width > Double(maxWidth * 3) - size { string = make(size * 3 * (Double(maxWidth * 3) - size) / string.size().width) }
+        let measured = string.size()
+        // Les écritures liées débordent de leur boîte : une petite marge évite de les couper.
+        let margin = size * 0.12 * 3
+        let width = Int(((measured.width + margin * 2) / 3).rounded(.up))
+        let height = Int((measured.height / 3).rounded(.up))
+        guard let out = png(width: width * 3, height: height * 3, draw: { _ in string.draw(at: NSPoint(x: margin, y: 0)) }) else { return nil }
         return (out, width, height)
     }
 
