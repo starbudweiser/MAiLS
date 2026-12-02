@@ -134,7 +134,7 @@ extension SignatureRenderer {
             return wrap(table(cell(content, "padding:\(12 + air)px 12px;border:1px solid \(accent)"), width: 480, style: "background:\(paper);border:1px solid \(accent);padding:4px"))
         case .paraphe:
             let me = self
-            let name = nameBlock(52, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", family: "Snell Roundhand", maxWidth: 500)
+            let name = nameBlock(52, accent, family: "SignPainter", maxWidth: 500, value: scriptName)
             // Complet, puis effacé et retracé une fois.
             let progress: [Double] = [1] + (0...12).map { Double($0) / 12 }
             let flourish = moving("flourish", 420, 22, delays: [0.8] + Array(repeating: 0.09, count: 12) + [1]) { bounds, k, step in

@@ -204,6 +204,16 @@ final class SignatureTests: XCTestCase {
         XCTAssertTrue(SignatureRenderer.render(night, assets: .init()).html.contains("color:#0a84ff"))
     }
 
+    func testScriptTemplatesAvoidRunsOfCapitals() {
+        for layout in [SignatureLayout.manuscrite, .paraphe] {
+            var content = sample(layout)
+            content.profile.name = "Camille DE LA TOUR"
+            let out = SignatureRenderer.render(content, assets: .init())
+            XCTAssertTrue(out.html.contains("alt=\"Camille De La Tour\""), "\(layout)")
+        }
+        XCTAssertNotNil(NSFont(descriptor: NSFontDescriptor(fontAttributes: [.family: "SignPainter"]), size: 20))
+    }
+
     func testElementSettings() {
         var content = sample(.vitrine)
         content.recipe.nameFont = "Futura"
@@ -234,6 +244,7 @@ final class SignatureTests: XCTestCase {
             var content = sample(layout)
             content.crop.shape = layout.defaultShape
             content.profile.networks.append(SocialLink(network: .flickr, url: "flickr.com/camille"))
+            content.profile.name = ProcessInfo.processInfo.environment["MAILS_NAME"] ?? content.profile.name
             page += "<div style=\"background:#fff;padding:12px;overflow:hidden\"><b>\(layout.rawValue)</b>\(SignatureRenderer.render(content, assets: .init(photo: photo)).selfContainedHTML)</div>"
         }
         try page.write(toFile: path + "/gallery.html", atomically: true, encoding: .utf8)

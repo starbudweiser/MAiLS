@@ -233,7 +233,7 @@ public struct StyleRecipe: Codable, Sendable, Equatable {
 
     public static let accents = ["#12355b", "#0369a1", "#1f6f54", "#7a2e4d", "#b4410e", "#4b3f8f", "#222222"]
     /// Polices du Mac pour le nom et la fonction (envoyées en image).
-    public static let displayFonts = ["Helvetica", "Avenir Next", "Futura", "Gill Sans", "Optima", "Georgia", "Baskerville", "Didot", "American Typewriter", "Copperplate", "Snell Roundhand", "Menlo"]
+    public static let displayFonts = ["Helvetica", "Avenir Next", "Futura", "Gill Sans", "Optima", "Georgia", "Baskerville", "Didot", "American Typewriter", "Copperplate", "SignPainter", "Snell Roundhand", "Menlo"]
     /// Polices présentes chez presque tous les destinataires, pour les coordonnées en vrai texte.
     public static let webFonts = ["Helvetica", "Georgia", "Verdana", "Trebuchet MS", "Times New Roman", "Courier New"]
 }

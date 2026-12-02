@@ -146,6 +146,14 @@ public struct SignatureRenderer {
                maxWidth: maxWidth, style: style)
     }
 
+    /// Le nom pour une écriture manuscrite : un mot tout en capitales y devient illisible, on ne garde que son initiale.
+    var scriptName: String {
+        guard recipe.nameFont == nil else { return profile.name }
+        return profile.name.split(separator: " ", omittingEmptySubsequences: false).map { word in
+            word.count > 1 && word == word.uppercased() ? String(word).capitalized : String(word)
+        }.joined(separator: " ")
+    }
+
     var contactCSS: String { recipe.contactFont.map(Self.cssFamily) ?? "" }
     func contactSize(_ base: Double) -> String { String(format: "%g", (base * (recipe.contactScale ?? 1) * 10).rounded() / 10) }
 
@@ -347,7 +355,7 @@ public struct SignatureRenderer {
                 + cell(networks(26, column: true, dark: true), "vertical-align:middle;padding:\(14 + air)px 20px \(14 + air)px 14px")
             return wrap(table(cells, width: 440, style: "background:\(paper);border-radius:12px"))
         case .manuscrite:
-            let paraph = nameBlock(34, accent, css: "font-family:'Snell Roundhand','Apple Chancery',cursive;", maxWidth: 420)
+            let paraph = nameBlock(40, accent, family: "SignPainter", maxWidth: 420, value: scriptName)
             let inline = inlineContacts()
             let identity = jobBlock(13, self.text("#111111"), css: "font-weight:bold;", value: [p.jobTitle, p.company].filter { !$0.isEmpty }.joined(separator: ", ")) + inline
             let row = table(cell(photo(52), "padding-right:14px;vertical-align:middle") + cell(identity))
