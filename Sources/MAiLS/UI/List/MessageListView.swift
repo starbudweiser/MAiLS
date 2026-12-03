@@ -323,6 +323,9 @@ struct MessageListView: NSViewRepresentable {
 private final class ListTableView: NSTableView {
     weak var model: AppModel?
 
+    /// Édition › Copier, quand la liste a le clavier.
+    @objc func copy(_ sender: Any?) { model?.copySelectedMessage() }
+
     override func keyDown(with event: NSEvent) {
         guard let chars = event.charactersIgnoringModifiers, event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
             return super.keyDown(with: event)

@@ -823,3 +823,4 @@
 "notify.activate" = "Activer les notifications…";
 "notify.allowed" = "Autorisées";
 "notify.notAsked" = "macOS n'a pas encore été consulté.";
+"action.junk" = "Placer dans les indésirables";

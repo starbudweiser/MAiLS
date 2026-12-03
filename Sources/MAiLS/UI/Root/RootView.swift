@@ -69,6 +69,7 @@ struct RootView: View {
         }
         .task {
             Notifier.shared.openMain = { openWindow(id: "main") }
+            KeyMonitor.install(model)
             await model.start()
         }
         .onOpenURL { url in if let link = Mailto(url) {

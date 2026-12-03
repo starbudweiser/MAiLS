@@ -122,7 +122,7 @@ struct PaletteView: View {
         add("translate", L("ai.translate"), when: model.foreignLanguage != nil) { model.translate() }
         add("outbox", L("outbox.title")) { model.compose.outboxShown = true }
         add("signatures", L("sig.menu"), "⇧⌘G") { model.openSignatures() }
-        add("refresh", L("menu.refresh"), "⌘R") { model.refresh() }
+        add("refresh", L("menu.refresh"), "⇧⌘N") { model.refresh() }
         add("settings", L("sidebar.settings"), "⌘,") { openSettings() }
 
         var found = all.filter { CommandSearch.matches($0.title, query: query) }

@@ -823,3 +823,4 @@
 "notify.activate" = "Attiva le notifiche…";
 "notify.allowed" = "Consentite";
 "notify.notAsked" = "macOS non è ancora stato interpellato.";
+"action.junk" = "Sposta nella posta indesiderata";

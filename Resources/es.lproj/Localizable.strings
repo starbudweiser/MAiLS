@@ -823,3 +823,4 @@
 "notify.activate" = "Activar las notificaciones…";
 "notify.allowed" = "Permitidas";
 "notify.notAsked" = "Todavía no se ha preguntado a macOS.";
+"action.junk" = "Mover a no deseado";

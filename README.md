@@ -102,6 +102,14 @@ Write, reply, reply to all and forward, with attachments and your signature. MAi
 | Keys | Action |
 | --- | --- |
 | `⌘K` | Command palette |
+| `⌘R` / `⇧⌘R` / `⇧⌘F` | Reply / reply all / forward |
+| `Delete`, `⌦` or `⌘⌫` | Move to Trash |
+| `⇧⌘J` | Move to Junk |
+| `⇧⌘U` | Read / unread |
+| `⌃⌘A` | Archive |
+| `⌘Z` | Undo the last move |
+| `⇧⌘N` | Get new mail |
+| `⌘C` | Copy the sender, subject and date of the selected message |
 | `H` | Snooze |
 | `U` | Unsubscribe |
 | `J` / `K` | Next / previous message |

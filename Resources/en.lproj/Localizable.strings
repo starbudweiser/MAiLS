@@ -823,3 +823,4 @@
 "notify.activate" = "Turn on notifications…";
 "notify.allowed" = "Allowed";
 "notify.notAsked" = "macOS has not been asked yet.";
+"action.junk" = "Move to Junk";

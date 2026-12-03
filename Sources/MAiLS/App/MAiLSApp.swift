@@ -46,13 +46,18 @@ struct MAiLSApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .option])
             }
             CommandMenu(L("menu.message")) {
-                Button(L("compose.reply")) { model.answer(.reply) }.disabled(!model.canAnswer)
-                Button(L("compose.replyAll")) { model.answer(.replyAll) }.disabled(!model.canAnswer)
-                Button(L("compose.forward")) { model.answer(.forward) }.disabled(!model.canAnswer)
+                Button(L("compose.reply")) { model.answer(.reply) }.keyboardShortcut("r").disabled(!model.canAnswer)
+                Button(L("compose.replyAll")) { model.answer(.replyAll) }
+                    .keyboardShortcut("r", modifiers: [.command, .shift]).disabled(!model.canAnswer)
+                Button(L("compose.forward")) { model.answer(.forward) }
+                    .keyboardShortcut("f", modifiers: [.command, .shift]).disabled(!model.canAnswer)
                 Divider()
                 Button(L("action.archive")) { model.move(toRole: "archive") }
                     .keyboardShortcut("a", modifiers: [.command, .control]).disabled(!model.canMove(toRole: "archive"))
-                Button(L("action.trash")) { model.move(toRole: "trash") }.disabled(!model.canMove(toRole: "trash"))
+                Button(L("action.trash")) { model.move(toRole: "trash") }
+                    .keyboardShortcut(.delete, modifiers: .command).disabled(!model.canMove(toRole: "trash") || model.keyboardBlocked)
+                Button(L("action.junk")) { model.move(toRole: "junk") }
+                    .keyboardShortcut("j", modifiers: [.command, .shift]).disabled(!model.canMove(toRole: "junk") || model.keyboardBlocked)
                 Button(L("action.inbox")) { model.move(toRole: "inbox") }.disabled(!model.canMove(toRole: "inbox"))
                 Button(L("sort.menu.move")) { model.sorting.picking = true }
                     .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
@@ -82,7 +87,7 @@ struct MAiLSApp: App {
                 .keyboardShortcut("g", modifiers: [.command, .shift])
             }
             CommandMenu(L("menu.account")) {
-                Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("r")
+                Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
                 Button(L("menu.addAccount")) { model.editedAccount = nil; model.setupError = nil; model.showSetup = true }
                 Button(L("menu.editAccount")) { model.editedAccount = model.account; model.setupError = nil; model.showSetup = true }
