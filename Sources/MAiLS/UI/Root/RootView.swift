@@ -1,5 +1,6 @@
 import AppKit
 import MAiLSCore
+import QuickLook
 import SwiftUI
 
 /// Fenêtre Flat Round : fond, panneau latéral posé, barre d'outils en capsules, carte de contenu (liste et lecture).
@@ -54,9 +55,15 @@ struct RootView: View {
             if model.showPalette { PaletteView() }
             if model.pickingSnooze { SnoozeSheet() }
             if let request = model.confirmingUnsubscribe { UnsubscribeSheet(request: request) }
+            if let refs = model.pendingCodeSave {
+                ConfirmDialog(
+                    title: L("att.code.title"), message: L("att.code.message"), confirm: L("att.save"), cancel: L("remove.cancel"),
+                    onConfirm: { model.save(refs, confirmed: true) }, onCancel: { model.pendingCodeSave = nil })
+            }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
+        .quickLookPreview($model.previewURL)
         .sheet(isPresented: $model.showSetup) {
             AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)
         }
@@ -88,7 +95,7 @@ struct RootView: View {
                 .disabled(hidden)
             VStack(spacing: Theme.M.margin) {
                 ToolbarRow().padding(.leading, hidden ? 88 : 0)
-                if model.showsOutbox { OutboxView() } else { ContentCard() }
+                if model.showsOutbox { OutboxView() } else if model.attachmentsShown { AttachmentsBox() } else { ContentCard() }
             }
             .padding(.leading, leading)
             .padding([.top, .trailing, .bottom], Theme.M.margin)

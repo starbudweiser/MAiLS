@@ -139,7 +139,7 @@ private struct UnifiedRow: View {
                 if unread > 0 { Text("\(unread)").font(Theme.font(12)).foregroundStyle(Theme.textMuted) }
             }
             .padding(.horizontal, 10)
-            .frame(height: Theme.M.row)
+            .frame(height: IconPrefs.shared.size.row)
             .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
@@ -201,7 +201,7 @@ private struct OutboxRow: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: Theme.M.row)
+            .frame(height: IconPrefs.shared.size.row)
             .rounded(model.compose.outboxShown ? Theme.selected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
@@ -216,6 +216,29 @@ private struct LaterRows: View {
     var body: some View {
         BoxRow(box: .snoozed)
         BoxRow(box: .followUp)
+        AttachmentsRow()
+    }
+}
+
+private struct AttachmentsRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let selected = model.attachmentsShown && !model.compose.outboxShown
+        Button { model.openAttachments() } label: {
+            HStack(spacing: 10) {
+                Tile(symbol: "paperclip", color: Theme.indigo)
+                Text(L("att.box")).font(Theme.font(13, selected ? .semibold : .regular)).foregroundStyle(Theme.textStrong)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: IconPrefs.shared.size.row)
+            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -234,7 +257,7 @@ private struct BoxRow: View {
                 if count > 0 { Text(count.formatted()).font(Theme.font(12)).foregroundStyle(Theme.textMuted) }
             }
             .padding(.horizontal, 10)
-            .frame(height: Theme.M.row)
+            .frame(height: IconPrefs.shared.size.row)
             .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
@@ -447,12 +470,12 @@ private struct PinButton: View {
 private struct RowChrome: ViewModifier {
     let selected: Bool
     let hovering: Bool
-    var height = Theme.M.row
+    var height: CGFloat?
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 10)
-            .frame(height: height)
+            .frame(height: height ?? IconPrefs.shared.size.row)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .rounded(selected ? Theme.selected : (hovering ? Theme.selected.opacity(0.55) : .clear), radius: Theme.R.row)
@@ -578,7 +601,7 @@ private struct TreeRowView: View {
                     .font(Theme.font(10, .semibold))
                     .rotationEffect(.degrees(row.isExpanded ? 90 : 0))
                     .foregroundStyle(Theme.textMuted)
-                    .frame(width: Layout.chevron, height: Theme.M.row)
+                    .frame(width: Layout.chevron, height: IconPrefs.shared.size.row)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

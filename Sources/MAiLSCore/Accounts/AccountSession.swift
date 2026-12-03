@@ -34,6 +34,8 @@ public actor AccountSession {
     private var openedPaths: Set<String> = []
     /// Dossiers dont les compteurs (messages, non lus) restent à lire par STATUS ; traités par lots, après les demandes de l'utilisateur.
     private var statusQueue: [String] = []
+    private var scanQueue: [String] = []
+    private var scanRefused: Set<String> = []
 
     private struct BodyRequest {
         let id: UUID
@@ -402,6 +404,10 @@ public actor AccountSession {
                 try await runStatusBatch(session)
                 continue
             }
+            if !scanQueue.isEmpty {  // en dernier : rien d'attendu par l'utilisateur
+                try await runScanBatch(session, current: &current)
+                continue
+            }
             if case .online = state {} else { setState(.online(since: Date())) }
             try await scheduleWake()
             await waitForWork()
@@ -464,7 +470,31 @@ public actor AccountSession {
             try await completeSignals(session, inbox: inbox, current: &current)
             try await applyFilter()
         }
+        for role in MailStore.attachmentRoles {
+            if let path = FolderRole(rawValue: role).flatMap({ folderPaths[$0] }), targets.contains(where: { $0.path == path }),
+               !scanQueue.contains(path), !scanRefused.contains(path) {
+                scanQueue.append(path)
+            }
+        }
         if syncQueue.isEmpty, bodyRequests.isEmpty { setState(.online(since: Date())) }
+    }
+
+    /// Un lot de la liste des pièces jointes : la structure des messages, sans les fichiers.
+    private func runScanBatch(_ session: IMAPSession, current: inout String?) async throws {
+        guard let path = scanQueue.first else { return }
+        guard let folderID = folderIDs[path] else { scanQueue.removeFirst(); return }
+        let uids = try await store.uidsToScan(folderID: folderID)
+        guard let high = uids.first, let low = uids.last else { scanQueue.removeFirst(); return }
+        if current != path {
+            current = nil
+            _ = try await session.examine(path)
+            current = path
+        }
+        // Une réponse illisible couperait la connexion à chaque essai : le dossier est alors laissé de côté.
+        scanRefused.insert(path)
+        let found = try await session.fetchAttachmentList(uids: low...high)
+        scanRefused.remove(path)
+        try await store.saveAttachments(found, scanned: uids, folderID: folderID)
     }
 
     /// Les messages synchronisés avant le filtrage n'ont pas tous leurs en-têtes : on complète les plus récents de la Réception.

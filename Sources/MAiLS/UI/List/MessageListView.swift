@@ -8,7 +8,8 @@ struct MessageColumn: View {
 
     var body: some View {
         ZStack {
-            MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole, colors: ColorPrefs.shared.signature)
+            MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole,
+                            colors: "\(ColorPrefs.shared.signature)-\(IconPrefs.shared.size)")
                 .padding(6)
             if model.listCount == 0, model.query != nil {
                 Text(model.query?.search == nil ? L("list.empty") : L("list.noResults"))
@@ -68,6 +69,7 @@ struct MessageListView: NSViewRepresentable {
         context.coordinator.sync(query: query, revision: revision, role: role)
         if context.coordinator.colors != colors {
             context.coordinator.colors = colors
+            context.coordinator.table?.rowHeight = MessageCellView.height
             context.coordinator.table?.reloadData()
         }
     }
@@ -363,7 +365,7 @@ private final class MessageRowView: NSTableRowView {
 
 /// Rangée d'un message : avatar aux initiales (point d'accent si non lu), expéditeur et date, objet.
 final class MessageCellView: NSTableCellView {
-    static let height: CGFloat = 58
+    static var height: CGFloat { max(58, IconPrefs.shared.size.avatar + 26) }
     private let avatar = AvatarView()
     private let fromField = MessageCellView.label()
     private let dateField = MessageCellView.label()
@@ -442,11 +444,14 @@ final class MessageCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
-        let textX: CGFloat = 52
+        let side = IconPrefs.shared.size.avatar + 4  // marge du point de non lu
+        let textX: CGFloat = 8 + side + 8
+        let top = (bounds.height - side) / 2
         let pad: CGFloat = 10
         let width = bounds.width
         stripe.frame = NSRect(x: 1, y: 11, width: 4, height: 36)
-        avatar.frame = NSRect(x: 8, y: 11, width: 36, height: 36)
+        avatar.frame = NSRect(x: 8, y: top, width: side, height: side)
+        avatar.needsDisplay = true
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
         dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)
         fromField.frame = NSRect(x: textX, y: 9, width: max(0, width - textX - pad - dateWidth - 8), height: 18)
@@ -519,7 +524,7 @@ private final class BadgeView: NSView {
     }
 }
 
-/// Cercle de 32 px aux initiales ; le point de non lu (10 px, cerné de la couleur de la carte) se pose en haut à droite.
+/// Cercle aux initiales (32 px à la taille normale) ; le point de non lu (10 px, cerné de la couleur de la carte) se pose en haut à droite.
 private final class AvatarView: NSView {
     private var initials = ""
     private var colorIndex = 0
@@ -536,17 +541,18 @@ private final class AvatarView: NSView {
 
     /// Dessiné à chaque affichage : les couleurs suivent le thème sans rien à rafraîchir.
     override func draw(_ dirtyRect: NSRect) {
-        let circle = NSRect(x: 2, y: 2, width: 32, height: 32)
+        let diameter = bounds.width - 4
+        let circle = NSRect(x: 2, y: 2, width: diameter, height: diameter)
         let look = ColorPrefs.shared.style(.list).tile(Theme.palette[colorIndex])
         NSColor(look.fill).setFill()
         NSBezierPath(ovalIn: circle).fill()
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .bold), .foregroundColor: NSColor(look.ink)]
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12 * diameter / 32, weight: .bold), .foregroundColor: NSColor(look.ink)]
         let size = (initials as NSString).size(withAttributes: attributes)
         (initials as NSString).draw(at: NSPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2), withAttributes: attributes)
         guard unread else { return }
         NSColor(Theme.card).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 24, y: 0, width: 12, height: 12)).fill()
+        NSBezierPath(ovalIn: NSRect(x: bounds.width - 12, y: 0, width: 12, height: 12)).fill()
         NSColor(Theme.accent).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 26, y: 2, width: 8, height: 8)).fill()
+        NSBezierPath(ovalIn: NSRect(x: bounds.width - 10, y: 2, width: 8, height: 8)).fill()
     }
 }

@@ -28,6 +28,7 @@ struct Tile: View {
 
     var body: some View {
         let look = ColorPrefs.shared.style(zone).tile(color)
+        let size = size * IconPrefs.shared.size.scale
         Image(systemName: symbol)
             .font(Theme.font(size * 0.46, .medium))
             .foregroundStyle(look.ink)
@@ -68,6 +69,7 @@ struct FlatButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(ScaledIconLabelStyle(base: compact ? 12 : 13))
             .font(Theme.font(compact ? 12 : 13, .medium))
             .foregroundStyle(kind == .secondary ? Theme.text : kind == .primary ? ColorPrefs.shared.style(zone).primary.ink : Color.white)
             .lineLimit(1)
@@ -102,7 +104,7 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(Theme.font(13))
+                .font(Theme.font(13 * IconPrefs.shared.size.scale))
                 .foregroundStyle(fill == nil ? Theme.textMuted : Theme.text)
                 .frame(width: size, height: size)
                 .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill ?? (hovering ? Theme.control : .clear)))

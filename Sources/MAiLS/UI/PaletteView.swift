@@ -117,6 +117,9 @@ struct PaletteView: View {
         add("move", L("sort.menu.move"), "⇧⌘M", when: message) { model.sorting.picking = true }
         add("pdf", L("pdf.menu"), "⇧⌘E", when: message) { model.exporting = true }
         add("new", L("compose.new"), "C", when: model.canCompose) { model.writeMessage() }
+        add("attachments", L("att.box")) { model.openAttachments() }
+        add("summary", L("ai.summarize"), when: message && AppModel.canSummarize) { model.summarize() }
+        add("translate", L("ai.translate"), when: model.foreignLanguage != nil) { model.translate() }
         add("outbox", L("outbox.title")) { model.compose.outboxShown = true }
         add("signatures", L("sig.menu"), "⇧⌘G") { model.openSignatures() }
         add("refresh", L("menu.refresh"), "⌘R") { model.refresh() }

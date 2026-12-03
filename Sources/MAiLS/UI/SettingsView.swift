@@ -41,6 +41,13 @@ struct SettingsView: View {
                 }
                 divider
                 row {
+                    Text(L("icons.size"))
+                    Spacer()
+                    Segmented(options: IconSize.allCases, selection: IconPrefs.shared.size, label: { $0.label },
+                              onSelect: { IconPrefs.shared.size = $0 })
+                }
+                divider
+                row {
                     Text(L("thread.group"))
                     Spacer()
                     Toggle(L("thread.group"), isOn: Binding(get: { model.groupThreads }, set: { model.groupThreads = $0 }))

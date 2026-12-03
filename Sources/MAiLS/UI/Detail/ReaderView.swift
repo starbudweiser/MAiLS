@@ -51,6 +51,7 @@ private struct MessageContent: View {
                 readingBody
             }
         }
+        .modifier(TranslationRunner(text: message.readingText))
     }
 
     // MARK: En-tête
@@ -71,7 +72,11 @@ private struct MessageContent: View {
             }
             .disabled(!model.canAnswer)
             .padding(.bottom, 8)
-            LaterButtons().padding(.bottom, 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { LaterButtons(); InsightButtons() }
+                VStack(alignment: .leading, spacing: 8) { LaterButtons(); InsightButtons() }
+            }
+            .padding(.bottom, 10)
             ConversationList(current: summary.uid)
             VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
@@ -119,38 +124,26 @@ private struct MessageContent: View {
 
     // MARK: Mode lecture
 
+    private var shownText: String {
+        if case .done(let translated) = model.translation { return translated }
+        return message.readingText.isEmpty ? L("reader.noText") : message.readingText
+    }
+
     private var readingBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(message.readingText.isEmpty ? L("reader.noText") : message.readingText)
+                InsightCards()
+                Text(verbatim: shownText)
                     .font(Theme.font(15))
                     .foregroundStyle(message.readingText.isEmpty ? Theme.textSubtle : Theme.text)
                     .lineSpacing(5)
                     .textSelection(.enabled)
                     .frame(maxWidth: 600, alignment: .leading)
-                if !message.attachments.isEmpty { attachments }
+                if !message.attachments.isEmpty { AttachmentList(attachments: message.attachments) }
                 if !message.links.isEmpty { links }
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var attachments: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("reader.attachments")).font(Theme.font(11, .bold)).foregroundStyle(Theme.textMuted)
-            ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, a in
-                HStack(spacing: 10) {
-                    Image(systemName: "paperclip").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
-                    Text(a.filename).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 8)
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
-                }
-                .font(Theme.font(13))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 42)
-                .rounded(Theme.control, radius: Theme.R.row)
-            }
         }
     }
 

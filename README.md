@@ -77,6 +77,14 @@ Tracking images are never loaded. Click the tracker count to see which servers t
 
 Notifications are off by default. You can limit them to chosen people and decide what they show. Junk, ads and blocked senders never trigger one. MAiLS has to be running, though its window can be closed.
 
+## Attachments, summary and translation
+
+Under a message, preview an attachment with Quick Look, save it, or save them all. Programs and scripts get no preview and ask for confirmation before they are saved. The Attachments box lists the files from Inbox, Sent and Archive in every account. MAiLS reads their names from the server and downloads a file only when you preview or save it.
+
+Summarize uses Apple's on-device model and shows only when Apple Intelligence is available. Translate appears for messages in another language and uses the macOS translation; the first time, macOS may ask to download the language. Nothing leaves your Mac and nothing is stored. A summary can be wrong, so check it.
+
+Settings has three icon sizes. Text size stays the same.
+
 ## Colours
 
 Three colour sets in Settings (soft, matte, plain), for the whole window or separately for the sidebar, the message list and the rest.

@@ -241,6 +241,15 @@ public final class MailStore: Sendable {
         m.registerMigration("v11") { db in
             try db.execute(sql: "CREATE TABLE unsubscribed (sender TEXT PRIMARY KEY, at INTEGER NOT NULL)")
         }
+        m.registerMigration("v12") { db in
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN scanned INTEGER NOT NULL DEFAULT 0;
+                CREATE INDEX messages_unscanned ON messages(folder_id, uid) WHERE scanned = 0;
+                CREATE TABLE attachments (message INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+                                          position INTEGER NOT NULL, name TEXT NOT NULL, kind INTEGER NOT NULL, size INTEGER NOT NULL,
+                                          PRIMARY KEY (message, position));
+                """)
+        }
         return m
     }
 

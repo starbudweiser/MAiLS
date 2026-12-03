@@ -6,6 +6,8 @@ public struct AttachmentInfo: Sendable, Equatable {
     public var size: Int
     public var contentID: String?
     public var isInline: Bool
+    /// Rang dans le message, pour en extraire les octets.
+    public var position = 0
 }
 
 public struct InlineImage: Sendable, Equatable {
@@ -24,6 +26,8 @@ public struct ParsedMessage: Sendable {
     public var inlineImages: [String: InlineImage] = [:]
     /// Vrai si les limites de profondeur ou de nombre de parties ont été atteintes (message piégé ou démesuré).
     public var truncated = false
+    /// Octets de la pièce demandée à `parse(_:extract:)`.
+    public var extracted: [UInt8]?
 }
 
 /// Analyse MIME (RFC 2045/2046/2231), bornée : profondeur 10, 300 parties. Ne plante sur aucune entrée.
@@ -32,10 +36,12 @@ public enum MIMEParser {
     static let maxParts = 300
     static let maxInlineImageBytes = 5 * 1024 * 1024
 
-    public static func parse(_ raw: [UInt8]) -> ParsedMessage {
+    /// `extract` : rang (dans `attachments`) de la pièce dont on veut les octets.
+    public static func parse(_ raw: [UInt8], extract: Int? = nil) -> ParsedMessage {
         let (headerBytes, body) = splitHeaderBody(raw[...])
         var result = ParsedMessage(headers: HeaderParser.parse(Array(headerBytes)), plainText: "", html: "")
         var state = WalkState()
+        state.wanted = extract
         walk(PartHeaders(HeaderParser.unfold(Array(headerBytes))), body, depth: 0, state: &state, result: &result)
         result.plainText = state.plain.joined(separator: "\n\n")
         result.html = state.html.joined(separator: "\n")
@@ -50,6 +56,7 @@ public enum MIMEParser {
         var html: [String] = []
         var parts = 0
         var truncated = false
+        var wanted: Int?
     }
 
     struct PartHeaders {
@@ -111,7 +118,10 @@ public enum MIMEParser {
         let size = decodedSize(body, encoding: headers.transferEncoding)
         let name = headers.filename.map { HeaderParser.decodeEncodedWords($0) } ?? defaultName(for: headers.type)
         let inline = headers.disposition == "inline" || (cid != nil && headers.type.hasPrefix("image/"))
-        result.attachments.append(AttachmentInfo(filename: name, contentType: headers.type, size: size, contentID: cid, isInline: inline && cid != nil))
+        if state.wanted == result.attachments.count { result.extracted = decodeTransfer(body, encoding: headers.transferEncoding) }
+        result.attachments.append(AttachmentInfo(
+            filename: name, contentType: headers.type, size: size, contentID: cid, isInline: inline && cid != nil,
+            position: result.attachments.count))
         if let cid, headers.type.hasPrefix("image/"), size <= maxInlineImageBytes {
             result.inlineImages[cid] = InlineImage(mime: headers.type, data: decodeTransfer(body, encoding: headers.transferEncoding))
         }

@@ -2,6 +2,7 @@ import AppKit
 import MAiLSCore
 import Observation
 import SwiftUI
+import Translation
 
 /// État de l'application : compte, dossiers, liste, message ouvert. Tout ce qui touche au réseau ou à la base passe par `MAiLSCore`.
 @MainActor
@@ -84,6 +85,18 @@ final class AppModel {
     var confirmingUnsubscribe: UnsubscribeRequest?
     var unsubscribeStates: [String: UnsubscribeState] = [:]
     var unsubscribedDate: Date?
+    /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
+    private(set) var attachmentsShown = false
+    var attachmentGroup = AttachmentGroup.all
+    var attachmentEntries: [AttachmentEntry] = []
+    var attachmentTotal = 0
+    var previewURL: URL?
+    var pendingCodeSave: [AttachmentRef]?
+    /// Résumé et traduction du message ouvert (méthodes dans AppModel+Intelligence.swift).
+    var summaryText = Insight.none
+    var translation = Insight.none
+    var foreignLanguage: Locale.Language?
+    var translationRequest: TranslationSession.Configuration?
     /// Feuille « Bloquer cet expéditeur » ouverte sur la fenêtre.
     var blockRequest: BlockRequest?
     var showSetup = false
@@ -274,6 +287,7 @@ final class AppModel {
             for await folderID in self.store.changes() {
                 await self.refreshAllFolders()
                 await self.refreshFilterState()
+                if self.attachmentsShown { self.reloadAttachments() }
                 if folderID == self.query?.folderID || self.query?.folderIDs?.contains(folderID) == true { self.listRevision += 1 }
             }
         }
@@ -373,7 +387,7 @@ final class AppModel {
         tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
         if let unified {
             if query?.folderIDs != unifiedFolderIDs(unified) { rebuildQuery() }
-        } else if box != nil {
+        } else if box != nil || attachmentsShown {
             return
         } else if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
             selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
@@ -392,6 +406,7 @@ final class AppModel {
     func selectUnified(_ role: FolderRole) {
         box = nil
         compose.outboxShown = false
+        attachmentsShown = false
         smartFilter = nil
         jumpText = ""
         clearSelection()
@@ -467,8 +482,21 @@ final class AppModel {
     }
 
     /// Ouvre « Reportés » ou « À relancer » (tous les comptes).
+    func selectAttachmentsBox() {
+        compose.outboxShown = false
+        smartFilter = nil
+        unified = nil
+        box = nil
+        jumpText = ""
+        selectedFolderID = nil
+        clearSelection()
+        query = nil
+        attachmentsShown = true
+    }
+
     func selectBox(_ next: MessageQuery.Box) {
         compose.outboxShown = false
+        attachmentsShown = false
         smartFilter = nil
         unified = nil
         jumpText = ""
@@ -495,6 +523,7 @@ final class AppModel {
 
     func selectFolder(_ id: Int64) {
         compose.outboxShown = false
+        attachmentsShown = false
         activate(folderID: id)
         let leavingUnified = unified != nil || box != nil
         box = nil
@@ -509,6 +538,7 @@ final class AppModel {
     func selectFilter(_ verdict: Verdict) {
         guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
         compose.outboxShown = false
+        attachmentsShown = false
         unified = nil
         box = nil
         smartFilter = verdict
@@ -887,6 +917,7 @@ final class AppModel {
         selectedMessage = summary
         reader = .loading
         filterDetail = nil
+        resetInsights()
         unsubscribedDate = nil
         openTask?.cancel()
         guard let session, let folderID = summary.folderID ?? selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
@@ -899,6 +930,7 @@ final class AppModel {
                 let readable = await Task.detached(priority: .userInitiated) { ReadableMessage.make(from: bytes) }.value
                 guard let self, !Task.isCancelled, self.selectedUID == uid, self.messageFolderID == folderID else { return }
                 self.reader = .ready(readable, summary)
+                self.prepareInsights(readable, uid: uid)
                 await self.examine(readable, folderID: folderID, uid: uid)
             } catch is CancellationError {
                 return
