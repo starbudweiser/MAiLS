@@ -11,7 +11,21 @@ final class ComposeState {
     var draft: Draft? {
         didSet { if oldValue != draft { scheduleSave() } }
     }
-    var sending = false
+    var outbox: [OutboxItem] = []
+    var outboxShown = false
+    var outboxSelection: UUID?
+    /// Heure courante, avancée tant qu'un message attend : le compte à rebours en dépend.
+    var now = Date()
+    /// Délai pour annuler un envoi, en secondes (0 : aucun).
+    var delay = UserDefaults.standard.object(forKey: "sendDelay") as? Int ?? 10 {
+        didSet { UserDefaults.standard.set(delay, forKey: "sendDelay") }
+    }
+    var remindAttachment = UserDefaults.standard.object(forKey: "remindAttachment") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(remindAttachment, forKey: "remindAttachment") }
+    }
+    /// Envoi suspendu à la question « pièce jointe oubliée ? » ; la valeur garde l'heure demandée.
+    var askingAttachment: Date??
+    @ObservationIgnored var ticker: Task<Void, Never>?
     var error: String?
     var signatures: [MailSignature] = []
     /// Message de fin d'envoi, affiché quelques secondes.
@@ -97,10 +111,7 @@ extension AppModel {
     }
 
     private func open(_ fresh: Draft, key: String) {
-        compose.store = DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true))
-        compose.key = key
-        compose.error = nil
-        compose.toast = nil
+        prepare(key: key)
         Task {
             compose.signatures = (try? await store.signatures()) ?? []
             var start = fresh
@@ -110,8 +121,25 @@ extension AppModel {
         }
     }
 
+    /// Rouvre un message repris de la boîte d'envoi, tel quel.
+    func resume(_ draft: Draft, key: String) {
+        prepare(key: key)
+        Task {
+            compose.signatures = (try? await store.signatures()) ?? []
+            compose.initial = Draft()
+            compose.draft = draft
+        }
+    }
+
+    private func prepare(key: String) {
+        compose.store = DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true))
+        compose.key = key
+        compose.error = nil
+        compose.toast = nil
+        compose.askingAttachment = nil
+    }
+
     func closeCompose() {
-        guard !compose.sending else { return }
         compose.saveNow()
         compose.draft = nil
     }
@@ -146,8 +174,9 @@ extension AppModel {
         return SignatureRenderer.render(content, assets: .init(photo: read(content.photoFile), logo: read(content.logoFile)))
     }
 
-    func send() {
-        guard !compose.sending, let draft = compose.draft, let account else { return }
+    /// `date` : « Envoyer plus tard ». Le message passe toujours par la boîte d'envoi.
+    func send(at date: Date? = nil, ignoringReminder: Bool = false) {
+        guard let draft = compose.draft else { return }
         let to = Draft.addresses(draft.to), cc = Draft.addresses(draft.cc)
         if let wrong = (to.invalid + cc.invalid).first {
             compose.error = L("compose.error.address", wrong)
@@ -157,38 +186,21 @@ extension AppModel {
             compose.error = L("compose.error.noRecipient")
             return
         }
-        guard let smtp = smtpEndpoint else {
+        guard smtpEndpoint != nil else {
             compose.error = L("compose.error.noServer")
             return
         }
-        guard let password = try? secrets.password(for: account.secretKey) else {
-            compose.error = L("compose.error.password")
+        if !ignoringReminder, compose.remindAttachment, AttachmentReminder.seemsMissing(draft) {
+            compose.askingAttachment = .some(date)
             return
         }
         let signature = rendered(draft.signatureID)
         let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
         let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: senderAddress), signature: signature)
-        let sentPath = folders.first { $0.role == "sent" }?.path
-        compose.sending = true
-        compose.error = nil
-        compose.saveNow()
-        // L'envoi continue même si la fenêtre se ferme.
-        Task {
-            defer { compose.sending = false }
-            do {
-                let outcome = try await MailSender.send(message, account: account, password: password, smtp: smtp, sentPath: sentPath)
-                compose.discard()
-                showSendToast(outcome == .sent ? L("compose.sent") : L("compose.sentNoCopy"))
-                refresh()
-            } catch let error as SMTPError {
-                compose.error = describe(error)
-            } catch {
-                compose.error = error.localizedDescription
-            }
-        }
+        enqueue(draft, message: message, at: date)
     }
 
-    private func showSendToast(_ text: String) {
+    func showSendToast(_ text: String) {
         compose.toast = text
         Task {
             try? await Task.sleep(for: .seconds(6))
@@ -196,7 +208,7 @@ extension AppModel {
         }
     }
 
-    private func describe(_ error: SMTPError) -> String {
+    func describe(_ error: SMTPError) -> String {
         switch error {
         case .authenticationFailed: L("compose.error.auth")
         case .rejected(let reply): L("compose.error.rejected", reply)

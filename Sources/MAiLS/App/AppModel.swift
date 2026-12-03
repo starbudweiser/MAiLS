@@ -210,6 +210,7 @@ final class AppModel {
         let newSession = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache)
         session = newSession
         agent.attach(self)
+        loadOutbox()
 
         observers.append(Task { [weak self] in
             for await state in await newSession.states() {
@@ -345,6 +346,7 @@ final class AppModel {
     }
 
     func selectFolder(_ id: Int64) {
+        compose.outboxShown = false
         let leavingFilter = smartFilter != nil
         smartFilter = nil
         if selectedFolderID != id { selectedFolderID = id } else if leavingFilter { clearSelection(); rebuildQuery() }
@@ -354,6 +356,7 @@ final class AppModel {
     /// Ouvre la vue « Publicités » ou « Suspects ».
     func selectFilter(_ verdict: Verdict) {
         guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
+        compose.outboxShown = false
         smartFilter = verdict
         if selectedFolderID != inbox { selectedFolderID = inbox } else { clearSelection(); rebuildQuery() }
         jumpText = ""
@@ -496,7 +499,7 @@ final class AppModel {
         try? await store.deleteAccount(id: id)
         try? await bodyCache.clear()
         compose.draft = nil
-        DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true)).deleteAll()
+        clearOutbox()
         self.account = nil
         folders = []
         DockBadge.show([])

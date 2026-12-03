@@ -8,6 +8,8 @@ struct ComposeSheet: View {
     private enum Field { case to, cc, subject, body }
     private var state: ComposeState { model.compose }
     @State private var selection: TextSelection?
+    @State private var pickingDate = false
+    @State private var date = Date().addingTimeInterval(3600)
 
     var body: some View {
         ZStack {
@@ -36,19 +38,24 @@ struct ComposeSheet: View {
                     Button(L("compose.attach")) { model.attachFiles() }.buttonStyle(FlatButtonStyle())
                     Button(L("compose.discard")) { state.discard() }.buttonStyle(FlatButtonStyle())
                     Spacer()
-                    if state.sending { ProgressView().controlSize(.small) }
                     Button(L("mailto.close")) { model.closeCompose() }.buttonStyle(FlatButtonStyle())
                         .keyboardShortcut(.cancelAction)
-                    Button(state.sending ? L("compose.sending") : L("compose.send") + "  ⇧⌘D") { model.send() }
+                    Button(L("compose.send") + "  ⇧⌘D") { model.send() }
                         .buttonStyle(FlatButtonStyle(kind: .primary))
                         .keyboardShortcut("d", modifiers: [.command, .shift])
+                    later
                 }
                 .padding(.top, 14)
             }
-            .disabled(state.sending)
             .padding(.horizontal, 20).padding(.vertical, 18)
             .frame(width: 640)
             .floatingSurface()
+            if let asked = state.askingAttachment {
+                ConfirmDialog(title: L("outbox.attachment.title"), message: L("outbox.attachment.message"), confirm: L("outbox.attachment.confirm"),
+                              cancel: L("remove.cancel"),
+                              onConfirm: { state.askingAttachment = nil; model.send(at: asked, ignoringReminder: true) },
+                              onCancel: { state.askingAttachment = nil })
+            }
         }
         .task {
             focus = state.draft?.to.isEmpty == true ? .to : .body
@@ -57,6 +64,34 @@ struct ComposeSheet: View {
             if let body = state.draft?.body { selection = TextSelection(insertionPoint: body.startIndex) }
         }
         .accessibilityAddTraits(.isModal)
+    }
+
+    /// « Envoyer plus tard ».
+    private var later: some View {
+        Menu {
+            ForEach(SendSchedule.presets(now: Date(), calendar: .current), id: \.date) { entry in
+                Button(L("outbox.preset.\(entry.preset)") + " · " + entry.date.formatted(date: .omitted, time: .shortened)) {
+                    model.send(at: entry.date)
+                }
+            }
+            Button(L("outbox.preset.custom")) { date = Date().addingTimeInterval(3600); pickingDate = true }
+        } label: {
+            Image(systemName: "chevron.down").font(Theme.font(11, .semibold))
+        }
+        .menuStyle(.button).buttonStyle(FlatButtonStyle(kind: .primary)).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(L("outbox.later"))
+        .help(L("outbox.later"))
+        .popover(isPresented: $pickingDate) {
+            VStack(alignment: .trailing, spacing: 12) {
+                DatePicker(L("outbox.later"), selection: $date, in: Date()...).labelsHidden().datePickerStyle(.graphical)
+                Button(L("outbox.schedule")) {
+                    pickingDate = false
+                    model.send(at: max(date, Date().addingTimeInterval(60)))
+                }
+                .buttonStyle(FlatButtonStyle(kind: .primary))
+            }
+            .padding(14)
+        }
     }
 
     private func binding(_ path: WritableKeyPath<Draft, String>) -> Binding<String> {
@@ -114,7 +149,7 @@ struct SentToast: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let text = model.compose.toast {
+        if let text = model.compose.toast, model.countingDown == nil {
             HStack(spacing: 10) {
                 Image(systemName: "paperplane.fill").foregroundStyle(Theme.success).accessibilityHidden(true)
                 Text(text).font(Theme.font(13, .medium)).foregroundStyle(Theme.textStrong)

@@ -41,4 +41,5 @@ Construire et installer : `scripts/build_app.sh dev` (build/MAiLS Dev.app, ident
 Maquette `maquettes/envoi_comptes.html` (envoi différé, comptes d'autres fournisseurs) validée le 03/12/2026, Outlook plus tard, à coder.
 **v0.1.9, publiée le 03/12/2026** : fermer la fenêtre ne quitte plus ; non lus sur l'icône du Dock (pastille non vue à l'écran). Suite validée, par lots : `docs/PLAN_V2.md`.
 **Lot 1 (écrire et envoyer) fait le 03/12/2026, pas publié** : `Sources/MAiLSCore/{Compose,SMTP}/`, `App/AppModel+Compose.swift`, `UI/Compose/`. Essayé sur `Fixtures/fake_smtp_server.py` (env `MAILS_DEV_SMTP=port`, version dev) et Dovecot pour la copie ; **jamais d'envoi réel**. L'icône au paraphe était destinée à mSIGNS : MAiLS a repris son enveloppe (la v0.1.8 et la v0.1.9 publiées portent le paraphe).
-Reste : lots 2 à 8 (V2), palette ⌘K, snooze, suivi, désabonnement (V3). Tout nouvel écran se maquette et se valide avant d'être codé.
+**Lot 2 (annulation, envois programmés, boîte d'envoi) fait le 03/12/2026, pas publié** : `Compose/Outbox.swift`, `App/AppModel+Outbox.swift`, `UI/Compose/OutboxViews.swift`. Menu « Envoyer plus tard » jamais ouvert pendant les essais (impossible en arrière-plan).
+Reste : lots 3 à 8, palette ⌘K, snooze, suivi, désabonnement (V3). Tout nouvel écran se maquette et se valide avant d'être codé.

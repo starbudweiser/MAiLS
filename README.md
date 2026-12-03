@@ -59,7 +59,7 @@ The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. Whi
 
 ## Writing and sending
 
-Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (iCloud: smtp.mail.me.com, port 587) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. Undo and scheduled sending are not there yet.
+Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (iCloud: smtp.mail.me.com, port 587) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. You can undo a send for 10, 20 or 30 seconds (⌘Z), or schedule it. Waiting messages sit in the Outbox. Scheduled messages only leave while MAiLS is open; anything overdue at the next launch, or interrupted mid-send, waits for your confirmation.
 
 ## Keyboard
 

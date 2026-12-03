@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Réglages (⌘,) : cinq onglets.
+/// Réglages (⌘,) : six onglets.
 struct SettingsView: View {
-    private enum Tab: String, CaseIterable { case general, filtering, blocked, sorting, agent }
+    private enum Tab: String, CaseIterable { case general, sending, filtering, blocked, sorting, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -13,6 +13,7 @@ struct SettingsView: View {
             Segmented(options: Tab.allCases, selection: tab, label: { L("settings.tab.\($0.rawValue)") }, onSelect: { tab = $0 })
             switch tab {
             case .general: general
+            case .sending: SendingSettingsTab()
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
             case .sorting: SortingSettingsTab()

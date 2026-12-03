@@ -16,7 +16,7 @@ public struct OutgoingAttachment: Sendable, Equatable, Codable {
 }
 
 /// Un message prêt à partir : produit les octets RFC 5322 / MIME.
-public struct OutgoingMessage: Sendable {
+public struct OutgoingMessage: Sendable, Codable {
     public var from: MailAddress
     public var to: [MailAddress]
     public var cc: [MailAddress]

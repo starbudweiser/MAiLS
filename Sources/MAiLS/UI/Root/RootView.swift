@@ -42,6 +42,7 @@ struct RootView: View {
             if model.sorting.picking { MoveSheet() }
             if model.exporting { PDFExportSheet() }
             SentToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            SendBanner().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             if model.compose.isOpen { ComposeSheet() }
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
@@ -75,7 +76,7 @@ struct RootView: View {
                 .disabled(hidden)
             VStack(spacing: Theme.M.margin) {
                 ToolbarRow().padding(.leading, hidden ? 88 : 0)
-                ContentCard()
+                if model.showsOutbox { OutboxView() } else { ContentCard() }
             }
             .padding(.leading, leading)
             .padding([.top, .trailing, .bottom], Theme.M.margin)
@@ -119,7 +120,7 @@ private struct ToolbarRow: View {
             }
             .buttonStyle(.plain)
             .help(L("sig.open.help"))
-            SyncPill().fixedSize()
+            SyncPill().layoutPriority(1)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
                 TextField(L("toolbar.search"), text: $model.searchText)

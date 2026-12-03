@@ -1,0 +1,152 @@
+import Foundation
+import MAiLSCore
+
+/// La boîte d'envoi : délai d'annulation, envois programmés, reprises. Elle vit dans le modèle, pas dans la fenêtre.
+extension AppModel {
+    private var outboxStore: OutboxStore { OutboxStore(folder: dataFolder.appendingPathComponent("BoiteEnvoi", isDirectory: true)) }
+    private var draftStore: DraftStore { DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true)) }
+
+    /// La boîte est montrée à la place du courrier.
+    var showsOutbox: Bool { compose.outboxShown && !showSignatures }
+
+    /// Message en cours de délai, le plus proche : c'est lui que le bandeau montre.
+    var countingDown: OutboxItem? {
+        compose.outbox.filter { !$0.scheduled && ($0.state == .waiting || $0.state == .sending) }.min { $0.sendAt < $1.sendAt }
+    }
+
+    func loadOutbox() {
+        guard let account else { return }
+        let now = Date()
+        compose.outbox = outboxStore.load().filter { $0.accountKey == account.secretKey }.map { item in
+            let reviewed = item.reviewedAtLaunch(now: now)
+            if reviewed.state != item.state { try? outboxStore.save(reviewed) }
+            return reviewed
+        }
+        if compose.outbox.contains(where: { $0.state == .missed || $0.state == .interrupted }) { showSendToast(L("outbox.review")) }
+        runOutbox()
+    }
+
+    func clearOutbox() {
+        compose.ticker?.cancel()
+        compose.ticker = nil
+        compose.outbox = []
+        compose.outboxShown = false
+        outboxStore.deleteAll()
+        draftStore.deleteAll()
+    }
+
+    /// Met le message dans la boîte. Rien n'est effacé tant qu'il n'est pas écrit sur le disque.
+    func enqueue(_ draft: Draft, message: OutgoingMessage, at date: Date?) {
+        guard let account else { return }
+        let item = OutboxItem(accountKey: account.secretKey, draft: draft, draftKey: compose.key, message: message,
+                              sendAt: date ?? Date().addingTimeInterval(TimeInterval(compose.delay)), scheduled: date != nil)
+        do { try outboxStore.save(item) } catch {
+            compose.error = L("outbox.error.save")
+            return
+        }
+        compose.outbox.append(item)
+        compose.now = Date()
+        compose.discard()
+        if let date { showSendToast(L("outbox.scheduled", date.formatted(date: .abbreviated, time: .shortened))) }
+        runOutbox()
+    }
+
+    private func runOutbox() {
+        guard compose.ticker == nil else { return }
+        compose.ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.compose.outbox.contains(where: { $0.state == .waiting }) else { break }
+                self.compose.now = Date()
+                for item in self.compose.outbox {
+                    switch item.action(now: self.compose.now) {
+                    case .send: self.deliver(item.id)
+                    case .askAgain:
+                        self.update(item.id) { $0.state = .missed }
+                        self.showSendToast(L("outbox.review"))
+                    case .wait: break
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            self?.compose.ticker = nil
+        }
+    }
+
+    @discardableResult
+    private func update(_ id: UUID, _ change: (inout OutboxItem) -> Void) -> Bool {
+        guard let index = compose.outbox.firstIndex(where: { $0.id == id }) else { return false }
+        change(&compose.outbox[index])
+        do { try outboxStore.save(compose.outbox[index]); return true } catch { return false }
+    }
+
+    private func remove(_ id: UUID) {
+        try? outboxStore.delete(id)
+        compose.outbox.removeAll { $0.id == id }
+        if compose.outboxSelection == id { compose.outboxSelection = nil }
+    }
+
+    private func deliver(_ id: UUID) {
+        guard let account, let item = compose.outbox.first(where: { $0.id == id }), item.state != .sending,
+              item.accountKey == account.secretKey else { return }
+        func fail(_ text: String) {
+            update(id) { $0.state = .failed(text) }
+            showSendToast(L("outbox.failed"))
+        }
+        guard let smtp = smtpEndpoint else { return fail(L("compose.error.noServer")) }
+        guard let password = try? secrets.password(for: account.secretKey) else { return fail(L("compose.error.password")) }
+        // Noté sur le disque AVANT de parler au serveur : après un plantage, rien ne repart tout seul.
+        guard update(id, { $0.state = .sending }) else { return fail(L("outbox.error.save")) }
+        var message = item.message
+        message.date = Date()
+        let sentPath = folders.first { $0.role == "sent" }?.path
+        Task {
+            do {
+                let outcome = try await MailSender.send(message, account: account, password: password, smtp: smtp, sentPath: sentPath)
+                remove(id)
+                showSendToast(outcome == .sent ? L("compose.sent") : L("compose.sentNoCopy"))
+                refresh()
+            } catch SMTPError.uncertain {
+                update(id) { $0.state = .interrupted }
+                showSendToast(L("outbox.failed"))
+            } catch let error as SMTPError {
+                fail(describe(error))
+            } catch {
+                fail(error.localizedDescription)
+            }
+        }
+    }
+
+    /// « Envoyer maintenant » : demandé par l'utilisateur, quel que soit l'état.
+    func sendNow(_ id: UUID) {
+        guard let item = compose.outbox.first(where: { $0.id == id }), item.state != .sending else { return }
+        update(id) { $0.state = .waiting; $0.sendAt = Date() }
+        deliver(id)
+    }
+
+    func deleteFromOutbox(_ id: UUID) {
+        guard compose.outbox.first(where: { $0.id == id })?.state != .sending else { return }
+        remove(id)
+    }
+
+    /// Annuler ou modifier : le message revient dans l'écran d'écriture.
+    func reopen(_ id: UUID) {
+        guard let item = compose.outbox.first(where: { $0.id == id }), item.state != .sending else { return }
+        if compose.isOpen { closeCompose() }
+        let drafts = draftStore
+        // Un autre brouillon occupe la même place : il passe dans la boîte d'envoi, visible, plutôt que d'être écrasé.
+        if let other = drafts.load(item.draftKey), other != item.draft {
+            var aside = OutboxItem(accountKey: item.accountKey, draft: other, draftKey: item.draftKey,
+                                   message: other.message(from: item.message.from, signature: nil), sendAt: Date(), scheduled: false)
+            aside.state = .shelved
+            guard (try? outboxStore.save(aside)) != nil else { return }
+            compose.outbox.append(aside)
+        }
+        do { try drafts.save(item.draft, for: item.draftKey) } catch {
+            showSendToast(L("compose.error.draft"))
+            return
+        }
+        remove(id)
+        compose.outboxShown = false
+        resume(item.draft, key: item.draftKey)
+    }
+}

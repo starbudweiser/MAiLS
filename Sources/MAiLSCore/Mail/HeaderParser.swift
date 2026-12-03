@@ -1,7 +1,7 @@
 import Foundation
 
 /// Une adresse e-mail avec son nom d'affichage éventuel (déjà décodé).
-public struct MailAddress: Sendable, Equatable {
+public struct MailAddress: Sendable, Equatable, Codable {
     public var name: String?
     public var email: String
 

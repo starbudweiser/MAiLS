@@ -66,6 +66,7 @@ struct SidebarView: View {
                     ForEach(model.mainFolders) { folder in
                         MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
                     }
+                    OutboxRow()
                     SectionTitle(L("sidebar.filters"))
                     FilterRow(verdict: .ad, count: model.filterStats.ads)
                     FilterRow(verdict: .suspect, count: model.filterStats.suspects)
@@ -106,6 +107,30 @@ struct SidebarView: View {
     private func select(_ id: Int64) {
         model.selectFolder(id)
         listFocused = true
+    }
+}
+
+private struct OutboxRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.compose.outboxShown = true } label: {
+            HStack(spacing: 10) {
+                Tile(symbol: "clock.fill", color: Theme.palette[0])
+                Text(L("outbox.title")).font(Theme.font(13, model.compose.outboxShown ? .semibold : .regular)).foregroundStyle(Theme.textStrong)
+                Spacer(minLength: 0)
+                if !model.compose.outbox.isEmpty {
+                    Text("\(model.compose.outbox.count)").font(Theme.font(12)).foregroundStyle(Theme.textMuted)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Theme.M.row)
+            .rounded(model.compose.outboxShown ? Theme.selected : .clear, radius: Theme.R.row)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(model.compose.outboxShown ? .isSelected : [])
     }
 }
 
