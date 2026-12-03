@@ -762,7 +762,7 @@
 "notify.alerts" = "Avisos";
 "notify.enable" = "Avisar cuando llegue un mensaje";
 "notify.enable.hint" = "Nunca para correo no deseado, publicidad ni remitentes bloqueados. MAiLS debe estar abierta (la ventana puede estar cerrada).";
-"notify.denied" = "macOS no permite los avisos de MAiLS.";
+"notify.denied" = "Las notificaciones o el globo están desactivados en Ajustes del Sistema.";
 "notify.openSystem" = "Ajustes del Sistema…";
 "notify.audience" = "Para quién";
 "notify.audience.everyone" = "Todos";
@@ -817,3 +817,9 @@
 "badge.interval" = "Comprobar el correo";
 "badge.minutes" = "%d min";
 "badge.denied" = "macOS ha desactivado el módulo en segundo plano de MAiLS.";
+"badge.hidden" = "macOS oculta el globo: activa las notificaciones de MAiLS y su globo.";
+"notify.system" = "Permiso de macOS";
+"notify.permission" = "Notificaciones de MAiLS";
+"notify.activate" = "Activar las notificaciones…";
+"notify.allowed" = "Permitidas";
+"notify.notAsked" = "Todavía no se ha preguntado a macOS.";

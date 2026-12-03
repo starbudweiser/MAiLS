@@ -9,21 +9,13 @@ struct NotificationSettingsTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            title(L("notify.alerts"))
+            title(L("notify.system"))
+            VStack(spacing: 0) { permissionRow }
+                .surface(Theme.card, radius: Theme.R.panel)
+            title(L("notify.alerts")).padding(.top, 8)
             VStack(spacing: 0) {
                 row(L("notify.enable"), hint: L("notify.enable.hint")) {
                     toggle(L("notify.enable"), Binding(get: { notifier.settings.enabled }, set: { notifier.setEnabled($0) }))
-                }
-                if notifier.denied {
-                    separator
-                    row(L("notify.denied")) {
-                        Button(L("notify.openSystem")) {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }
-                        .buttonStyle(FlatButtonStyle())
-                    }
                 }
                 separator
                 row(L("notify.audience")) {
@@ -70,6 +62,22 @@ struct NotificationSettingsTab: View {
         }
         .padding(.top, 8)
         .task { await notifier.refreshAuthorization() }
+        // Au retour de Réglages Système, l'état est relu.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await notifier.refreshAuthorization() }
+        }
+    }
+
+    private var permissionRow: some View {
+        let allowed = notifier.permission == .allowed
+        return row(L("notify.permission"), hint: allowed ? nil : L(notifier.permission == .notAsked ? "notify.notAsked" : "notify.denied")) {
+            if allowed {
+                Pill(text: L("notify.allowed"), color: Theme.green)
+                Button(L("notify.openSystem")) { Notifier.openSystemSettings() }.buttonStyle(FlatButtonStyle())
+            } else {
+                Button(L("notify.activate")) { notifier.activate() }.buttonStyle(FlatButtonStyle(kind: .primary))
+            }
+        }
     }
 
     private func add() {

@@ -59,7 +59,7 @@ The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. Whi
 
 ## Badge while quit
 
-Off by default, under Settings. When you turn it on, macOS adds a background item that counts unread mail in your inboxes every 5, 15 or 30 minutes and puts the number on the Dock icon. It only asks the server for the count, so no message is downloaded or marked. MAiLS has to be kept in the Dock.
+Off by default, under Settings. When you turn it on, macOS adds a background item that counts unread mail in your inboxes every 5, 15 or 30 minutes and puts the number on the Dock icon. It only asks the server for the count, so no message is downloaded or marked. MAiLS has to be kept in the Dock, and macOS must allow its notifications with the badge, otherwise Settings tells you.
 
 ## Accounts
 

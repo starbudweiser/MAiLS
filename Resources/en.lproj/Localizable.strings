@@ -762,7 +762,7 @@
 "notify.alerts" = "Alerts";
 "notify.enable" = "Notify me when a message arrives";
 "notify.enable.hint" = "Never for junk, ads or blocked senders. MAiLS must be running (the window can be closed).";
-"notify.denied" = "macOS does not allow alerts from MAiLS.";
+"notify.denied" = "Notifications or badge are off in System Settings.";
 "notify.openSystem" = "System Settings…";
 "notify.audience" = "Who";
 "notify.audience.everyone" = "Everyone";
@@ -817,3 +817,9 @@
 "badge.interval" = "Check mail";
 "badge.minutes" = "%d min";
 "badge.denied" = "macOS has turned off MAiLS's background item.";
+"badge.hidden" = "macOS is hiding the badge: allow MAiLS notifications and their badge.";
+"notify.system" = "macOS permission";
+"notify.permission" = "MAiLS notifications";
+"notify.activate" = "Turn on notifications…";
+"notify.allowed" = "Allowed";
+"notify.notAsked" = "macOS has not been asked yet.";

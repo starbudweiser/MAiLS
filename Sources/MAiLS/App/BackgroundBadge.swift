@@ -2,6 +2,7 @@ import AppKit
 import MAiLSCore
 import Observation
 import ServiceManagement
+import UserNotifications
 import os
 
 private let log = Logger(subsystem: "fr.stephan.mails", category: "badge")
@@ -26,6 +27,8 @@ final class BackgroundBadge {
     /// L'élément est désactivé dans Réglages Système.
     private(set) var needsApproval = false
     private(set) var error: String?
+    /// macOS cache la pastille tant que les notifications de MAiLS (ou leur pastille) sont coupées.
+    private(set) var badgeHidden = false
 
     nonisolated private static func savedInterval() -> Int {
         let value = UserDefaults.standard.integer(forKey: intervalKey)
@@ -46,16 +49,30 @@ final class BackgroundBadge {
         UserDefaults.standard.set(on, forKey: Self.enabledKey)
         if !on { Self.post("") }
         refresh()
+        // Les trois ensemble : macOS ne pose la question qu'une fois, les alertes en ont besoin aussi.
+        if on {
+            Task {
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                await checkBadgeAllowed()
+            }
+        }
     }
 
     /// Au lancement et à l'ouverture des réglages : l'état réel, et réinscription après un remplacement de l'appli.
     func refresh() {
-        guard enabled else { needsApproval = false; return }
+        guard enabled else { needsApproval = false; badgeHidden = false; return }
+        Task { await checkBadgeAllowed() }
         if service.status == .notRegistered || service.status == .notFound { try? service.register() }
         needsApproval = service.status == .requiresApproval
     }
 
     func openSystemSettings() { SMAppService.openSystemSettingsLoginItems() }
+
+    private func checkBadgeAllowed() async {
+        await Notifier.shared.refreshAuthorization()
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        badgeHidden = enabled && (settings.authorizationStatus == .denied || settings.badgeSetting == .disabled)
+    }
 
     /// Appli ouverte : le greffon reçoit le même nombre, pour qu'il reste juste dès qu'on la quitte.
     func appCounted(_ unread: Int) {

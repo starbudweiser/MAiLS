@@ -127,6 +127,14 @@ struct SettingsView: View {
                 Button(L("notify.openSystem")) { badge.openSystemSettings() }.buttonStyle(FlatButtonStyle())
             }
         }
+        if badge.badgeHidden {
+            divider
+            row {
+                Text(L("badge.hidden")).foregroundStyle(Theme.warning).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button(L("notify.activate")) { Notifier.shared.activate() }.buttonStyle(FlatButtonStyle())
+            }
+        }
         if let error = badge.error {
             divider
             row { Text(error).font(Theme.font(11)).foregroundStyle(Theme.warning); Spacer() }

@@ -17,8 +17,9 @@ final class Notifier: NSObject {
             if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: Self.key) }
         }
     }
-    /// macOS a refusé les alertes : on le dit dans les réglages.
-    var denied = false
+    /// Ce que macOS autorise pour MAiLS, montré dans les réglages.
+    enum Permission { case unknown, notAsked, allowed, incomplete }
+    var permission = Permission.unknown
 
     @ObservationIgnored weak var model: AppModel?
     /// Rouvre la fenêtre principale (fourni par la vue).
@@ -49,18 +50,40 @@ final class Notifier: NSObject {
 
     func setEnabled(_ on: Bool) {
         settings.enabled = on
-        guard on else { denied = false; return }
+        guard on else { return }
         since = Int64(Date().timeIntervalSince1970)
-        // `.badge` aussi : sans lui, macOS retirerait la pastille des non lus du Dock.
-        Task {
-            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-            denied = !granted
+        Task { await requestPermission() }
+    }
+
+    /// `.badge` aussi : sans lui, macOS retirerait la pastille des non lus du Dock.
+    private func requestPermission() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        await refreshAuthorization()
+    }
+
+    /// Bouton des réglages : macOS ne pose sa question qu'une fois, ensuite tout se passe dans Réglages Système.
+    func activate() {
+        if permission == .notAsked {
+            Task { await requestPermission() }
+        } else {
+            Self.openSystemSettings()
+        }
+    }
+
+    static func openSystemSettings() {
+        let id = Bundle.main.bundleIdentifier ?? "fr.stephan.mails"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=" + id) {
+            NSWorkspace.shared.open(url)
         }
     }
 
     func refreshAuthorization() async {
-        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        denied = settings.enabled && status == .denied
+        let current = await UNUserNotificationCenter.current().notificationSettings()
+        switch current.authorizationStatus {
+        case .notDetermined: permission = .notAsked
+        case .denied: permission = .incomplete
+        default: permission = current.alertSetting == .disabled || current.badgeSetting == .disabled ? .incomplete : .allowed
+        }
     }
 
     func check(accountID: Int64) async {
