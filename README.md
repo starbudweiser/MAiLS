@@ -17,9 +17,9 @@ A native macOS mail client written in Swift 6, for iCloud, Gmail and other IMAP 
 - Archives, moves to Trash, moves back to Inbox and marks as read or unread. A move waits 8 seconds before it reaches the server, so you can undo it.
 - Flags likely phishing and lists the reasons, disables the links of a flagged message, and groups advertising in its own view.
 - Blocks senders or whole domains, and imports the senders you already blocked in Apple Mail.
+- Writes, replies and forwards, with undo send, scheduled send and an outbox.
+- Groups replies into conversations.
 - Checks GitHub once a day for a new version.
-
-MAiLS cannot send mail yet.
 
 ## Safety
 
