@@ -54,4 +54,4 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v0.1.11, publiée le 03/12/2026** : sélection multiple, impression, correctifs de l’audit (voir `docs/PLAN_V2.md`).
 **Trois modes, v0.1.12 publiée le 03/12/2026** (maquette `maquettes/modes.html`) : Flux, Personnes, Tableau (`UI/Modes/`, `App/AppModel+Modes.swift`, `MAiLSCore/Modes/`, migration v14). Détails et écarts : `docs/PLAN_V2.md`. Les modes ne marquent jamais un message comme lu, sauf après une réponse envoyée du Flux.
 **v1.0.0, publiée le 03/12/2026**, après une batterie de tests dans les 4 langues (voir `docs/PLAN_V2.md`, qui liste ce que Stéphan reste à vérifier).
-**Suppression définitive faite le 03/12/2026, pas publiée** (1.0.1) : `App/AppModel+Delete.swift`, Corbeille et Indésirables seulement, toujours confirmée.
+**v1.0.1, publiée le 03/12/2026** : suppression définitive : `App/AppModel+Delete.swift`, Corbeille et Indésirables seulement, toujours confirmée.
