@@ -14,3 +14,12 @@ Les envois s'essaient sur un serveur local, jamais vers une vraie adresse sans l
 | 6 | Désabonnement, pisteurs, notifications (D, F) | List-Unsubscribe et List-Unsubscribe-Post |
 | 7 | Résumé, traduction, pièces jointes (E, G) | Modèles Apple sur le Mac ; boutons absents si indisponibles |
 | 8 | Module de fond pour la pastille quand MAiLS est quittée | Réglage désactivé au départ ; vérifier qu'un greffon de tuile du Dock marche avec le bac à sable avant de promettre |
+
+## Lot 8 : essai du 03/12/2026
+
+- Un greffon de tuile (`NSDockTilePlugIn`) se charge avec une appli en bac à sable signée Developer ID, installée dans
+  `~/Applications` (disque interne). Depuis un dossier du disque externe, le Dock le refuse (« not being trusted for binding »).
+- Un processus en bac à sable peut lui envoyer le nombre par `DistributedNotificationCenter` (chaîne dans `object`).
+- Essai fait appli lancée ; l'affichage sur l'icône d'une appli quittée reste à voir avec MAiLS gardée dans le Dock.
+- Essai fait sur un Mac où l'évaluation Gatekeeper est désactivée : à revoir avec la version notarisée.
+- Prévu : le même exécutable lancé sans interface par un agent `SMAppService`, qui ne lit que `STATUS` (non lus).
