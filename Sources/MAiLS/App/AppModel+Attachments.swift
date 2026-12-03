@@ -43,7 +43,10 @@ extension AppModel {
         do {
             let message = try await raw(folderID: ref.folderID, uid: ref.uid)
             let found = await Task.detached(priority: .userInitiated) { () -> [UInt8]? in
-                let listed = MIMEParser.parse(message).attachments
+                // Le plus souvent le rang est bon : une seule analyse du message.
+                let first = MIMEParser.parse(message, extract: ref.position)
+                let listed = first.attachments
+                if listed.indices.contains(ref.position), listed[ref.position].filename == ref.name { return first.extracted }
                 let position = listed.first { $0.position == ref.position && $0.filename == ref.name }?.position
                     ?? listed.first { $0.filename == ref.name }?.position
                     ?? (listed.indices.contains(ref.position) ? ref.position : nil)

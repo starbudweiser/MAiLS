@@ -31,9 +31,16 @@ extension AppModel {
     /// Les UID de chaque dossier ; une ligne regroupée vaut pour toute sa conversation.
     private func bulkUIDs(_ rows: [MessageSummary]) async -> [Int64: [UInt32]] {
         var found: [Int64: [UInt32]] = [:]
+        var threads: [Int64: [String]] = [:]
+        let grouped = query?.grouped == true && query?.filter == nil && query?.search == nil
         for row in rows {
             guard let folder = folderID(of: row) else { continue }
-            found[folder, default: []] += await rowUIDs(row, folderID: folder, uid: row.uid)
+            if grouped, row.threadCount > 1, let thread = row.threadID { threads[folder, default: []].append(thread) }
+            found[folder, default: []].append(row.uid)
+        }
+        for (folder, ids) in threads {
+            let uids = (try? await store.threadUIDs(ids, folderID: folder)) ?? []
+            found[folder] = Array(Set(found[folder, default: []] + uids))
         }
         return found
     }

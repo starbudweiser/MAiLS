@@ -42,7 +42,9 @@ public enum MessageDocument {
         let base = message.hasHTML ? message.originalHTML : HTMLSanitizer.wrapPlain("")
         let body = message.hasHTML ? nil : plainBody(message.readingText)
         guard let open = base.range(of: "<body>"), let close = base.range(of: "</body>", options: .backwards) else { return base }
+        // Les feuilles de style du message pourraient masquer ou réécrire l'en-tête (faux expéditeur dans le PDF).
         let inner = body ?? String(base[open.upperBound..<close.lowerBound])
+            .replacingOccurrences(of: "<style>[\\s\\S]*?</style>", with: "", options: .regularExpression)
         return String(base[..<open.upperBound]) + style + head + "<div class=\"mx-body\">" + inner + "</div>" + foot + String(base[close.lowerBound...])
     }
 

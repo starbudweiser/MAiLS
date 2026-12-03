@@ -103,9 +103,10 @@ final class Updater {
 
     /// La nouvelle appli doit être valide, signée par la même équipe, du même identifiant, et de la version annoncée.
     private func verify(_ app: URL, expecting version: String) async throws {
-        try await Self.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
-        let info = try await Self.run("/usr/bin/codesign", ["-dv", "--verbose=2", app.path])
-        guard info.contains("TeamIdentifier=\(Self.teamID)") else { throw UpdateError.badSignature }
+        // Exigence vérifiée par macOS : certificat Apple de la même équipe. Chercher l'équipe dans la sortie de
+        // `codesign -dv` se contournait avec une signature ad hoc portant ce texte comme identifiant.
+        let requirement = "anchor apple generic and certificate leaf[subject.OU] = \"\(Self.teamID)\""
+        try await Self.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", "-R=" + requirement, app.path])
         guard let plist = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
               plist["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               let v = plist["CFBundleShortVersionString"] as? String, v == version,

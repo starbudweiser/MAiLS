@@ -35,7 +35,8 @@ public enum HTMLText {
             if lineStart, quoteDepth > 0 { out += String(repeating: "> ", count: quoteDepth) }
             out += s
             lineStart = false
-            for i in linkStack.indices { linkStack[i].label += s }
+            // Liens jamais fermés : le libellé de chacun est borné, et leur nombre aussi (plus bas).
+            for i in linkStack.indices where linkStack[i].label.utf8.count < 200 { linkStack[i].label += s }
         }
         func hidden(_ attrs: [String: String]) -> Bool {
             if attrs["hidden"] != nil || attrs["aria-hidden"] == "true" { return true }
@@ -72,6 +73,7 @@ public enum HTMLText {
                 case "pre": blankLine(); preDepth += 1
                 case "td", "th": if !lineStart { pendingSpace = true }
                 case "a":
+                    if linkStack.count >= 16 { linkStack.removeFirst() }
                     if let href = attrs["href"], let url = safeLinkTarget(href) { linkStack.append((url, nil, "")) }
                     else { linkStack.append(("", nil, "")) }
                 case "img":

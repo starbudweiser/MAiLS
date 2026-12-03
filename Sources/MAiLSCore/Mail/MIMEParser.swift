@@ -94,7 +94,7 @@ public enum MIMEParser {
         if state.parts > maxParts || depth > maxDepth { state.truncated = true; return }
 
         if headers.type.hasPrefix("multipart/"), let boundary = headers.params["boundary"], !boundary.isEmpty {
-            for part in splitMultipart(body, boundary: boundary) {
+            for part in splitMultipart(body, boundary: boundary, limit: max(1, maxParts - state.parts + 1)) {
                 let (h, b) = splitHeaderBody(part)
                 walk(PartHeaders(HeaderParser.unfold(Array(h))), b, depth: depth + 1, state: &state, result: &result)
                 if state.truncated && state.parts > maxParts { return }
@@ -155,7 +155,7 @@ public enum MIMEParser {
     }
 
     /// Les parties d'un `multipart` : entre les lignes `--boundary` ; le préambule et l'épilogue sont ignorés.
-    static func splitMultipart(_ data: ArraySlice<UInt8>, boundary: String) -> [ArraySlice<UInt8>] {
+    static func splitMultipart(_ data: ArraySlice<UInt8>, boundary: String, limit: Int = maxParts) -> [ArraySlice<UInt8>] {
         let marker = Array(("--" + boundary).utf8)
         var parts: [ArraySlice<UInt8>] = []
         var partStart: Int?
@@ -177,7 +177,8 @@ public enum MIMEParser {
                         if end > start, data[end - 1] == 0x0D { end -= 1 }
                         parts.append(data[start..<max(start, end)])
                     }
-                    if isClose { return parts }
+                    // Au-delà, inutile de continuer à découper : un corps piégé en ferait des millions.
+                    if isClose || parts.count >= limit { return parts }
                     partStart = min(lineEnd + 1, data.endIndex)
                 }
             }

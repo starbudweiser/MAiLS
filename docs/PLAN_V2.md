@@ -23,3 +23,14 @@ Les envois s'essaient sur un serveur local, jamais vers une vraie adresse sans l
 - Essai fait appli lancée ; l'affichage sur l'icône d'une appli quittée reste à voir avec MAiLS gardée dans le Dock.
 - Essai fait sur un Mac où l'évaluation Gatekeeper est désactivée : à revoir avec la version notarisée.
 - Prévu : le même exécutable lancé sans interface par un agent `SMAppService`, qui ne lit que `STATUS` (non lus).
+
+## Audit du 03/12/2026 (sécurité, CPU, mémoire)
+
+Corrigé : date d'en-tête qui arrêtait l'appli, liens jamais fermés, vérification de la mise à jour, mots codés et en-têtes
+démesurés, multipart géant, feuilles de style du message dans le PDF, désabonnement vers le réseau local, types
+exécutables ; rafales de rafraîchissement, compteurs inchangés, minuterie de la boîte d'envoi, index (migrations v13 et
+cache v2).
+
+Restent : STARTTLS (TLS ajouté après coup, `SMTPClient.swift`) ; liste regroupée qui relit tout le dossier à chaque
+rechargement ; relecture du dossier Envoyés à chaque filtrage ; resynchro de tous les drapeaux à chaque changement IDLE ;
+Trousseau « data protection » ; port et clé de l'agent.

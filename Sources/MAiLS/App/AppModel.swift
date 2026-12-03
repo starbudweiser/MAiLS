@@ -156,6 +156,8 @@ final class AppModel {
 
     private var observers: [Int64: [Task<Void, Never>]] = [:]
     private var storeObserver: Task<Void, Never>?
+    @ObservationIgnored private var changedFolders: Set<Int64> = []
+    @ObservationIgnored private var changeFlush: Task<Void, Never>?
     private var openTask: Task<Void, Never>?
     private var openFolderTask: Task<Void, Never>?
     private var deferFolderOpen = false
@@ -287,13 +289,25 @@ final class AppModel {
         storeObserver = Task { [weak self] in
             guard let self else { return }
             await self.refreshFilterState()
+            // Une synchro envoie des rafales : on les regroupe au lieu de tout relire à chaque écriture.
             for await folderID in self.store.changes() {
-                await self.refreshAllFolders()
-                await self.refreshFilterState()
-                if self.attachmentsShown { self.reloadAttachments() }
-                if folderID == self.query?.folderID || self.query?.folderIDs?.contains(folderID) == true { self.listRevision += 1 }
+                self.changedFolders.insert(folderID)
+                if self.changeFlush == nil { self.changeFlush = Task { [weak self] in await self?.flushChanges() } }
             }
         }
+    }
+
+    private func flushChanges() async {
+        while !changedFolders.isEmpty {
+            try? await Task.sleep(for: .milliseconds(200))
+            let changed = changedFolders
+            changedFolders = []
+            await refreshAllFolders()
+            await refreshFilterState()
+            if attachmentsShown { reloadAttachments() }
+            if changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
+        }
+        changeFlush = nil
     }
 
     /// Fait d'un compte le compte courant : sa barre latérale, ses dossiers, ses commandes.
@@ -347,6 +361,12 @@ final class AppModel {
         if case .online = state { Task { await refreshAllFolders() } }
     }
 
+    private static func precedes(
+        _ a: (folder: FolderSummary, rank: Int, name: String), _ b: (folder: FolderSummary, rank: Int, name: String)
+    ) -> Bool {
+        a.rank != b.rank ? a.rank < b.rank : a.name.localizedStandardCompare(b.name) == .orderedAscending
+    }
+
     private static let roleOrder: [String] = FolderRole.syncOrder.map(\.rawValue)
 
     /// Cinq principaux dans l'ordre habituel, puis les indésirables, puis les autres dossiers par nom.
@@ -379,15 +399,18 @@ final class AppModel {
     func refreshAllFolders() async {
         for config in accounts {
             guard let id = config.id, let all = try? await store.folderSummaries(accountID: id) else { continue }
-            foldersByAccount[id] = all.sorted {
-                let (a, b) = (Self.rank($0), Self.rank($1))
-                return a != b ? a < b : $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending
-            }
+            // Noms décodés une fois par dossier, pas à chaque comparaison (environ 800 dossiers).
+            let keyed: [(folder: FolderSummary, rank: Int, name: String)] = all.map { ($0, Self.rank($0), $0.displayPath) }
+            let sorted: [FolderSummary] = keyed.sorted(by: Self.precedes).map(\.folder)
+            if foldersByAccount[id] != sorted { foldersByAccount[id] = sorted }
         }
         DockBadge.show(accounts.compactMap { $0.id.flatMap { foldersByAccount[$0] } })
         guard let id = account?.id else { return }
-        folders = foldersByAccount[id] ?? []
-        tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
+        // Rien n'a changé : la barre latérale n'est ni reconstruite ni redessinée.
+        if folders != foldersByAccount[id] ?? [] || tree.isEmpty {
+            folders = foldersByAccount[id] ?? []
+            tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
+        }
         if let unified {
             if query?.folderIDs != unifiedFolderIDs(unified) { rebuildQuery() }
         } else if box != nil || attachmentsShown {

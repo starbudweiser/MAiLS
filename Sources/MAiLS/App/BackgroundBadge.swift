@@ -47,7 +47,7 @@ final class BackgroundBadge {
         }
         enabled = on
         UserDefaults.standard.set(on, forKey: Self.enabledKey)
-        if !on { Self.post("") }
+        if on { repeatCount() } else { Self.post("") }
         refresh()
         // Les trois ensemble : macOS ne pose la question qu'une fois, les alertes en ont besoin aussi.
         if on {
@@ -75,7 +75,14 @@ final class BackgroundBadge {
     }
 
     /// Appli ouverte : le greffon reçoit le même nombre, pour qu'il reste juste dès qu'on la quitte.
+    @ObservationIgnored private var lastCount: Int?
+
+    func repeatCount() {
+        if let lastCount { appCounted(lastCount) }
+    }
+
     func appCounted(_ unread: Int) {
+        lastCount = unread
         if enabled { Self.post(unread > 0 ? String(unread) : "") }
     }
 

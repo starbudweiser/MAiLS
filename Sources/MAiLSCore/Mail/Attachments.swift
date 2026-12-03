@@ -13,6 +13,7 @@ public enum AttachmentKind: Int, Sendable, CaseIterable {
         .code: ["app", "command", "sh", "zsh", "bash", "csh", "tool", "scpt", "scptd", "applescript", "workflow", "action", "pkg", "mpkg",
                 "dmg", "iso", "jar", "py", "pyc", "rb", "pl", "php", "js", "mjs", "vbs", "ps1", "bat", "cmd", "exe", "msi", "com", "scr",
                 "terminal", "webloc", "inetloc", "fileloc", "url", "desktop", "html", "htm", "xhtml", "svg", "mht", "docm", "xlsm", "pptm",
+                "webarchive", "afploc", "smbloc", "ftploc", "vncloc", "jnlp", "shtml", "xht", "osax", "bundle", "dylib", "framework", "pkpass",
                 "mobileconfig", "prefpane", "kext", "plugin", "service", "shortcut", "apk", "lnk", "hta", "reg"],
     ]
 

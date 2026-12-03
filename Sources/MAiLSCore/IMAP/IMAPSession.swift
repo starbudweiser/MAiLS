@@ -215,9 +215,11 @@ public struct IMAPSession: Sendable {
                     case .simpleAttribute(let attribute):
                         current.apply(attribute)
                     case .streamingBegin(_, let byteCount):
-                        current.header.reserveCapacity(byteCount)
+                        current.header.reserveCapacity(min(byteCount, HeaderParser.maxHeaderBytes))
                     case .streamingBytes(let buffer):
-                        current.header.append(contentsOf: buffer.readableBytesView)
+                        if current.header.count < HeaderParser.maxHeaderBytes {
+                            current.header.append(contentsOf: buffer.readableBytesView)
+                        }
                     case .streamingEnd:
                         break
                     case .finish:

@@ -46,7 +46,11 @@ public enum HeaderParser {
         "REPLY-TO", "LIST-ID", "PRECEDENCE", "AUTHENTICATION-RESULTS",
     ]
 
+    static let maxHeaderBytes = 256 * 1024
+
     public static func parse(_ bytes: [UInt8]) -> ParsedHeaders {
+        // Des en-têtes démesurés ne sont lus qu'en partie.
+        let bytes = bytes.count > maxHeaderBytes ? Array(bytes.prefix(maxHeaderBytes)) : bytes
         var result = ParsedHeaders()
         for (name, value) in unfold(bytes) {
             switch name {
@@ -193,7 +197,8 @@ public enum HeaderParser {
         guard var charset = field(until: "?"), let enc = field(until: "?"), enc.count == 1 else { return nil }
         // Texte chiffré jusqu'à « ?= »
         let textStart = idx
-        guard let end = s[textStart...].range(of: "?=") else { return nil }
+        // Fenêtre bornée : des milliers de « =? » jamais refermés coûteraient un temps quadratique.
+        guard let end = s[textStart...].prefix(1_000).range(of: "?=") else { return nil }
         let payload = String(s[textStart..<end.lowerBound])
         if payload.contains(" ") { return nil }
         if let star = charset.firstIndex(of: "*") { charset = String(charset[..<star]) }  // RFC 2231 : langue
@@ -412,6 +417,8 @@ public enum HeaderParser {
               var year = Int(tokens[2])
         else { return nil }
         if year < 50 { year += 2000 } else if year < 100 { year += 1900 }
+        // Hors de ces bornes, le calcul en secondes déborderait et arrêterait l'appli.
+        guard (1900...9999).contains(year) else { return nil }
         let timeParts = tokens[3].split(separator: ":").compactMap { Int($0) }
         guard timeParts.count >= 2 else { return nil }
         let hour = timeParts[0], minute = timeParts[1], second = timeParts.count > 2 ? timeParts[2] : 0

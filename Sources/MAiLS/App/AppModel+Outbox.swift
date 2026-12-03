@@ -49,7 +49,7 @@ extension AppModel {
     }
 
     private func runOutbox() {
-        guard compose.ticker == nil else { return }
+        compose.ticker?.cancel()  // un nouvel envoi ne doit pas attendre la fin d'une longue pause
         compose.ticker = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.compose.outbox.contains(where: { $0.state == .waiting }) else { break }
@@ -63,10 +63,19 @@ extension AppModel {
                     case .wait: break
                     }
                 }
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: self.outboxPause())
             }
-            self?.compose.ticker = nil
+            if !Task.isCancelled { self?.compose.ticker = nil }
         }
+    }
+
+    /// Demi-seconde seulement quand un compte à rebours est à l'écran ; sinon jusqu'à la prochaine échéance (30 s au plus,
+    /// pour rattraper une mise en veille).
+    private func outboxPause() -> Duration {
+        let waiting = compose.outbox.filter { $0.state == .waiting }
+        if showsOutbox || waiting.contains(where: { !$0.scheduled }) { return .milliseconds(500) }
+        let next = waiting.map { $0.sendAt.timeIntervalSinceNow }.min() ?? 30
+        return .milliseconds(Int(min(max(next, 0.5), 30) * 1000))
     }
 
     @discardableResult

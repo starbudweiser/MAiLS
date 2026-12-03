@@ -48,4 +48,14 @@ extension MailStore {
                                arguments: [threadID, folderID]).map { UInt32(truncatingIfNeeded: $0) }
         }
     }
+
+    /// Les UID de plusieurs conversations d'un dossier, en une requête (sélection multiple).
+    public func threadUIDs(_ threadIDs: [String], folderID: Int64) async throws -> [UInt32] {
+        guard !threadIDs.isEmpty, let json = String(data: try JSONEncoder().encode(threadIDs), encoding: .utf8) else { return [] }
+        return try await pool.read { db in
+            try Int64.fetchAll(db, sql: """
+                SELECT uid FROM messages WHERE folder_id = ? AND hidden = 0 AND thread_id IN (SELECT value FROM json_each(?))
+                """, arguments: [folderID, json]).map { UInt32(truncatingIfNeeded: $0) }
+        }
+    }
 }

@@ -250,6 +250,13 @@ public final class MailStore: Sendable {
                                           PRIMARY KEY (message, position));
                 """)
         }
+        m.registerMigration("v13") { db in
+            // Compteurs des dossiers sans lire chaque ligne ; arrivées récentes sans parcourir la Réception.
+            try db.execute(sql: """
+                CREATE INDEX messages_counts ON messages(folder_id, hidden, flags);
+                CREATE INDEX messages_arrival ON messages(folder_id, internal_at);
+                """)
+        }
         return m
     }
 
@@ -307,14 +314,21 @@ public final class MailStore: Sendable {
     /// Enregistre les compteurs lus par `STATUS` (dossiers jamais ouverts : leurs messages ne sont pas en base).
     public func setFolderStatuses(accountID: Int64, _ statuses: [(path: String, counts: FolderCounts)]) async throws {
         guard !statuses.isEmpty else { return }
-        try await pool.write { db in
+        let changed = try await pool.write { db -> Int in
+            var changed = 0
             for s in statuses {
                 try db.execute(
-                    sql: "UPDATE folders SET status_messages = ?, status_unseen = ? WHERE account_id = ? AND path = ?",
+                    sql: """
+                        UPDATE folders SET status_messages = ?1, status_unseen = ?2 WHERE account_id = ?3 AND path = ?4
+                        AND (status_messages IS NOT ?1 OR status_unseen IS NOT ?2)
+                        """,
                     arguments: [s.counts.messages, s.counts.unseen, accountID, s.path])
+                changed += db.changesCount
             }
+            return changed
         }
-        hub.send(0)  // 0 : aucun dossier en particulier, seulement la liste des dossiers à relire
+        // Les centaines de dossiers inchangés d'un relevé ne doivent pas redessiner l'interface.
+        if changed > 0 { hub.send(0) }  // 0 : aucun dossier en particulier, seulement la liste des dossiers à relire
     }
 
     /// Épingle ou désépingle un dossier (réglage local, rien n'est écrit sur le serveur).

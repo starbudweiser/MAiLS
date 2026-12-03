@@ -24,6 +24,8 @@ public final class BodyCache: Sendable {
                 CREATE INDEX bodies_age ON bodies(fetched_at);
                 """)
         }
+        // La somme des tailles se lit dans l'index, sans parcourir les messages eux-mêmes.
+        migrator.registerMigration("v2") { db in try db.execute(sql: "CREATE INDEX bodies_size ON bodies(size)") }
         try migrator.migrate(pool)
     }
 

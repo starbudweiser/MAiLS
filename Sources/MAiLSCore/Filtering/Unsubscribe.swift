@@ -34,6 +34,42 @@ public enum Unsubscribe {
         return !["localhost", "local", "internal", "lan", "home.arpa"].contains { name == $0 || name.hasSuffix("." + $0) }
     }
 
+    /// Un nom public peut désigner une adresse privée : on regarde où il mène avant d'écrire.
+    static func resolvesToPrivateNetwork(_ host: String) async -> Bool {
+        await Task.detached(priority: .userInitiated) {
+            var hints = addrinfo()
+            hints.ai_socktype = SOCK_STREAM
+            var list: UnsafeMutablePointer<addrinfo>?
+            guard getaddrinfo(host, nil, &hints, &list) == 0 else { return false }  // la requête échouera d'elle-même
+            defer { freeaddrinfo(list) }
+            var next = list
+            while let entry = next {
+                var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(entry.pointee.ai_addr, entry.pointee.ai_addrlen, &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0,
+                   isPrivateAddress(String(decoding: text.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) {
+                    return true
+                }
+                next = entry.pointee.ai_next
+            }
+            return false
+        }.value
+    }
+
+    static func isPrivateAddress(_ address: String) -> Bool {
+        let text = address.lowercased()
+        if text.contains(":") {
+            if text.hasPrefix("::ffff:") { return isPrivateAddress(String(text.dropFirst(7))) }
+            return text == "::" || text == "::1" || ["fc", "fd", "fe8", "fe9", "fea", "feb"].contains { text.hasPrefix($0) }
+        }
+        let parts = text.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 4 else { return false }
+        switch (parts[0], parts[1]) {
+        case (0, _), (10, _), (127, _), (169, 254), (192, 168): return true
+        case (172, 16...31), (100, 64...127): return true
+        default: return false
+        }
+    }
+
     public static func request(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.httpMethod = "POST"
@@ -45,6 +81,9 @@ public enum Unsubscribe {
 
     /// Envoie la demande : ni cookie, ni identifiant, ni redirection suivie (RFC 8058).
     public static func post(_ url: URL) async throws {
+        if url.scheme?.lowercased() == "https", await resolvesToPrivateNetwork(url.host(percentEncoded: false) ?? "") {
+            throw Failure.network("local")
+        }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
