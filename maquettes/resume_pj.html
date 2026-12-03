@@ -125,6 +125,14 @@ textarea{width:100%;height:230px;background:none;border:0;outline:0;resize:none;
 .apercu{width:620px;height:560px;background:#2c2c31;border-radius:12px;box-shadow:0 18px 60px #0009;display:flex;flex-direction:column;color:#fff}
 .apercu header{padding:10px 14px;font-size:12.5px;font-weight:600;text-align:center}
 .apercu div{margin:0 14px 14px;flex:1;background:#fff;border-radius:6px;color:#222;padding:30px;font-size:12px;line-height:1.7}
+/* taille des icônes : pastilles, pictogrammes, avatars ; le texte ne change pas */
+.tuile svg,.btn svg{width:14px;height:14px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--pb);color:var(--pi);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.msg.avec{display:flex;gap:10px;align-items:center}.msg.avec>section{min-width:0;flex:1}
+.f.t1 .tuile{width:30px;height:30px}.f.t1 .tuile svg{width:18px;height:18px}.f.t1 .btn svg{width:17px;height:17px}.f.t1 .ligne{min-height:42px}.f.t1 .av{width:38px;height:38px;font-size:13px}
+.f.t2 .tuile{width:36px;height:36px}.f.t2 .tuile svg{width:22px;height:22px}.f.t2 .btn svg{width:20px;height:20px}.f.t2 .ligne{min-height:48px}.f.t2 .av{width:44px;height:44px;font-size:15px}
+.reglage{position:absolute;right:30px;bottom:30px;width:520px;background:var(--float);border-radius:18px;box-shadow:0 18px 50px #0006;padding:14px 18px;z-index:6}
+.reglage .row{padding:6px 0}.reglage .seg{margin:0 0 0 auto}.reglage small{display:block;color:var(--mut);font-size:11px}
 </style></head><body>
 <div class="outils"><div class="groupe" id="ecrans"></div>
 <div class="groupe" id="themes"><button data-t="" aria-pressed="true">Sombre</button><button data-t="clair" aria-pressed="false">Clair sable</button></div></div>
@@ -136,7 +144,8 @@ const E={
  traduction:["3. Traduction","Le texte est remplacé sur place, par la traduction de macOS, sur ce Mac. « Voir l'original » revient en arrière. La première fois, macOS peut proposer de télécharger la langue."],
  pj:["4. Pièces jointes","Sous le message : aperçu et enregistrement, un fichier ou tous. Programmes et scripts : ni aperçu ni ouverture, enregistrement après confirmation."],
  apercu:["5. Aperçu","La fenêtre Coup d'œil de macOS (barre d'espace). Son apparence est celle du système."],
- toutes:["6. Toutes les pièces","Nouvelle boîte, pour la Réception, les Envoyés et l'Archive de tous les comptes. Les noms viennent du serveur, sans télécharger les fichiers ; un fichier n'est lu qu'à l'aperçu ou à l'enregistrement."]};
+ toutes:["6. Toutes les pièces","Nouvelle boîte, pour la Réception, les Envoyés et l'Archive de tous les comptes. Les noms viennent du serveur, sans télécharger les fichiers ; un fichier n'est lu qu'à l'aperçu ou à l'enregistrement."],
+ taille:["7. Taille des icônes","Réglages › Général › Apparence. Trois tailles, appliquées tout de suite aux pastilles, aux pictogrammes des boutons et aux avatars. Le texte garde sa taille. Essayez les trois."]};
 const IC={
  inbox:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>',
  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
@@ -151,8 +160,8 @@ const IC={
  code:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
  spark:'<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>',
  pen:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'};
-const ic=(n,t=14)=>`<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${IC[n]}</svg>`;
-let e="boutons";const $=s=>document.querySelector(s),f=$("#f");
+const ic=(n,t=14)=>`<svg viewBox="0 0 24 24" width="${t}" height="${t}" data-i fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${IC[n]}</svg>`;
+let e="boutons",taille=0;const $=s=>document.querySelector(s),f=$("#f");
 const msg=(n,h,s,p,on="")=>`<div class="msg ${on}"><div><span>${n}</span><small>${h}</small></div><div style="font-weight:400">${s}</div><p>${p}</p></div>`;
 const d=(i,n,x="",on="")=>`<div class="ligne ${on}"><span class="tuile">${i}</span>${n}<b>${x}</b></div>`;
 const lateral=()=>{const t=e==="toutes";return `<aside><div class="feux"><i></i><i></i><i></i><span class="marque" style="padding:0 0 0 10px">MA<em>i</em>LS</span></div><div class="titre">Boîtes</div>${d(ic("inbox"),"Réception","4",t?"":"on")}${d(ic("send"),"Envoyés")}${d(ic("clock"),"Reportés","2")}${d(ic("bell"),"À relancer")}${d(ic("clip"),"Pièces jointes","",t?"on":"")}${d(ic("box"),"Archive")}</aside>`};
@@ -163,6 +172,9 @@ const rang=(on)=>`<div class="rang"><button class="btn">Reporter ▾</button><bu
 const en=`<p>Hi,<br>the shoot moves to Thursday 12 at 8 am, same studio. Could you bring the two 85 mm lenses and confirm the invoice amount before Tuesday?<br>Thanks,<br>Emma</p>`;
 const fr=`<p>Bonjour,<br>la séance est déplacée au jeudi 12 à 8 h, même studio. Peux-tu apporter les deux objectifs de 85 mm et confirmer le montant de la facture avant mardi ?<br>Merci,<br>Emma</p>`;
 const file=(i,n,t,extra="")=>`<div class="pj"><span class="tuile">${i}</span><span class="nom">${n}<small>${t}</small></span><span class="pousse"></span>${extra||'<button class="btn" data-va="apercu">Aperçu</button><button class="btn">Enregistrer…</button>'}</div>`;
+const av=(i,n,h,o,p,on="")=>`<div class="msg avec ${on}"><span class="av">${i}</span><section><div><span>${n}</span><small>${h}</small></div><div style="font-weight:400">${o}</div><p>${p}</p></section></div>`;
+const listeAv=()=>`<div class="liste">${av("EL","Emma Larsson","09:42","Shooting schedule","Hi, here is the plan…","on")}${av("CM","Claire Martin","08:15","Devis","Peux-tu me renvoyer le devis ?")}${av("AN","Atelier Nord","Hier","Facture 2026-118","Veuillez trouver ci-joint…")}</div>`;
+const reglage=()=>`<div class="reglage"><div class="row"><span>Taille des icônes<small>Pastilles, boutons et avatars</small></span><div class="seg">${["Normale","Grande","Très grande"].map((x,i)=>`<button class="${i===taille?"on":""}" data-s="${i}">${x}</button>`).join("")}</div></div></div>`;
 const pieces=`<div class="rang" style="margin-top:18px"><b style="font-size:11px;color:var(--mut)">PIÈCES JOINTES</b><span class="pousse"></span><button class="btn" style="height:30px">Tout enregistrer…</button></div>${file(ic("doc"),"planning-jeudi.pdf","PDF · 84 Ko")}${file(ic("image"),"studio.jpg","Image · 2,1 Mo")}${file(ic("code"),"installer.command","Script · 3 Ko",'<span class="pill">Peut exécuter du code</span><button class="btn">Enregistrer…</button>')}`;
 function lecture(){
  if(e==="resume")return tete+qui+rang("r")+`<div class="carte"><header><b>Résumé</b><span class="pill ok">Sur ce Mac · à vérifier</span></header><ul><li>La séance passe au jeudi 12 à 8 h, même studio.</li><li>Apporter les deux objectifs de 85 mm.</li><li>Confirmer le montant de la facture avant mardi.</li></ul></div>`+en;
@@ -173,11 +185,13 @@ const ligne=(i,n,m,on="")=>`<div class="pj ${on}"><span class="tuile">${i}</span
 const toutes=()=>`<div class="tout"><div class="rang" style="margin:0 0 8px"><h3 style="font-size:19px;color:var(--strong)">Pièces jointes</h3><small style="color:var(--mut)">128 fichiers</small><span class="pousse"></span><div class="seg">${["Tout","Images","Documents","Archives"].map((x,i)=>`<button class="${i?"":"on"}">${x}</button>`).join("")}</div></div>${ligne(ic("doc"),"planning-jeudi.pdf","Emma Larsson · Shooting schedule · 84 Ko · aujourd'hui","on")}${ligne(ic("image"),"studio.jpg","Emma Larsson · Shooting schedule · 2,1 Mo · aujourd'hui")}${ligne(ic("doc"),"Facture-2026-118.pdf","Atelier Nord · Facture 2026-118 · 84 Ko · hier")}${ligne(ic("sheet"),"budget.xlsx","Claire Martin · Devis · 36 Ko · lundi")}${ligne(ic("zip"),"rushes.zip","Paul Durand · Photos · 12 Mo · 28 nov.")}</div>`;
 const apercu=`<div class="voile"><div class="apercu"><header>planning-jeudi.pdf</header><div><b style="font-size:16px">Planning · jeudi 12</b><br>08:00 Installation<br>09:30 Portraits<br>12:00 Pause<br>13:00 Produits</div></div></div>`;
 function rendre(){
- f.innerHTML=lateral()+`<main><div class="barre"><div class="capsule"><button class="btn pri">${ic("pen",13)} Écrire</button><button class="btn">Répondre</button></div><div class="capsule pousse"><button class="btn">Signatures</button></div></div><div class="vue">${e==="toutes"?toutes():liste()+`<div class="lecture">${lecture()}</div>`}</div></main>`+(e==="apercu"?apercu:"");
+ f.innerHTML=lateral()+`<main><div class="barre"><div class="capsule"><button class="btn pri">${ic("pen",13)} Écrire</button><button class="btn">Répondre</button></div><div class="capsule pousse"><button class="btn">Signatures</button></div></div><div class="vue">${e==="toutes"?toutes():(e==="taille"?listeAv():liste())+`<div class="lecture">${lecture()}</div>`}</div></main>`+(e==="apercu"?apercu:"")+(e==="taille"?reglage():"");
+ f.classList.remove("t1","t2");if(e==="taille"&&taille)f.classList.add("t"+taille);
  $("#exp").textContent=E[e][1];$("#ecrans").innerHTML=Object.entries(E).map(([k,v])=>`<button data-va="${k}" aria-pressed="${k===e}">${v[0]}</button>`).join("")}
 document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.t!==undefined){f.className="f "+d.t;document.querySelectorAll("#themes button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
- if(d.va){e=d.va;rendre()}});
+ if(d.t!==undefined){f.className="f "+d.t;document.querySelectorAll("#themes button").forEach(x=>x.setAttribute("aria-pressed",x===b));rendre()}
+ if(d.va){e=d.va;rendre()}
+ if(d.s!==undefined){taille=+d.s;rendre()}});
 function ajuster(){const k=Math.min(1,(innerWidth-40)/1180);f.style.transform=`scale(${k})`;$("#cadre").style.height=800*k+"px";$("#cadre").style.width=1180*k+"px"}
 addEventListener("resize",ajuster);ajuster();rendre();
 </script></body></html>
