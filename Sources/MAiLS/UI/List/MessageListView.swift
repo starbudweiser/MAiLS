@@ -261,7 +261,8 @@ struct MessageListView: NSViewRepresentable {
 }
 
 /// Clavier de la liste : `J` / `K` (ou les flèches) pour se déplacer, `E` archiver, `#` ou ⌫ corbeille, `M` lu / non lu,
-/// `Z` annuler le dernier déplacement.
+/// `Z` annuler le dernier déplacement,
+/// `C` écrire, `R` répondre, `A` répondre à tous, `F` transférer.
 private final class ListTableView: NSTableView {
     weak var model: AppModel?
 
@@ -279,6 +280,10 @@ private final class ListTableView: NSTableView {
         case "#", "\u{7F}": if !event.isARepeat { model?.move(toRole: "trash") }
         case "m": if !event.isARepeat { model?.toggleRead() }
         case "z": if !event.isARepeat { model?.undoMove() }
+        case "c": if !event.isARepeat { model?.writeMessage() }
+        case "r": if !event.isARepeat { model?.answer(.reply) }
+        case "a": if !event.isARepeat { model?.answer(.replyAll) }
+        case "f": if !event.isARepeat { model?.answer(.forward) }
         default:
             super.keyDown(with: event)
         }

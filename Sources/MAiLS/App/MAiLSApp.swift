@@ -34,6 +34,9 @@ struct MAiLSApp: App {
                 Button(L("menu.about")) { About.show() }
                 }
             UpdateCommands()
+            CommandGroup(replacing: .newItem) {
+                Button(L("compose.new")) { model.writeMessage() }.keyboardShortcut("n").disabled(!model.canCompose)
+            }
             CommandGroup(after: .textEditing) {
                 Button(L("menu.search")) { model.focusSearch() }.keyboardShortcut("f")
                 Button(L("menu.jump")) { model.focusJump() }.keyboardShortcut("j")
@@ -43,6 +46,10 @@ struct MAiLSApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .option])
             }
             CommandMenu(L("menu.message")) {
+                Button(L("compose.reply")) { model.answer(.reply) }.disabled(!model.canAnswer)
+                Button(L("compose.replyAll")) { model.answer(.replyAll) }.disabled(!model.canAnswer)
+                Button(L("compose.forward")) { model.answer(.forward) }.disabled(!model.canAnswer)
+                Divider()
                 Button(L("action.archive")) { model.move(toRole: "archive") }
                     .keyboardShortcut("a", modifiers: [.command, .control]).disabled(!model.canMove(toRole: "archive"))
                 Button(L("action.trash")) { model.move(toRole: "trash") }.disabled(!model.canMove(toRole: "trash"))

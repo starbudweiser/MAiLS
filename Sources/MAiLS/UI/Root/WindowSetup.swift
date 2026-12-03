@@ -27,7 +27,7 @@ struct WindowConfigurator: NSViewRepresentable {
             window.titleVisibility = .hidden  // le titre reste défini (Mission Control, menu Fenêtre)
             window.titlebarSeparatorStyle = .none
             window.isMovableByWindowBackground = false
-            window.minSize = NSSize(width: 1032, height: 640)
+            window.minSize = NSSize(width: 1100, height: 640)
             window.setContentSize(NSSize(width: 1180, height: 760))
             window.centerOnPointerScreen()
             let center = NotificationCenter.default

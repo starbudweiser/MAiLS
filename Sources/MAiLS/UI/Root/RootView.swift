@@ -41,6 +41,8 @@ struct RootView: View {
             ExportedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             if model.sorting.picking { MoveSheet() }
             if model.exporting { PDFExportSheet() }
+            SentToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            if model.compose.isOpen { ComposeSheet() }
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
         }
@@ -50,7 +52,14 @@ struct RootView: View {
             AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)
         }
         .task { await model.start() }
-        .onOpenURL { url in if let link = Mailto(url) { model.mailto = (link, url) } }
+        .onOpenURL { url in if let link = Mailto(url) {
+                // Avec un serveur d'envoi connu, le lien ouvre un message prêt à relire ; sinon la fiche à copier.
+                if model.canCompose, model.smtpEndpoint != nil {
+                    model.writeMessage(to: (link.to + link.cc).joined(separator: ", "), subject: link.subject, body: link.body)
+                } else {
+                    model.mailto = (link, url)
+                }
+            } }
     }
 
     private var content: some View {
@@ -87,6 +96,16 @@ private struct ToolbarRow: View {
                 IconButton(symbol: "sidebar.left", label: L("sidebar.show")) { model.toggleSidebar() }
             }
             if let folder = model.selectedFolder { FolderCapsule(folder: folder).layoutPriority(1) }
+            HStack(spacing: 6) {
+                Button { model.writeMessage() } label: { Label(L("compose.new"), systemImage: "square.and.pencil") }
+                    .buttonStyle(FlatButtonStyle(kind: .primary)).fixedSize().help(L("compose.new") + " (⌘N)")
+                IconButton(symbol: "arrowshape.turn.up.left", label: L("compose.reply"), size: 34, radius: Theme.R.button, fill: Theme.control) {
+                    model.answer(.reply)
+                }
+                .disabled(!model.canAnswer)
+            }
+            .padding(5)
+            .surface(Theme.panel, radius: Theme.R.capsule)
             Spacer(minLength: 0)
             Button { model.openSignatures() } label: {
                 HStack(spacing: 8) {
@@ -100,7 +119,7 @@ private struct ToolbarRow: View {
             }
             .buttonStyle(.plain)
             .help(L("sig.open.help"))
-            SyncPill()
+            SyncPill().fixedSize()
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
                 TextField(L("toolbar.search"), text: $model.searchText)
@@ -118,7 +137,8 @@ private struct ToolbarRow: View {
             }
             .font(Theme.font(13))
             .padding(.horizontal, 12)
-            .frame(width: 260, height: 36)
+            .frame(minWidth: 130, idealWidth: 260, maxWidth: 260)
+            .frame(height: 36)
             .surface(Theme.panel, radius: Theme.R.capsule)
             .overlay(RoundedRectangle(cornerRadius: Theme.R.capsule, style: .continuous)
                 .strokeBorder(searchFocused ? Theme.accent : .clear, lineWidth: 2).allowsHitTesting(false))

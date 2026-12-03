@@ -20,6 +20,7 @@ final class AppModel {
     let bodyCache: BodyCache
     let secrets: KeychainSecretStore
 
+    let compose = ComposeState()
     private(set) var account: AccountConfig?
     private(set) var session: AccountSession?
     private(set) var syncState: AccountSession.State = .stopped
@@ -494,6 +495,8 @@ final class AppModel {
         try? secrets.deletePassword(for: account.secretKey)
         try? await store.deleteAccount(id: id)
         try? await bodyCache.clear()
+        compose.draft = nil
+        DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true)).deleteAll()
         self.account = nil
         folders = []
         DockBadge.show([])

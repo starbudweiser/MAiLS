@@ -64,6 +64,13 @@ private struct MessageContent: View {
                     .buttonStyle(FlatButtonStyle(compact: true)).fixedSize().help(L("pdf.menu") + " (⇧⌘E)")
             }
             .padding(.bottom, 10)
+            HStack(spacing: 8) {
+                Button(L("compose.reply")) { model.answer(.reply) }.buttonStyle(FlatButtonStyle(kind: .primary, compact: true))
+                Button(L("compose.replyAll")) { model.answer(.replyAll) }.buttonStyle(FlatButtonStyle(compact: true))
+                Button(L("compose.forward")) { model.answer(.forward) }.buttonStyle(FlatButtonStyle(compact: true))
+            }
+            .disabled(!model.canAnswer)
+            .padding(.bottom, 10)
             VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
                 if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }

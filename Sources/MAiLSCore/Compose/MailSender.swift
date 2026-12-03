@@ -23,7 +23,7 @@ extension Draft {
         var html: String?
         var files = attachments
         if let signature {
-            text += "\n\n-- \n\(signature.text)"
+            text += signature.text.hasPrefix("--") ? "\n\n\(signature.text)" : "\n\n-- \n\(signature.text)"
             let style = "font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap"
             var page = "<!doctype html><html><body><div style=\"\(style)\">\(Self.escaped(written))</div><br>\(signature.html)"
             if !quoted.isEmpty { page += "<br><div style=\"\(style)\">\(Self.escaped(quoted))</div>" }

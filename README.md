@@ -51,17 +51,24 @@ Right-click a message to see up to three folders suggested from the way you have
 
 ## Default email app
 
-Settings › General can make MAiLS the default app for mailto links. MAiLS cannot send yet, so such a link shows the address and subject, which you can copy or pass to Mail.
+Settings can make MAiLS the default app for `mailto:` links. Such a link opens a message for you to review before sending.
 
 ## Window and Dock
 
 The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. While it runs, the Dock icon shows the number of unread messages in the inbox.
+
+## Writing and sending
+
+Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (iCloud: smtp.mail.me.com, port 587) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. Undo and scheduled sending are not there yet.
 
 ## Keyboard
 
 | Keys | Action |
 | --- | --- |
 | `J` / `K` | Next / previous message |
+| `C` or `⌘N` | New message |
+| `R` / `A` / `F` | Reply / reply all / forward |
+| `⇧⌘D` | Send |
 | `E` | Archive |
 | `#` or `⌫` | Move to Trash |
 | `M` | Read / unread |

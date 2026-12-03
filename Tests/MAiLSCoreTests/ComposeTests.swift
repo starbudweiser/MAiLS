@@ -71,7 +71,7 @@ import Testing
         draft.to = "claire@exemple.fr"
         draft.body = "D'accord <ok>.\n\nClaire a écrit :\n> Salut"
         draft.quoteHeader = "Claire a écrit :"
-        let signature = RenderedSignature(html: "<table><tr><td>Camille</td></tr></table>", text: "Camille", attachments: [])
+        let signature = RenderedSignature(html: "<table><tr><td>Camille</td></tr></table>", text: "-- \nCamille", attachments: [])
         let message = draft.message(from: MailAddress(name: nil, email: "moi@exemple.fr"), signature: signature)
         #expect(message.text == "D'accord <ok>.\n\n-- \nCamille\n\nClaire a écrit :\n> Salut")
         #expect(message.html?.contains("D'accord &lt;ok&gt;.</div><br><table>") == true)
