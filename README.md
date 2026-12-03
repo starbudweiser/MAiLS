@@ -57,6 +57,10 @@ Settings can make MAiLS the default app for `mailto:` links. Such a link opens a
 
 The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. While it runs, the Dock icon shows the number of unread messages in the inbox.
 
+## Badge while quit
+
+Off by default, under Settings. When you turn it on, macOS adds a background item that counts unread mail in your inboxes every 5, 15 or 30 minutes and puts the number on the Dock icon. It only asks the server for the count, so no message is downloaded or marked. MAiLS has to be kept in the Dock.
+
 ## Accounts
 
 Add several accounts: iCloud, Gmail, Yahoo, Orange, Free, Fastmail, Infomaniak, or any IMAP server (encrypted connections only). With two or more, the sidebar shows a common Inbox and Sent, and a colour stripe tells which account a message came from. Passwords stay in the Keychain. Outlook and Hotmail are not supported yet, since Microsoft requires its own sign-in page. The optional agent sees the first account only.

@@ -810,3 +810,10 @@
 "ai.translated" = "Translated from %@, on this Mac";
 "ai.translation.failed" = "Translation failed.";
 "ai.original" = "Show original";
+
+"badge.group" = "When MAiLS is quit";
+"badge.enable" = "Keep the unread badge up to date";
+"badge.enable.hint" = "MAiLS must be kept in the Dock";
+"badge.interval" = "Check mail";
+"badge.minutes" = "%d min";
+"badge.denied" = "macOS has turned off MAiLS's background item.";

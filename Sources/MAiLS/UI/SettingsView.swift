@@ -56,6 +56,7 @@ struct SettingsView: View {
             }
             group(L("colors.title")) { ColorSettingsRows() }
             group(L("default.group")) { DefaultClientRows() }
+            group(L("badge.group")) { badgeRows }
             group(L("upd.title")) {
                 row {
                     Text(L("upd.autoShort"))
@@ -94,6 +95,41 @@ struct SettingsView: View {
         case .downloading: L("upd.downloading")
         case .ready(let v): L("upd.ready", v)
         case .failed(let e): L("upd.failed", e)
+        }
+    }
+
+    @ViewBuilder private var badgeRows: some View {
+        let badge = BackgroundBadge.shared
+        row {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L("badge.enable"))
+                Text(L("badge.enable.hint")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Toggle(L("badge.enable"), isOn: Binding(get: { badge.enabled }, set: { badge.setEnabled($0) }))
+                .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+        }
+        .onAppear { badge.refresh() }
+        if badge.enabled {
+            divider
+            row {
+                Text(L("badge.interval"))
+                Spacer()
+                Segmented(options: BackgroundBadge.intervals, selection: badge.interval, label: { L("badge.minutes", $0) },
+                          onSelect: { badge.interval = $0 })
+            }
+        }
+        if badge.needsApproval {
+            divider
+            row {
+                Text(L("badge.denied")).foregroundStyle(Theme.warning)
+                Spacer()
+                Button(L("notify.openSystem")) { badge.openSystemSettings() }.buttonStyle(FlatButtonStyle())
+            }
+        }
+        if let error = badge.error {
+            divider
+            row { Text(error).font(Theme.font(11)).foregroundStyle(Theme.warning); Spacer() }
         }
     }
 

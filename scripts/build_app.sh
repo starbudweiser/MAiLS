@@ -27,6 +27,36 @@ for b in "$BIN"/*.bundle(N); do cp -R "$b" "$APP/Contents/Resources/"; done   # 
 ICON_KEY=""
 if [ -f assets/MAiLS.icns ]; then cp assets/MAiLS.icns "$APP/Contents/Resources/AppIcon.icns"; ICON_KEY="<key>CFBundleIconFile</key><string>AppIcon</string>"; fi
 
+# Pastille quand MAiLS est quittée : greffon de tuile du Dock et agent (même exécutable, sans interface).
+PLUGIN="$APP/Contents/PlugIns/MAiLSDockTile.docktileplugin"
+mkdir -p "$PLUGIN/Contents/MacOS" "$APP/Contents/Library/LaunchAgents"
+swiftc -O -target arm64-apple-macos15.0 -swift-version 5 -parse-as-library -emit-library -Xlinker -bundle \
+  -module-name MAiLSDockTile -o "$PLUGIN/Contents/MacOS/MAiLSDockTile" DockPlugin/DockTile.swift
+cat > "$PLUGIN/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>MAiLSDockTile</string>
+<key>CFBundleIdentifier</key><string>$BUNDLE_ID.dockplugin</string>
+<key>CFBundlePackageType</key><string>BNDL</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>NSPrincipalClass</key><string>MAiLSDockTile</string>
+</dict></plist>
+PLIST
+cat > "$APP/Contents/Library/LaunchAgents/$BUNDLE_ID.badge.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$BUNDLE_ID.badge</string>
+<key>BundleProgram</key><string>Contents/MacOS/MAiLS</string>
+<key>ProgramArguments</key><array><string>MAiLS</string><string>--badge</string></array>
+<key>AssociatedBundleIdentifiers</key><array><string>$BUNDLE_ID</string></array>
+<key>RunAtLoad</key><true/>
+<key>StartInterval</key><integer>300</integer>
+<key>ProcessType</key><string>Background</string>
+</dict></plist>
+PLIST
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -45,6 +75,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSDockTilePlugIn</key><string>MAiLSDockTile.docktileplugin</string>
 <key>NSContactsUsageDescription</key><string>MAiLS reads your contacts to show the names of the blocked senders you import.</string>
 $ICON_KEY
 </dict></plist>

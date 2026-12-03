@@ -810,3 +810,10 @@
 "ai.translated" = "Traduit (%@), sur ce Mac";
 "ai.translation.failed" = "La traduction n'a pas abouti.";
 "ai.original" = "Voir l'original";
+
+"badge.group" = "Quand MAiLS est quittée";
+"badge.enable" = "Garder la pastille des non lus à jour";
+"badge.enable.hint" = "MAiLS doit être gardée dans le Dock";
+"badge.interval" = "Relever le courrier";
+"badge.minutes" = "%d min";
+"badge.denied" = "macOS a désactivé le module de fond de MAiLS.";

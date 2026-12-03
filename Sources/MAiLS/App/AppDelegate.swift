@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         Notifier.shared.install()
         AppModel.clearPreviews()
+        BackgroundBadge.shared.refresh()
     }
     func applicationWillTerminate(_ notification: Notification) { AppModel.clearPreviews() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -16,5 +17,6 @@ enum DockBadge {
     @MainActor static func show(_ accounts: [[FolderSummary]]) {
         let unread = accounts.reduce(0) { $0 + ($1.first { $0.role == "inbox" }?.unreadCount ?? 0) }
         NSApp.dockTile.badgeLabel = unread > 0 ? String(unread) : nil
+        BackgroundBadge.shared.appCounted(unread)
     }
 }
