@@ -61,6 +61,14 @@ The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. Whi
 
 Add several accounts: iCloud, Gmail, Yahoo, Orange, Free, Fastmail, Infomaniak, or any IMAP server (encrypted connections only). With two or more, the sidebar shows a common Inbox and Sent, and a colour stripe tells which account a message came from. Passwords stay in the Keychain. Outlook and Hotmail are not supported yet, since Microsoft requires its own sign-in page. The optional agent sees the first account only.
 
+## Conversations
+
+Replies are grouped into one line with the number of messages; earlier ones are folded above the message you are reading. Grouping follows the reply headers, never the subject. Archiving or deleting a grouped line moves every message of that conversation in the folder, and can be undone. You can turn grouping off in Settings.
+
+## Colours
+
+Three colour sets in Settings (soft, matte, plain), for the whole window or separately for the sidebar, the message list and the rest.
+
 ## Writing and sending
 
 Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (TLS or STARTTLS) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. You can undo a send for 10, 20 or 30 seconds (⌘Z), or schedule it. Waiting messages sit in the Outbox. Scheduled messages only leave while MAiLS is open; anything overdue at the next launch, or interrupted mid-send, waits for your confirmation.

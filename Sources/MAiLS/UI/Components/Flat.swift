@@ -19,18 +19,20 @@ extension View {
     }
 }
 
-/// Pastille colorée portant un pictogramme blanc.
+/// Pastille portant un pictogramme, dans le jeu de couleurs de sa zone.
 struct Tile: View {
     let symbol: String
     let color: Color
     var size: CGFloat = 24
+    @Environment(\.colorZone) private var zone
 
     var body: some View {
+        let look = ColorPrefs.shared.style(zone).tile(color)
         Image(systemName: symbol)
             .font(Theme.font(size * 0.46, .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(look.ink)
             .frame(width: size, height: size)
-            .rounded(color, radius: Theme.R.tile)
+            .rounded(look.fill, radius: Theme.R.tile)
             .accessibilityHidden(true)
     }
 }
@@ -40,15 +42,19 @@ struct Pill: View {
     let text: String
     let color: Color
     var dot = false
+    @Environment(\.colorZone) private var zone
 
     var body: some View {
+        let style = ColorPrefs.shared.style(zone)
+        let soft = ColorStyle.soft.tile(color)
+        let ink = style == .neutral ? Theme.text : soft.ink
         HStack(spacing: 6) {
-            if dot { Circle().fill(color).frame(width: 7, height: 7).accessibilityHidden(true) }
-            Text(text).font(Theme.font(11, .semibold)).foregroundStyle(color).lineLimit(1)
+            if dot { Circle().fill(soft.ink).frame(width: 7, height: 7).accessibilityHidden(true) }
+            Text(text).font(Theme.font(11, .semibold)).foregroundStyle(ink).lineLimit(1)
         }
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .rounded(color.opacity(0.16), radius: Theme.R.button)
+        .rounded(style == .neutral ? Theme.floatingControl : soft.fill, radius: Theme.R.button)
     }
 }
 
@@ -58,11 +64,12 @@ struct FlatButtonStyle: ButtonStyle {
     /// Bouton de 30 px au texte de 12 : bandeaux du lecteur.
     var compact = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorZone) private var zone
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.font(compact ? 12 : 13, .medium))
-            .foregroundStyle(kind == .secondary ? Theme.text : Color.white)
+            .foregroundStyle(kind == .secondary ? Theme.text : kind == .primary ? ColorPrefs.shared.style(zone).primary.ink : Color.white)
             .lineLimit(1)
             .padding(.horizontal, compact ? 11 : 16)
             .frame(height: compact ? 30 : 34)
@@ -75,7 +82,7 @@ struct FlatButtonStyle: ButtonStyle {
     private var fill: Color {
         switch kind {
         case .secondary: Theme.floatingControl
-        case .primary: Theme.accent
+        case .primary: ColorPrefs.shared.style(zone).primary.fill
         case .destructive: Theme.destructiveFill
         }
     }

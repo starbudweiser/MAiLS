@@ -1,55 +1,40 @@
 import MAiLSCore
 import SwiftUI
 
-/// Écrire, répondre, transférer (maquette `maquettes/envoi_comptes.html`).
+enum ComposeField { case to, cc, bcc, subject, body }
+
+/// Écrire, répondre, transférer (maquette `maquettes/redaction.html`, disposition A « Cartes »).
 struct ComposeSheet: View {
     @Environment(AppModel.self) private var model
-    @FocusState private var focus: Field?
-    private enum Field { case to, cc, subject, body }
+    @FocusState private var focus: ComposeField?
     private var state: ComposeState { model.compose }
     @State private var selection: TextSelection?
+    @State private var showCopies = false
+    @State private var preview: String?
     @State private var pickingDate = false
     @State private var date = Date().addingTimeInterval(3600)
 
     var body: some View {
-        ZStack {
-            Theme.scrim.contentShape(Rectangle())
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("compose.title")).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong)
-                Text(L("compose.subtitle")).font(Theme.font(12)).foregroundStyle(Theme.textMuted).padding(.top, 3).padding(.bottom, 14)
-                row(L("compose.from")) { sender }
-                row(L("reader.to")) { field(\.to, .to, label: L("reader.to")) }
-                row(L("reader.cc")) { field(\.cc, .cc, label: L("reader.cc")) }
-                row(L("mailto.subject")) { field(\.subject, .subject, label: L("mailto.subject")) }
-                row(L("compose.signature")) { signaturePicker }
-                TextEditor(text: binding(\.body), selection: $selection)
-                    .font(Theme.font(13)).lineSpacing(4)
-                    .scrollContentBackground(.hidden)
-                    .focused($focus, equals: .body)
-                    .frame(height: 230)
-                    .padding(.vertical, 8).padding(.horizontal, -5)
-                    .accessibilityLabel(L("mailto.body"))
+        ZStack(alignment: .trailing) {
+            Color.black.opacity(0.18).contentShape(Rectangle()).ignoresSafeArea()
+            VStack(spacing: 8) {
+                header
+                fields
+                textCard
                 attachments
                 if let error = state.error {
-                    Text(error).font(Theme.font(12)).foregroundStyle(Theme.warning).fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 6)
+                    Text(error).font(Theme.font(12)).foregroundStyle(Theme.warning)
+                        .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 8)
                 }
-                HStack(spacing: 8) {
-                    Button(L("compose.attach")) { model.attachFiles() }.buttonStyle(FlatButtonStyle())
-                    Button(L("compose.discard")) { state.discard() }.buttonStyle(FlatButtonStyle())
-                    Spacer()
-                    Button(L("mailto.close")) { model.closeCompose() }.buttonStyle(FlatButtonStyle())
-                        .keyboardShortcut(.cancelAction)
-                    Button(L("compose.send") + "  ⇧⌘D") { model.send() }
-                        .buttonStyle(FlatButtonStyle(kind: .primary))
-                        .keyboardShortcut("d", modifiers: [.command, .shift])
-                    later
-                }
-                .padding(.top, 14)
+                footer
             }
-            .padding(.horizontal, 20).padding(.vertical, 18)
+            .padding(12)
             .frame(width: 640)
-            .floatingSurface()
+            .frame(maxHeight: .infinity)
+            .background(UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
+                .fill(Theme.floating))
+            .shadow(color: .black.opacity(0.35), radius: 24, x: -6)
             if let asked = state.askingAttachment {
                 ConfirmDialog(title: L("outbox.attachment.title"), message: L("outbox.attachment.message"), confirm: L("outbox.attachment.confirm"),
                               cancel: L("remove.cancel"),
@@ -57,13 +42,131 @@ struct ComposeSheet: View {
                               onCancel: { state.askingAttachment = nil })
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         .task {
+            showCopies = !(state.draft?.cc.isEmpty ?? true) || !(state.draft?.bcc ?? "").isEmpty
             focus = state.draft?.to.isEmpty == true ? .to : .body
             // Réponse ou transfert : on écrit au-dessus du texte repris, pas après lui.
             try? await Task.sleep(for: .milliseconds(60))
             if let body = state.draft?.body { selection = TextSelection(insertionPoint: body.startIndex) }
         }
+        // La signature telle qu'elle partira ; recalculée quand on en change.
+        .task(id: state.draft?.signatureID) { preview = model.rendered(state.draft?.signatureID)?.selfContainedHTML }
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text(L("compose.title")).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong)
+            Text(L("compose.subtitle")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+            Spacer()
+            Button { model.closeCompose() } label: {
+                Image(systemName: "xmark").font(Theme.font(13)).foregroundStyle(Theme.textMuted)
+                    .frame(width: 34, height: 34).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel(L("mailto.close"))
+            .help(L("mailto.close"))
+        }
+        .padding(.leading, 8)
+    }
+
+    private var fields: some View {
+        VStack(spacing: 0) {
+            line(L("compose.from")) {
+                sender
+                Spacer(minLength: 0)
+            }
+            separator
+            line(L("reader.to")) {
+                RecipientField(text: binding(\.to), field: .to, focus: $focus, label: L("reader.to"), prompt: L("compose.to.prompt"))
+                if !showCopies {
+                    Button(L("compose.copies")) { showCopies = true; focus = .cc }
+                        .buttonStyle(.plain).font(Theme.font(12)).foregroundStyle(Theme.textMuted).fixedSize()
+                }
+            }
+            if showCopies {
+                separator
+                line(L("reader.cc")) { RecipientField(text: binding(\.cc), field: .cc, focus: $focus, label: L("reader.cc"), prompt: "") }
+                separator
+                line(L("compose.bcc")) {
+                    RecipientField(text: Binding(get: { state.draft?.bcc ?? "" }, set: { state.draft?.bcc = $0.isEmpty ? nil : $0 }),
+                                   field: .bcc, focus: $focus, label: L("compose.bcc"), prompt: "")
+                }
+            }
+            separator
+            line(L("mailto.subject")) {
+                TextField("", text: binding(\.subject), prompt: Text(L("compose.subject.prompt")))
+                    .textFieldStyle(.plain).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong)
+                    .focused($focus, equals: .subject).accessibilityLabel(L("mailto.subject"))
+            }
+        }
+        .rounded(Theme.field, radius: Theme.R.row)
+    }
+
+    private var textCard: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: binding(\.body), selection: $selection)
+                    .font(Theme.font(13.5)).lineSpacing(5)
+                    .scrollContentBackground(.hidden)
+                    .focused($focus, equals: .body)
+                    .accessibilityLabel(L("mailto.body"))
+                if state.draft?.body.isEmpty ?? true {
+                    Text(L("compose.body.prompt")).font(Theme.font(13.5)).foregroundStyle(Theme.textMuted)
+                        .padding(.leading, 5).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 70, maxHeight: .infinity)
+            .padding(.horizontal, 11).padding(.top, 14)
+            if let preview {
+                // Les signatures sont dessinées pour le fond blanc du message.
+                SignatureWebView(html: preview, zoom: 0.8)
+                    .frame(height: 150)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous))
+                    .padding(10)
+                    .accessibilityLabel(L("compose.signature"))
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .rounded(Theme.field, radius: Theme.R.row)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Button { model.attachFiles() } label: { Label(L("compose.attach"), systemImage: "paperclip") }
+                .buttonStyle(FlatButtonStyle())
+            signatureMenu
+            Button { state.discard() } label: { Image(systemName: "trash") }
+                .buttonStyle(FlatButtonStyle())
+                .accessibilityLabel(L("compose.discard"))
+                .help(L("compose.discard"))
+            Spacer()
+            HStack(spacing: 1) {
+                Button { model.send() } label: { Label(L("compose.send") + "  ⇧⌘D", systemImage: "paperplane") }
+                    .buttonStyle(FlatButtonStyle(kind: .primary))
+                    .keyboardShortcut("d", modifiers: [.command, .shift])
+                later
+            }
+        }
+    }
+
+    private var signatureMenu: some View {
+        let name = state.signatures.first { $0.id == state.draft?.signatureID }?.name ?? L("compose.noSignature")
+        return Menu {
+            Button(L("compose.noSignature")) { state.draft?.signatureID = nil }
+            ForEach(state.signatures) { one in Button(one.name) { state.draft?.signatureID = one.id } }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "signature")
+                Text(name).lineLimit(1)
+                Image(systemName: "chevron.down").font(Theme.font(9, .semibold))
+            }
+        }
+        .menuStyle(.button).buttonStyle(FlatButtonStyle()).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(L("compose.signature") + " : " + name)
     }
 
     /// « Envoyer plus tard ».
@@ -98,61 +201,190 @@ struct ComposeSheet: View {
         Binding(get: { state.draft?[keyPath: path] ?? "" }, set: { state.draft?[keyPath: path] = $0 })
     }
 
-    private func field(_ path: WritableKeyPath<Draft, String>, _ id: Field, label: String) -> some View {
-        TextField("", text: binding(path)).textFieldStyle(.plain).foregroundStyle(Theme.textStrong)
-            .focused($focus, equals: id).accessibilityLabel(label)
-    }
-
     @ViewBuilder private var sender: some View {
         if model.accounts.count > 1 {
-            Picker(L("compose.from"), selection: Binding(get: { state.draft?.accountKey ?? model.account?.secretKey ?? "" },
-                                                        set: { state.draft?.accountKey = $0 })) {
-                ForEach(model.accounts, id: \.secretKey) { Text($0.emailAddress).tag($0.secretKey) }
+            Menu {
+                ForEach(model.accounts, id: \.secretKey) { account in
+                    Button(account.emailAddress) { state.draft?.accountKey = account.secretKey }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(model.composeAccount?.emailAddress ?? "")
+                    Image(systemName: "chevron.down").font(Theme.font(9, .semibold))
+                }
+                .font(Theme.font(12)).foregroundStyle(Theme.text)
+                .padding(.horizontal, 10).frame(height: 28)
+                .rounded(Theme.floatingControl, radius: Theme.R.button)
             }
-            .labelsHidden().fixedSize()
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         } else {
-            Text(model.composeAccount?.emailAddress ?? "").foregroundStyle(Theme.textStrong).textSelection(.enabled)
+            Text(model.composeAccount?.emailAddress ?? "").font(Theme.font(12.5)).foregroundStyle(Theme.textStrong).textSelection(.enabled)
         }
-    }
-
-    private var signaturePicker: some View {
-        Picker(L("compose.signature"), selection: Binding(get: { state.draft?.signatureID }, set: { state.draft?.signatureID = $0 })) {
-            Text(L("compose.noSignature")).tag(Int64?.none)
-            ForEach(state.signatures) { Text($0.name).tag(Int64?.some($0.id)) }
-        }
-        .labelsHidden().fixedSize()
     }
 
     @ViewBuilder private var attachments: some View {
         if let files = state.draft?.attachments, !files.isEmpty {
             ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(files.indices, id: \.self) { index in
-                        HStack(spacing: 6) {
-                            Text(files[index].filename).lineLimit(1)
-                            Text(files[index].data.count.formatted(.byteCount(style: .file))).foregroundStyle(Theme.textMuted)
-                            Button { state.draft?.attachments.remove(at: index) } label: { Image(systemName: "xmark") }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(L("compose.removeFile", files[index].filename))
-                        }
-                        .font(Theme.font(12))
-                        .padding(.horizontal, 10).frame(height: 28)
-                        .rounded(Theme.floatingControl, radius: Theme.R.button)
-                    }
+                HStack(spacing: 8) {
+                    ForEach(files.indices, id: \.self) { index in chip(files[index], index) }
                 }
             }
+            .scrollIndicators(.hidden)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: 0) {
-            Text(title).foregroundStyle(Theme.textMuted).frame(width: 76, alignment: .leading).accessibilityHidden(true)
-            content()
-            Spacer(minLength: 0)
+    private func chip(_ file: OutgoingAttachment, _ index: Int) -> some View {
+        let kind = String((file.filename as NSString).pathExtension.prefix(4)).uppercased()
+        return HStack(spacing: 10) {
+            Text(kind.isEmpty ? "•" : kind).font(Theme.font(9, .bold))
+                .foregroundStyle(ColorPrefs.shared.style(.interface).tile(kind == "PDF" ? Theme.red : Theme.blue).ink)
+                .frame(width: 28, height: 28).rounded(ColorPrefs.shared.style(.interface).tile(kind == "PDF" ? Theme.red : Theme.blue).fill, radius: Theme.R.tile)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(file.filename).font(Theme.font(12)).foregroundStyle(Theme.textStrong).lineLimit(1)
+                Text(file.data.count.formatted(.byteCount(style: .file))).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+            }
+            Button { state.draft?.attachments.remove(at: index) } label: { Image(systemName: "xmark").foregroundStyle(Theme.textMuted) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("compose.removeFile", file.filename))
         }
-        .font(Theme.font(12.5))
-        .frame(minHeight: 36)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+        .padding(.leading, 8).padding(.trailing, 12).padding(.vertical, 7)
+        .rounded(Theme.floatingControl, radius: Theme.R.row)
+    }
+
+    private var separator: some View { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+
+    private func line<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 10) {
+            Text(title).font(Theme.font(12)).foregroundStyle(Theme.textMuted).frame(width: 46, alignment: .leading).accessibilityHidden(true)
+            content()
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 42)
+    }
+}
+
+/// Destinataires en pastilles ; le dernier élément se saisit. La valeur reste un texte « a, b, c ».
+private struct RecipientField: View {
+    @Binding var text: String
+    let field: ComposeField
+    var focus: FocusState<ComposeField?>.Binding
+    let label: String
+    let prompt: String
+
+    @State private var chips: [String] = []
+    /// Ce qui est en cours de saisie, pas encore devenu pastille.
+    @State private var input = ""
+
+    private var editing: Bool { focus.wrappedValue == field }
+    private var composed: String { (chips + [input]).filter { !$0.isEmpty }.joined(separator: ", ") }
+
+    var body: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(Array(chips.enumerated()), id: \.offset) { index, one in chip(one, index) }
+            TextField("", text: $input, prompt: chips.isEmpty ? Text(prompt) : nil)
+                .textFieldStyle(.plain).font(Theme.font(12.5)).foregroundStyle(Theme.textStrong)
+                .focused(focus, equals: field)
+                .accessibilityLabel(label)
+                .onSubmit(commit)
+                .onKeyPress(.delete) {
+                    guard input.isEmpty, !chips.isEmpty else { return .ignored }
+                    chips.removeLast()
+                    return .handled
+                }
+        }
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { focus.wrappedValue = field }
+        .onAppear(perform: load)
+        // Brouillon repris ou rempli ailleurs.
+        .onChange(of: text) { if text != composed { load() } }
+        .onChange(of: input) { split() }
+        .onChange(of: chips) { text = composed }
+        .onChange(of: editing) { _, now in if !now { commit() } }
+    }
+
+    private func load() {
+        chips = Draft.segments(text).filter { !$0.isEmpty }
+        input = ""
+    }
+
+    /// Une virgule ou un point-virgule transforme ce qui précède en pastilles.
+    private func split() {
+        let parts = Draft.segments(input)
+        if parts.count > 1 {
+            chips += parts.dropLast().filter { !$0.isEmpty }
+            input = parts.last ?? ""
+        }
+        text = composed
+    }
+
+    private func commit() {
+        let rest = input.trimmingCharacters(in: .whitespaces)
+        guard !rest.isEmpty else { return }
+        chips.append(rest)
+        input = ""
+    }
+
+    private func chip(_ one: String, _ index: Int) -> some View {
+        let parsed = Draft.addresses(one)
+        let valid = parsed.invalid.isEmpty
+        let address = parsed.valid.first
+        let name = address.map { $0.name ?? $0.email } ?? one
+        let look = ColorPrefs.shared.style(.interface).tile(valid ? Theme.indigo : Theme.red)
+        return HStack(spacing: 6) {
+            Text(Identicon.initials(name)).font(Theme.font(9, .bold)).foregroundStyle(look.ink)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(look.fill))
+                .accessibilityHidden(true)
+            Text(name).font(Theme.font(12)).foregroundStyle(valid ? Theme.text : Theme.warning).lineLimit(1)
+            Button {
+                if chips.indices.contains(index) { chips.remove(at: index) }
+            } label: { Image(systemName: "xmark").font(Theme.font(9)).foregroundStyle(Theme.textMuted) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("compose.removeFile", name))
+        }
+        .padding(.leading, 3).padding(.trailing, 8)
+        .frame(height: 24)
+        .background(Capsule().fill(Theme.floatingControl))
+        .help(address?.email ?? one)
+    }
+}
+
+/// Les pastilles passent à la ligne ; le dernier élément (la saisie) prend la place restante.
+private struct FlowLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 400
+        return CGSize(width: width, height: arrange(width, subviews).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, arrange(bounds.width, subviews).frames) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.midY), anchor: .leading,
+                       proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (frames: [CGRect], height: CGFloat) {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0
+        let row: CGFloat = 24
+        for (index, view) in subviews.enumerated() {
+            let last = index == subviews.count - 1
+            let needed = min(last ? 140 : view.sizeThatFits(.unspecified).width, width)
+            if x > 0, x + needed > width {
+                x = 0
+                y += row + spacing
+            }
+            let size = CGSize(width: last ? max(needed, width - x) : needed, height: row)
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+        }
+        return (frames, y + row)
     }
 }
 

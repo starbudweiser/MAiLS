@@ -35,7 +35,7 @@ extension Draft {
             }
         }
         if !quoted.isEmpty { text += "\n\n\(quoted)" }
-        return OutgoingMessage(from: from, to: Self.addresses(to).valid, cc: Self.addresses(cc).valid, subject: subject,
+        return OutgoingMessage(from: from, to: Self.addresses(to).valid, cc: Self.addresses(cc).valid, bcc: Self.addresses(bcc ?? "").valid, subject: subject,
                                text: text, html: html, attachments: files, inReplyTo: inReplyTo, references: references)
     }
 

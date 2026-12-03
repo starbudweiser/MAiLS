@@ -54,6 +54,9 @@ public struct MessageSummary: Sendable, Equatable {
     public var verdict: Verdict = .normal
     /// Dossier d'origine, rempli par les listes.
     public var folderID: Int64?
+    /// Conversation à laquelle il appartient, et nombre de messages réunis sur cette ligne.
+    public var threadID: String?
+    public var threadCount: Int = 1
 }
 
 /// Base locale (SQLite, WAL) : dossiers, messages, index plein texte FTS5.
@@ -216,6 +219,17 @@ public final class MailStore: Sendable {
                 try db.execute(sql: "ALTER TABLE accounts ADD COLUMN \(column)")
             }
         }
+        m.registerMigration("v9") { db in
+            // Conversations : la racine annoncée par References, sinon le message auquel on répond, sinon lui-même.
+            // Jamais l'objet : deux messages « Facture » sans lien resteraient séparés.
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN thread_id TEXT;
+                UPDATE messages SET thread_id = CASE WHEN refs IS NOT NULL THEN substr(refs, 1, instr(refs || ' ', ' ') - 1)
+                                                     ELSE COALESCE(in_reply_to, message_id) END;
+                CREATE INDEX messages_thread ON messages(thread_id);
+                CREATE INDEX messages_folder_thread ON messages(folder_id, thread_id, sent_at);
+                """)
+        }
         return m
     }
 
@@ -329,8 +343,8 @@ public final class MailStore: Sendable {
             let insert = try db.cachedStatement(sql: """
                 INSERT INTO messages(folder_id, uid, message_id, in_reply_to, refs, subject, from_name, from_email,
                                      to_text, cc_text, sent_at, internal_at, size, flags, unsubscribe_url, unsubscribe_one_click,
-                                     signals, reply_to, bulk, auth, list_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
+                                     signals, reply_to, bulk, auth, list_id, thread_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
                 ON CONFLICT(folder_id, uid) DO UPDATE SET flags = excluded.flags
                 """)
             let trusted = try Self.authServers(db, folderID: folderID)
@@ -346,6 +360,7 @@ public final class MailStore: Sendable {
                     h.sentAt ?? m.internalAt, m.internalAt, m.size, m.flags.rawValue,
                     h.unsubscribeURL, h.unsubscribeOneClick ? 1 : 0,
                     h.replyTo?.email, h.isBulk ? 1 : 0, AuthResults.parse(h.authentication, trusted: trusted).stored, h.listID,
+                    h.references.first ?? h.inReplyTo ?? h.messageID,
                 ])
             }
             try Self.reapplyPendingFlags(db, folderID: folderID)

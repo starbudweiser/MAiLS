@@ -1,0 +1,152 @@
+import AppKit
+import Observation
+import SwiftUI
+
+/// Les trois jeux de couleurs au choix (maquette `maquettes/couleurs.html`).
+enum ColorStyle: String, CaseIterable {
+    /// A : fond pâle et dessin de la même teinte.
+    case soft
+    /// B : pastilles pleines mais claires, dessin sombre.
+    case matte
+    /// C : presque tout en gris.
+    case neutral
+
+    var label: String { L("colors.style.\(rawValue)") }
+
+    /// Fond et dessin d'une pastille de la couleur donnée.
+    func tile(_ color: Color) -> (fill: Color, ink: Color) {
+        let hue = Hue.nearest(to: color)
+        switch self {
+        case .soft: return (hue.trait.opacity(0.15), hue.trait)
+        case .matte: return (Color(nsColor: Theme.hex(hue.pastel)), Color(nsColor: Theme.hex(0x1C1C1F)))
+        case .neutral: return (Theme.floatingControl, Theme.text)
+        }
+    }
+
+    /// Bouton principal.
+    var primary: (fill: Color, ink: Color) {
+        if self == .matte { return (Color(nsColor: Theme.hex(Hue.blue.pastel)), Color(nsColor: Theme.hex(0x14233A))) }
+        return (Hue.blue.trait.opacity(0.18), Hue.blue.trait)
+    }
+}
+
+private struct Hue {
+    /// Couleur vive d'origine, pastel (fond sombre), foncée (fond sable).
+    let vivid: Int
+    let pastel: Int
+    let deep: Int
+
+    static let blue = Hue(vivid: 0x0A84FF, pastel: 0x9CC3F0, deep: 0x2F5F8F)
+    static let all = [
+        blue,
+        Hue(vivid: 0x30B0C7, pastel: 0x9FD3DC, deep: 0x2C6B75),
+        Hue(vivid: 0xFF9F0A, pastel: 0xE8C996, deep: 0x8A6220),
+        Hue(vivid: 0x5E5CE6, pastel: 0xBCB9EC, deep: 0x4B4794),
+        Hue(vivid: 0xFF453A, pastel: 0xEEB0AD, deep: 0x97433F),
+        Hue(vivid: 0x248A3D, pastel: 0xACD6B4, deep: 0x356B43),
+        Hue(vivid: 0xBF5AF2, pastel: 0xD6B6E8, deep: 0x6E428A),
+        Hue(vivid: 0xFF6B2B, pastel: 0xEFBFA2, deep: 0x95491F),
+        Hue(vivid: 0x8A8A92, pastel: 0xC3C3CA, deep: 0x55524B),
+    ]
+
+    static func nearest(to color: Color) -> Hue {
+        guard let c = NSColor(color).usingColorSpace(.sRGB) else { return blue }
+        func distance(_ hue: Hue) -> CGFloat {
+            let v = Theme.hex(hue.vivid)
+            return pow(v.redComponent - c.redComponent, 2) + pow(v.greenComponent - c.greenComponent, 2) + pow(v.blueComponent - c.blueComponent, 2)
+        }
+        return all.min { distance($0) < distance($1) } ?? blue
+    }
+
+    /// Trait lisible sur les deux thèmes.
+    var trait: Color {
+        let pastel = pastel, deep = deep
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            Theme.hex(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? pastel : deep)
+        })
+    }
+}
+
+enum ColorZone: String, CaseIterable {
+    case sidebar, list, interface
+}
+
+/// Le choix de l'utilisateur : un style pour toute l'interface, ou un par zone.
+@MainActor
+@Observable
+final class ColorPrefs {
+    static let shared = ColorPrefs()
+
+    var perZone = UserDefaults.standard.bool(forKey: "colors.perZone") {
+        didSet { UserDefaults.standard.set(perZone, forKey: "colors.perZone") }
+    }
+    private var styles: [ColorZone: ColorStyle] = Dictionary(uniqueKeysWithValues: ColorZone.allCases.map { zone in
+        (zone, UserDefaults.standard.string(forKey: "colors.\(zone.rawValue)").flatMap(ColorStyle.init) ?? .soft)
+    })
+
+    /// Hors réglage par zone, le choix « interface » vaut partout.
+    func style(_ zone: ColorZone) -> ColorStyle { styles[perZone ? zone : .interface] ?? .soft }
+
+    func choice(_ zone: ColorZone) -> ColorStyle { styles[zone] ?? .soft }
+
+    func set(_ style: ColorStyle, for zone: ColorZone) {
+        styles[zone] = style
+        UserDefaults.standard.set(style.rawValue, forKey: "colors.\(zone.rawValue)")
+    }
+
+    /// Change à chaque réglage : la liste (AppKit) se redessine.
+    var signature: String { ColorZone.allCases.map { style($0).rawValue }.joined(separator: "-") }
+}
+
+extension EnvironmentValues {
+    @Entry var colorZone: ColorZone = .interface
+}
+
+/// Réglages › Général : les couleurs.
+struct ColorSettingsRows: View {
+    @State private var prefs = ColorPrefs.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            line(L("colors.scope")) {
+                Segmented(options: [false, true], selection: prefs.perZone,
+                          label: { $0 ? L("colors.scope.zones") : L("colors.scope.all") }, onSelect: { prefs.perZone = $0 })
+            }
+            if prefs.perZone {
+                ForEach(ColorZone.allCases, id: \.self) { zone in
+                    separator
+                    line(L("colors.zone.\(zone.rawValue)")) { picker(zone) }
+                }
+            } else {
+                separator
+                line(L("colors.style")) { picker(.interface) }
+            }
+        }
+    }
+
+    private var separator: some View { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+
+    private func picker(_ zone: ColorZone) -> some View {
+        HStack(spacing: 10) {
+            // Aperçu de trois pastilles dans le style choisi.
+            ForEach([Theme.blue, Theme.orange, Theme.red], id: \.self) { color in
+                let look = prefs.choice(zone).tile(color)
+                RoundedRectangle(cornerRadius: Theme.R.tile).fill(look.fill)
+                    .overlay(Circle().fill(look.ink).frame(width: 6, height: 6))
+                    .frame(width: 18, height: 18)
+                    .accessibilityHidden(true)
+            }
+            Segmented(options: ColorStyle.allCases, selection: prefs.choice(zone), label: { $0.label },
+                      onSelect: { prefs.set($0, for: zone) })
+        }
+    }
+
+    private func line<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+            Spacer(minLength: 12)
+            content()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+    }
+}

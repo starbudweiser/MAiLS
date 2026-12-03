@@ -60,6 +60,8 @@ public struct MessageQuery: Sendable, Equatable {
     public var folderID: Int64?
     /// Plusieurs dossiers à la fois (boîtes communes) ; s'ajoute alors à `folderID == nil`.
     public var folderIDs: [Int64]?
+    /// Une ligne par conversation (sans effet pendant une recherche ou dans une vue filtrée).
+    public var grouped = false
     public var search: SearchQuery?
 
     /// Vue « Publicités » ou « Suspects ».

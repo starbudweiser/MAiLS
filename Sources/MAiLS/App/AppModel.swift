@@ -108,6 +108,18 @@ final class AppModel {
             expandAncestorsOfSelection()
         }
     }
+    /// Une ligne par conversation dans les listes.
+    var groupThreads = UserDefaults.standard.object(forKey: "groupThreads") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(groupThreads, forKey: "groupThreads")
+            clearSelection()
+            rebuildQuery()
+        }
+    }
+    /// Messages de la conversation ouverte, des plus anciens aux plus récents (vide : message seul).
+    private(set) var conversation: [ThreadMessage] = []
+    /// Texte des messages précédents, lu au besoin.
+    private(set) var conversationTexts: [String: String] = [:]
     var searchText = "" {
         didSet { if oldValue != searchText { rebuildQuery() } }
     }
@@ -553,12 +565,16 @@ final class AppModel {
     private func rebuildQuery() {
         let parsed = SearchQuery.parse(searchText)
         if let unified {
-            query = MessageQuery(folderIDs: unifiedFolderIDs(unified), search: parsed.isEmpty ? nil : parsed)
+            var next = MessageQuery(folderIDs: unifiedFolderIDs(unified), search: parsed.isEmpty ? nil : parsed)
+            next.grouped = groupThreads
+            query = next
             listRevision += 1
             return
         }
         guard let folderID = selectedFolderID else { query = nil; return }
-        query = MessageQuery(folderID: folderID, search: parsed.isEmpty ? nil : parsed, filter: smartFilter)
+        var next = MessageQuery(folderID: folderID, search: parsed.isEmpty ? nil : parsed, filter: smartFilter)
+        next.grouped = groupThreads
+        query = next
         listRevision += 1
     }
 
@@ -668,10 +684,12 @@ final class AppModel {
         guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
               let uid = selectedMessage?.uid
         else { return }
+        let row = selectedMessage
         advanceSelection = true
         clearSelection()
         Task {
-            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: [uid], delay: Self.undoDelay),
+            let uids = await rowUIDs(row, folderID: folderID, uid: uid)
+            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: uids, delay: Self.undoDelay),
                   !ids.isEmpty
             else { return }
             undoableMoves.append(ids)
@@ -714,10 +732,12 @@ final class AppModel {
         else { return }
         let sample = try? store.sortSample(folderID: folderID, uid: uid)
         let name = shortName(target)
+        let row = selectedMessage
         advanceSelection = true
         clearSelection()
         Task {
-            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: [uid], delay: Self.undoDelay),
+            let uids = await rowUIDs(row, folderID: folderID, uid: uid)
+            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: uids, delay: Self.undoDelay),
                   !ids.isEmpty
             else { return }
             undoableMoves.append(ids)
@@ -746,8 +766,11 @@ final class AppModel {
         let read = !message.flags.contains(.seen)
         if read { message.flags.insert(.seen) } else { message.flags.remove(.seen) }
         selectedMessage = message
-        let uid = message.uid
-        Task { try? await session.perform(.seen(read), folderID: folderID, uids: [uid]) }
+        let uid = message.uid, row = message
+        Task {
+            let uids = await rowUIDs(row, folderID: folderID, uid: uid)
+            try? await session.perform(.seen(read), folderID: folderID, uids: uids)
+        }
     }
 
     /// Le serveur a refusé : l'action est déjà défaite, on le dit sur la fenêtre.
@@ -763,6 +786,39 @@ final class AppModel {
         }
     }
 
+    // MARK: Conversations
+
+    /// Une ligne regroupée vaut pour tous les messages de la conversation dans son dossier.
+    private func rowUIDs(_ row: MessageSummary?, folderID: Int64, uid: UInt32) async -> [UInt32] {
+        guard query?.grouped == true, query?.filter == nil, query?.search == nil,
+              let row, row.threadCount > 1, let thread = row.threadID,
+              let uids = try? await store.threadUIDs(thread, folderID: folderID), !uids.isEmpty else { return [uid] }
+        return uids
+    }
+
+    private func loadConversation(_ summary: MessageSummary, folderID: Int64) async {
+        conversation = []
+        conversationTexts = [:]
+        guard groupThreads, let thread = summary.threadID, let accountID = account?.id,
+              let all = try? await store.thread(thread, accountID: accountID, folderID: folderID), all.count > 1,
+              selectedUID == summary.uid else { return }
+        conversation = all
+        // Les derniers messages précédents, pour leur première ligne ; la lecture ne les marque pas comme lus.
+        for one in all.filter({ !($0.folderID == folderID && $0.uid == summary.uid) }).suffix(6) {
+            await loadText(one)
+            if selectedUID != summary.uid { return }
+        }
+    }
+
+    func loadText(_ one: ThreadMessage) async {
+        guard conversationTexts[one.id] == nil, let session else { return }
+        let opened = selectedUID
+        guard let bytes = try? await session.messageBytes(folderID: one.folderID, folderPath: one.folderPath,
+                                                          uidValidity: one.uidValidity ?? 0, uid: one.uid) else { return }
+        let text = await Task.detached(priority: .utility) { ReadableMessage.make(from: bytes).readingText }.value
+        if selectedUID == opened { conversationTexts[one.id] = text }
+    }
+
     // MARK: Lecture d'un message
 
     func open(_ summary: MessageSummary) {
@@ -775,6 +831,7 @@ final class AppModel {
         openTask?.cancel()
         guard let session, let folderID = summary.folderID ?? selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
         let uid = summary.uid
+        Task { await loadConversation(summary, folderID: folderID) }
         openTask = Task { [weak self] in
             do {
                 let bytes = try await session.messageBytes(folderID: folderID, folderPath: folder.path, uidValidity: folder.uidValidity ?? 0, uid: uid)
@@ -793,6 +850,8 @@ final class AppModel {
     }
 
     func clearSelection() {
+        conversation = []
+        conversationTexts = [:]
         selectedMessage = nil
         selectedUID = nil
         reader = .none

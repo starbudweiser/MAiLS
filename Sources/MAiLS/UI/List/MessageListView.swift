@@ -8,7 +8,7 @@ struct MessageColumn: View {
 
     var body: some View {
         ZStack {
-            MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole)
+            MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole, colors: ColorPrefs.shared.signature)
                 .padding(6)
             if model.listCount == 0, model.query != nil {
                 Text(model.query?.search == nil ? L("list.empty") : L("list.noResults"))
@@ -29,6 +29,8 @@ struct MessageListView: NSViewRepresentable {
     let query: MessageQuery?
     let revision: Int
     let role: String?
+    /// Change quand les couleurs changent : les cellules se redessinent.
+    let colors: String
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
@@ -64,6 +66,10 @@ struct MessageListView: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.sync(query: query, revision: revision, role: role)
+        if context.coordinator.colors != colors {
+            context.coordinator.colors = colors
+            context.coordinator.table?.reloadData()
+        }
     }
 
     @MainActor
@@ -71,6 +77,7 @@ struct MessageListView: NSViewRepresentable {
         static let pageSize = 200
         let model: AppModel
         weak var table: NSTableView?
+        var colors = ""
         private var query: MessageQuery?
         private var revision = -1
         private var role: String?
@@ -370,7 +377,8 @@ final class MessageCellView: NSTableCellView {
         }
         let subject = s.subject.isEmpty ? L("list.noSubject") : s.subject
         let date = Self.dateText(s.sentAt)
-        fromField.stringValue = who
+        // Le nombre de messages réunis suit le nom.
+        fromField.stringValue = s.threadCount > 1 ? "\(who)  (\(s.threadCount))" : who
         subjectField.stringValue = subject
         dateField.stringValue = date
         fromField.font = .systemFont(ofSize: 13, weight: unread ? .bold : .medium)
@@ -459,9 +467,11 @@ private final class BadgeView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let text else { return }
         let suspect = verdict == .suspect
-        NSColor(suspect ? Theme.destructiveFill : Theme.warning.opacity(0.18)).setFill()
+        let style = ColorPrefs.shared.style(.list)
+        let look = style.tile(suspect ? Theme.red : Theme.orange)
+        NSColor(look.fill).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
-        let color = suspect ? NSColor.white : NSColor(Theme.warning)
+        let color = NSColor(look.ink)
         (text as NSString).draw(at: NSPoint(x: 6, y: 2), withAttributes: [.font: Self.font, .foregroundColor: color])
     }
 }
@@ -484,9 +494,10 @@ private final class AvatarView: NSView {
     /// Dessiné à chaque affichage : les couleurs suivent le thème sans rien à rafraîchir.
     override func draw(_ dirtyRect: NSRect) {
         let circle = NSRect(x: 2, y: 2, width: 32, height: 32)
-        NSColor(Theme.palette[colorIndex]).setFill()
+        let look = ColorPrefs.shared.style(.list).tile(Theme.palette[colorIndex])
+        NSColor(look.fill).setFill()
         NSBezierPath(ovalIn: circle).fill()
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .bold), .foregroundColor: NSColor.white]
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .bold), .foregroundColor: NSColor(look.ink)]
         let size = (initials as NSString).size(withAttributes: attributes)
         (initials as NSString).draw(at: NSPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2), withAttributes: attributes)
         guard unread else { return }

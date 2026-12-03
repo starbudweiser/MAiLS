@@ -43,7 +43,11 @@ struct RootView: View {
             if model.exporting { PDFExportSheet() }
             SentToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             SendBanner().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            if model.compose.isOpen { ComposeSheet() }
+            // Le panneau d'écriture glisse depuis la droite ; le courrier reste lisible à gauche.
+            ZStack {
+                if model.compose.isOpen { ComposeSheet().transition(.move(edge: .trailing)) }
+            }
+            .animation(reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.38), value: model.compose.isOpen)
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
         }
@@ -69,6 +73,7 @@ struct RootView: View {
         return ZStack(alignment: .topLeading) {
             // Le panneau glisse hors de la fenêtre (un décalage, pas une largeur) ; la carte suit avec le même ressort.
             SidebarView()
+                .environment(\.colorZone, .sidebar)
                 .frame(width: Theme.M.panelWidth)
                 .padding([.leading, .top, .bottom], Theme.M.margin)
                 .offset(x: hidden ? -(Theme.M.panelWidth + Theme.M.margin * 2) : 0)

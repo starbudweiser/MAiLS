@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Réglages (⌘,) : sept onglets.
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     private enum Tab: String, CaseIterable { case general, accounts, sending, filtering, blocked, sorting, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
@@ -37,7 +38,15 @@ struct SettingsView: View {
                     Spacer()
                     Segmented(options: Appearance.allCases, selection: appearance, label: { $0.label }, onSelect: { appearance = $0; $0.apply() })
                 }
+                divider
+                row {
+                    Text(L("thread.group"))
+                    Spacer()
+                    Toggle(L("thread.group"), isOn: Binding(get: { model.groupThreads }, set: { model.groupThreads = $0 }))
+                        .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                }
             }
+            group(L("colors.title")) { ColorSettingsRows() }
             group(L("default.group")) { DefaultClientRows() }
             group(L("upd.title")) {
                 row {

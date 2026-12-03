@@ -57,6 +57,14 @@ import Testing
         #expect(draft.inReplyTo == "<abc@exemple.fr>")
     }
 
+    @Test func decoupageDesDestinataires() throws {
+        #expect(Draft.segments("\"Martin, Claire\" <c@x.fr>; p@x.fr, ") == ["\"Martin, Claire\" <c@x.fr>", "p@x.fr", ""])
+        #expect(Draft.segments("") == [""])
+        // Un brouillon d'avant « Cci » se relit.
+        let old = Data(#"{"to":"a@b.fr","cc":"","subject":"s","body":"","attachments":[],"references":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(Draft.self, from: old).bcc == nil)
+    }
+
     @Test func adressesSaisies() {
         let result = Draft.addresses("claire@exemple.fr; pasuneadresse, Paul <paul@exemple.fr>")
         #expect(result.valid.map(\.email) == ["claire@exemple.fr", "paul@exemple.fr"])

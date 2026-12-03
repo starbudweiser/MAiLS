@@ -116,15 +116,28 @@ extension MailStore {
     // MARK: Liste paginée
 
     public func count(_ query: MessageQuery) async throws -> Int {
-        let (sql, args) = Self.listSQL(query, select: "COUNT(*)", tail: "")
+        let (inner, args) = Self.listSQL(query, select: Self.groups(query) ? "1" : "COUNT(*)",
+                                         tail: Self.groups(query) ? Self.groupBy : "")
+        let sql = Self.groups(query) ? "SELECT COUNT(*) FROM (\(inner))" : inner
         return try await pool.read { db in try Int.fetchOne(db, sql: sql, arguments: args) ?? 0 }
     }
 
     public func page(_ query: MessageQuery, offset: Int, limit: Int) async throws -> [MessageSummary] {
-        let (sql, args) = Self.listSQL(
-            query, select: "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.sent_at, m.flags, COALESCE(m.user_verdict, m.verdict, 0) AS verdict",
-            tail: " ORDER BY m.sent_at DESC, m.id DESC LIMIT ? OFFSET ?", extra: [limit, offset])
+        let grouped = Self.groups(query)
+        // Groupé : SQLite rend les colonnes du message qui porte MAX(sent_at), le plus récent de la conversation.
+        let columns = "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.flags, "
+            + "COALESCE(m.user_verdict, m.verdict, 0) AS verdict, m.thread_id, "
+            + (grouped ? "MAX(m.sent_at) AS sent_at, COUNT(*) AS thread_count, SUM(m.flags & 1 = 0) AS thread_unread" : "m.sent_at")
+        let tail = (grouped ? Self.groupBy + " ORDER BY sent_at DESC, m.folder_id, m.uid DESC" : " ORDER BY m.sent_at DESC, m.id DESC")
+            + " LIMIT ? OFFSET ?"
+        let (sql, args) = Self.listSQL(query, select: columns, tail: tail, extra: [limit, offset])
         return try await pool.read { db in try Row.fetchAll(db, sql: sql, arguments: args).map(Self.summary) }
+    }
+
+    private static let groupBy = " GROUP BY m.folder_id, COALESCE(m.thread_id, m.id)"
+
+    private static func groups(_ query: MessageQuery) -> Bool {
+        query.grouped && query.filter == nil && (query.search?.isEmpty ?? true)
     }
 
     private static func listSQL(
@@ -154,10 +167,17 @@ extension MailStore {
     }
 
     static func summary(_ row: Row) -> MessageSummary {
-        MessageSummary(
+        var summary = MessageSummary(
             uid: UInt32(truncatingIfNeeded: row["uid"] as Int64), subject: row["subject"],
             fromName: row["from_name"], fromEmail: row["from_email"], toText: row["to_text"], sentAt: row["sent_at"],
             flags: MessageFlags(rawValue: row["flags"]), verdict: Verdict(rawValue: row["verdict"]) ?? .normal,
             folderID: row.hasColumn("folder_id") ? row["folder_id"] : nil)
+        if row.hasColumn("thread_id") { summary.threadID = row["thread_id"] }
+        if row.hasColumn("thread_count") {
+            summary.threadCount = row["thread_count"]
+            // Un seul non lu suffit pour que la ligne le soit.
+            if (row["thread_unread"] as Int) > 0 { summary.flags.remove(.seen) }
+        }
+        return summary
     }
 }

@@ -367,9 +367,10 @@ private struct RowBody: View {
             Spacer(minLength: 8)
             if count > 0 {
                 if asPill {
-                    Text(count.formatted()).font(Theme.font(11, .bold)).foregroundStyle(Theme.accent)
+                    let look = ColorPrefs.shared.style(.sidebar).tile(Theme.blue)
+                    Text(count.formatted()).font(Theme.font(11, .bold)).foregroundStyle(look.ink)
                         .padding(.horizontal, 7).frame(minWidth: 22).frame(height: 20)
-                        .rounded(Theme.accent.opacity(0.16), radius: Theme.R.button)
+                        .rounded(look.fill, radius: Theme.R.button)
                 } else {
                     Text(count.formatted()).font(Theme.font(12)).foregroundStyle(Theme.textMuted)
                 }

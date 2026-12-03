@@ -4,6 +4,8 @@ import Foundation
 public struct Draft: Sendable, Equatable, Codable {
     public var to = ""
     public var cc = ""
+    /// Copie cachée. Optionnel : les brouillons enregistrés avant ce champ restent lisibles.
+    public var bcc: String?
     /// Compte d'envoi (`AccountConfig.secretKey`).
     public var accountKey: String?
     public var subject = ""
@@ -55,6 +57,26 @@ public struct Draft: Sendable, Equatable, Codable {
             draft.references = (headers.references + [headers.messageID].compactMap { $0 }).map(bracketed)
         }
         return draft
+    }
+
+    /// Découpe un champ de destinataires aux virgules et points-virgules, hors guillemets et chevrons.
+    /// Le dernier élément est celui en cours de saisie (vide après un séparateur).
+    public static func segments(_ field: String) -> [String] {
+        var parts: [String] = [], current = ""
+        var quoted = false, angled = false
+        for character in field {
+            if character == "\"" { quoted.toggle() }
+            if !quoted, character == "<" { angled = true }
+            if !quoted, character == ">" { angled = false }
+            if !quoted, !angled, character == "," || character == ";" {
+                parts.append(current)
+                current = ""
+            } else {
+                current.append(character)
+            }
+        }
+        parts.append(current)
+        return parts.map { String($0.drop(while: \.isWhitespace)) }
     }
 
     /// Adresses d'un champ saisi ; `invalid` reprend ce qui n'est pas une adresse.

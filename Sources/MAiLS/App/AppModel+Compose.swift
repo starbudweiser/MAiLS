@@ -165,7 +165,7 @@ extension AppModel {
         }
     }
 
-    private func rendered(_ id: Int64?) -> RenderedSignature? {
+    func rendered(_ id: Int64?) -> RenderedSignature? {
         guard let id, let signature = compose.signatures.first(where: { $0.id == id }) else { return nil }
         let folder = dataFolder.appendingPathComponent("Signatures", isDirectory: true)
         func read(_ name: String?) -> Data? { name.flatMap { try? Data(contentsOf: folder.appendingPathComponent($0)) } }
@@ -176,12 +176,12 @@ extension AppModel {
     /// `date` : « Envoyer plus tard ». Le message passe toujours par la boîte d'envoi.
     func send(at date: Date? = nil, ignoringReminder: Bool = false) {
         guard let draft = compose.draft else { return }
-        let to = Draft.addresses(draft.to), cc = Draft.addresses(draft.cc)
-        if let wrong = (to.invalid + cc.invalid).first {
+        let to = Draft.addresses(draft.to), cc = Draft.addresses(draft.cc), bcc = Draft.addresses(draft.bcc ?? "")
+        if let wrong = (to.invalid + cc.invalid + bcc.invalid).first {
             compose.error = L("compose.error.address", wrong)
             return
         }
-        guard !to.valid.isEmpty || !cc.valid.isEmpty else {
+        guard !to.valid.isEmpty || !cc.valid.isEmpty || !bcc.valid.isEmpty else {
             compose.error = L("compose.error.noRecipient")
             return
         }

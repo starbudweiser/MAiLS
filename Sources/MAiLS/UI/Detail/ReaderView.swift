@@ -71,6 +71,7 @@ private struct MessageContent: View {
             }
             .disabled(!model.canAnswer)
             .padding(.bottom, 10)
+            ConversationList(current: summary.uid)
             VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
                 if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }
@@ -189,5 +190,66 @@ private struct MessageContent: View {
                 }
             }
         }
+    }
+}
+
+/// Les autres messages de la conversation, repliés (maquette `maquettes/idees.html`, écran A).
+private struct ConversationList: View {
+    @Environment(AppModel.self) private var model
+    let current: UInt32
+    @State private var expanded: Set<String> = []
+
+    private var others: [ThreadMessage] {
+        model.conversation.filter { !($0.folderID == model.messageFolderID && $0.uid == current) }
+    }
+
+    var body: some View {
+        if !others.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("thread.count", model.conversation.count)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(others) { one in row(one) }
+                    }
+                }
+                .frame(maxHeight: 190)
+                .fixedSize(horizontal: false, vertical: others.count <= 4 && expanded.isEmpty)
+                .defaultScrollAnchor(.bottom)
+            }
+            .padding(.bottom, 10)
+        }
+    }
+
+    private func row(_ one: ThreadMessage) -> some View {
+        let open = expanded.contains(one.id)
+        let name = one.folderRole == "sent" ? L("thread.you") : one.fromName ?? one.fromEmail ?? L("list.unknownSender")
+        let text = model.conversationTexts[one.id]
+        let first = text?.split(separator: "\n").first.map(String.init) ?? ""
+        return Button {
+            if open { expanded.remove(one.id) } else {
+                expanded.insert(one.id)
+                Task { await model.loadText(one) }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(open || first.isEmpty ? name : name + " · " + first).lineLimit(1)
+                        .font(Theme.font(12, open ? .semibold : .regular))
+                    Spacer(minLength: 8)
+                    Text(Date(timeIntervalSince1970: TimeInterval(one.sentAt)).formatted(date: .abbreviated, time: .omitted))
+                        .font(Theme.font(11))
+                }
+                if open {
+                    Text(text ?? L("reader.loading")).font(Theme.font(12.5)).foregroundStyle(Theme.text)
+                        .lineLimit(40).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .foregroundStyle(open ? Theme.textStrong : Theme.textMuted)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous).strokeBorder(Theme.separator, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L("thread.expand"))
     }
 }
