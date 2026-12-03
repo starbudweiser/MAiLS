@@ -37,7 +37,7 @@ Trousseau « data protection » ; port et clé de l'agent.
 
 ## Trois modes (03/12/2026, maquette `maquettes/modes.html`)
 
-Fait, pas publié : Flux, Personnes, Tableau, activables dans Réglages › Modes (désactivés à l'installation).
+Fait, publié dans la 0.1.12 : Flux, Personnes, Tableau, activables dans Réglages › Modes (désactivés à l'installation).
 `MAiLSCore/Modes/ModeRules.swift`, `Store/MailStore+Modes.swift` (migration v14), `App/{ModesState,AppModel+Modes}.swift`,
 `UI/Modes/`.
 
