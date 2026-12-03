@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — les modes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;color:#fff;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;padding:18px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}
+.outils{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:6px;flex-wrap:wrap}
+.groupe button{padding:5px 12px;border-radius:5px}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+.exp{color:#e9e5da;font-size:12.5px;margin-bottom:12px;max-width:1180px;min-height:36px}
+.cadre{overflow:hidden}
+.f{--bg:#131316;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;--ctl:#2c2c31;--sel:#35353a;--sunken:#0c0c0e;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--pb:#9cc3f02e;--pi:#9cc3f0;--ob:#e8c99626;--oi:#e8c996;--gb:#acd6b426;--gi:#acd6b4;--rb:#eeb0ad26;--ri:#eeb0ad;--vb:#bcb9ec26;--vi:#bcb9ec;
+ width:1180px;height:760px;background:var(--bg);color:var(--t);border-radius:12px;position:relative;overflow:hidden;transform-origin:0 0}
+.f.clair{--bg:#ece3d0;--card:#f7f1e3;--panel:#f7f1e3;--float:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--sunken:#e6dcc4;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--pb:#2f5f8f2e;--pi:#2f5f8f;--ob:#8a622026;--oi:#8a6220;--gb:#356b4326;--gi:#356b43;--rb:#97433f26;--ri:#97433f;--vb:#4b479426;--vi:#4b4794}
+.haut{height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;position:relative}
+.feux{display:flex;gap:8px}.feux i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.feux i+i{background:#febc2e}.feux i+i+i{background:#28c840}
+.marque{font-size:15px;font-weight:700;color:var(--strong);margin-left:10px}.marque em{font-style:normal;color:#ff6b2b}
+.pousse{margin-left:auto}
+.btn{height:32px;padding:0 13px;border-radius:8px;background:var(--ctl);font-weight:600;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.btn.pri{background:var(--pb);color:var(--pi)}
+.k{font-size:10.5px;opacity:.65;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 4px;line-height:15px}
+.av{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none;background:var(--pb);color:var(--pi)}
+.av.o{background:var(--ob);color:var(--oi)}.av.g{background:var(--gb);color:var(--gi)}.av.v{background:var(--vb);color:var(--vi)}.av.r{background:var(--rb);color:var(--ri)}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:600;background:var(--ob);color:var(--oi);white-space:nowrap}
+.tag.g{background:var(--gb);color:var(--gi)}.tag.p{background:var(--pb);color:var(--pi)}
+svg{flex:none}
+small{color:var(--mut);font-size:11.5px}
+/* ---- A. Flux ---- */
+.flux{display:grid;grid-template-columns:200px 1fr 200px;height:708px;gap:8px;padding:0 8px 8px}
+.file{background:var(--panel);border-radius:12px;padding:10px 8px;overflow:hidden}
+.file h4,.tiroir h4{font-size:11px;color:var(--mut);padding:2px 8px 8px;font-weight:600}
+.mini{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;width:100%;text-align:left}
+.mini .av{width:26px;height:26px;font-size:10px}
+.mini b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.mini.on{background:var(--sel)}
+.scene{display:flex;flex-direction:column;align-items:center;min-width:0;position:relative}
+.jauge{width:420px;height:6px;border-radius:3px;background:var(--sunken);margin:6px 0 4px;overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--gi);transition:width .25s}
+.carte{width:640px;flex:1;min-height:0;background:var(--card);border-radius:18px;padding:30px 36px;margin-top:12px;overflow:auto;transition:transform .22s,opacity .22s}
+.carte.part-g{transform:translateX(-90px);opacity:0}.carte.part-d{transform:translateX(90px);opacity:0}.carte.part-h{transform:translateY(-60px);opacity:0}
+.carte h2{font-size:23px;color:var(--strong);margin:14px 0 6px;line-height:1.2}
+.carte p{font-size:15px;line-height:1.6;margin-top:14px;max-width:62ch}
+.actions{display:flex;gap:8px;padding:12px 0 4px}
+.rep{width:640px;background:var(--sunken);border-radius:12px;margin-top:8px;padding:10px 12px}
+.rep textarea{width:100%;height:70px;background:none;border:0;resize:none}
+.vide{margin:auto;text-align:center}.vide h2{font-size:22px;color:var(--strong);margin:12px 0 6px}
+.tiroir{background:var(--panel);border-radius:12px;padding:10px 8px;overflow:hidden}
+.pile{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:var(--card);margin-bottom:6px;font-size:12.5px}
+/* ---- B. Personnes ---- */
+.gens{display:grid;grid-template-columns:270px 1fr 250px;height:708px;gap:8px;padding:0 8px 8px}
+.gens.sans{grid-template-columns:270px 1fr}
+.col{background:var(--panel);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.rech{margin:10px;height:34px;border-radius:8px;background:var(--sunken);border:0;padding:0 12px}
+.pers{display:flex;gap:10px;align-items:center;padding:9px 12px;text-align:left;width:100%}
+.pers.on{background:var(--sel)}
+.pers div{min-width:0;flex:1}.pers b{display:flex;justify-content:space-between;gap:6px}
+.pers small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.point{width:8px;height:8px;border-radius:50%;background:var(--pi);flex:none}
+.conv{background:var(--card);border-radius:12px;display:flex;flex-direction:column;min-width:0;min-height:0}
+.tete{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--sep)}
+.fil{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.sujet{align-self:center;font-size:11px;color:var(--mut);font-weight:600;background:var(--sunken);border-radius:6px;padding:3px 10px;margin:6px 0}
+.bulle{max-width:68%;padding:10px 14px;border-radius:14px;background:var(--ctl);line-height:1.5;font-size:13.5px}
+.bulle.moi{align-self:flex-end;background:var(--pb);color:var(--t)}
+.bulle small{display:block;margin-top:4px}
+.fichier{display:flex;gap:8px;align-items:center;margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--sunken);font-size:12px}
+.saisie{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--sep)}
+.saisie input{flex:1;background:var(--sunken);border:0;border-radius:10px;padding:0 14px;height:38px}
+.etagere{padding:12px;overflow:auto}
+.etagere h4{font-size:11px;color:var(--mut);margin:6px 2px 8px}
+/* ---- C. Tableau ---- */
+.tableau{height:708px;padding:0 8px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.colonne{background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0;border:2px solid transparent}
+.colonne.vise{border-color:var(--pi)}
+.colonne header{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 8px;font-weight:700;color:var(--strong)}
+.colonne header span{font-size:11px;color:var(--mut)}
+.cartes{overflow:auto;padding:0 8px 8px;flex:1;display:flex;flex-direction:column;gap:8px}
+.fiche{background:var(--card);border-radius:12px;padding:11px 12px;text-align:left;cursor:grab;display:block;width:100%}
+.fiche:active{cursor:grabbing}
+.fiche .qui{display:flex;gap:8px;align-items:center;margin-bottom:6px}.fiche .qui .av{width:24px;height:24px;font-size:9.5px}
+.fiche b{display:block;margin-bottom:3px}
+.fiche p{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fiche .bas{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.volet{position:absolute;top:52px;right:8px;bottom:8px;width:460px;background:var(--float);border-radius:18px;box-shadow:0 18px 50px #0007;padding:20px;display:flex;flex-direction:column;transform:translateX(490px);transition:transform .28s}
+.volet.ouvert{transform:none}
+.volet h2{font-size:18px;color:var(--strong);margin:12px 0}
+.volet p{line-height:1.6;font-size:14px}
+.cherche{height:32px;width:260px;border-radius:8px;background:var(--panel);border:0;padding:0 12px}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;background:var(--float);border-radius:12px;box-shadow:0 10px 30px #0007;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:9;font-weight:600}
+/* ---- Étude ---- */
+.etude{height:760px;overflow:auto;padding:28px 40px}
+.etude h2{font-size:20px;color:var(--strong);margin:22px 0 8px}.etude h2:first-child{margin-top:0}
+.etude p,.etude li{max-width:78ch;line-height:1.6;font-size:13.5px}.etude ul{padding-left:20px}
+.etude table{border-collapse:collapse;margin-top:10px;width:100%;font-size:12.5px}
+.etude th,.etude td{border-bottom:1px solid var(--sep);padding:8px 10px;text-align:left;vertical-align:top}
+.etude th{color:var(--mut);font-weight:600}
+.choix{display:inline-flex;gap:2px;background:var(--sunken);padding:2px;border-radius:12px}
+.choix button{padding:5px 11px;border-radius:10px;font-size:12px;color:var(--mut);display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.choix button.on{background:var(--ctl);color:var(--strong);font-weight:600}
+.reg{width:820px;margin:18px auto;background:var(--bg);border-radius:12px;padding:16px 20px;box-shadow:0 18px 50px #0006}
+.onglets{display:flex;justify-content:center;margin-bottom:12px}
+.mode{display:grid;grid-template-columns:150px 1fr 44px;gap:16px;align-items:center;background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.mode h3{font-size:14px;color:var(--strong)}.mode p{font-size:12.5px;line-height:1.5;margin-top:3px}.mode ol{font-size:12px;color:var(--mut);margin:6px 0 0 16px;line-height:1.55}
+.schema{width:150px;height:92px;border-radius:8px;background:var(--sunken)}
+.inter{width:38px;height:22px;border-radius:11px;background:var(--ctl);position:relative;display:block}
+.inter::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px}
+.inter.on{background:#248a3d}.inter.on::after{left:18px}
+.liste3{display:grid;grid-template-columns:300px 330px 1fr;gap:8px;height:744px;padding:8px}
+.cote{background:var(--panel);border-radius:8px;padding:0 10px}
+.ligne{display:flex;gap:10px;align-items:center;height:36px;padding:0 10px;border-radius:8px}.ligne.on{background:var(--sel);font-weight:600}
+.boite{background:var(--card);border-radius:8px;overflow:hidden}
+.rang{padding:9px 14px;border-bottom:.5px solid var(--sep)}
+.voile{position:absolute;inset:0;background:#00000066;display:flex;align-items:center;justify-content:center;z-index:12}
+.explique{width:460px;background:var(--float);border-radius:18px;padding:22px 24px;box-shadow:0 18px 50px #0007}
+.explique h2{font-size:17px;color:var(--strong)}.explique p{margin-top:8px;line-height:1.55;font-size:13.5px}
+.explique ul{margin:10px 0 0;list-style:none}.explique li{display:flex;gap:10px;align-items:center;min-height:30px;font-size:13px}
+.explique li .k{min-width:30px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="outils"><div class="groupe" id="vues"></div>
+<div class="groupe" id="themes"><button data-t="" aria-pressed="true">Sombre</button><button data-t="clair" aria-pressed="false">Clair sable</button></div></div>
+<p class="exp" id="exp"></p><div class="cadre" id="cadre"><div class="f" id="f"></div></div>
+<script>
+const $=s=>document.querySelector(s),f=$("#f");
+const I={archive:'<path d="M3 5h18v4H3z"/><path d="M5 9v10h14V9M10 13h4"/>',later:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',reply:'<path d="M9 7l-5 5 5 5"/><path d="M4 12h9a7 7 0 017 7"/>',trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',clip:'<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.4 3.4 0 015 5l-8.5 8.5a1.7 1.7 0 01-2.4-2.4L15 7.5"/>',send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',check:'<path d="M5 13l4 4L19 7"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/>',side:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/>'};
+const ic=(n,t=15)=>`<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const av=(m,t="")=>`<span class="av ${m.c}">${m.i}</span>`;
+const NOMS={liste:"Liste",flux:"Flux",gens:"Personnes",tableau:"Tableau"};
+const choix=()=>`<div class="choix" role="tablist" aria-label="Mode">${Object.keys(NOMS).filter(k=>k==="liste"||ACTIFS[k]).map((k,i)=>`<button role="tab" class="${vue===k?"on":""}" data-vue="${k}" title="⌘${i+1}">${NOMS[k]}</button>`).join("")}</div>`;
+const haut=(extra="")=>`<div class="haut"><div class="feux"><i></i><i></i><i></i></div><span class="marque">MA<em>i</em>LS</span><span style="margin-left:14px">${choix()}</span><button class="btn" data-a="aide" aria-label="Comment marche ce mode">?</button>${extra}</div>`;
+const MAILS=[
+ {id:1,n:"Claire Martin",i:"CM",c:"",s:"Devis du tournage",t:"09:42",x:["Bonjour,","Peux-tu me renvoyer le devis avec la remise avant vendredi ? Le client veut valider lundi.","Merci, Claire"],pj:"devis-v2.pdf",col:0,tag:"Avant vendredi"},
+ {id:2,n:"Emma Larsson",i:"EL",c:"o",s:"Planning de jeudi",t:"09:10",x:["Salut,","La séance passe au jeudi 12 à 8 h, même studio. Tu apportes les deux 85 mm ?","Emma"],pj:"planning.pdf",col:0,tag:"Question"},
+ {id:3,n:"Atelier Nord",i:"AN",c:"g",s:"Facture 2026-118",t:"08:15",x:["Bonjour,","Veuillez trouver ci-joint la facture du mois de novembre, à régler sous 30 jours."],pj:"facture-118.pdf",col:1,tag:"Facture"},
+ {id:4,n:"La Lettre Photo",i:"LP",c:"v",s:"Les objectifs de l'hiver",t:"07:30",x:["Cette semaine, quatre focales fixes à l'essai, par temps gris et à contre-jour."],col:1,tag:"Lettre d'information"},
+ {id:5,n:"Paul Durand",i:"PD",c:"r",s:"Sélection des photos",t:"Hier",x:["Voici ma sélection. Dis-moi lesquelles retoucher en priorité."],pj:"selection.zip",col:0,tag:"Question"},
+ {id:6,n:"Mairie de Valence",i:"MV",c:"g",s:"Autorisation de tournage",t:"Lundi",x:["Votre demande a bien été reçue. La réponse vous parviendra sous dix jours ouvrés."],col:2,tag:"En attente"}];
+let ACTIFS={flux:true,gens:true,tableau:true},vu={},expl=null,vue="reglages",theme="",toast=null,minuteur=null;
+const AIDE={
+ flux:["Flux : une décision à la fois","MAiLS vous montre un message non lu de la Réception, vous décidez, le suivant arrive. Les publicités et les messages suspects n'entrent pas dans la file.",[["E","Archiver"],["H","Reporter à demain matin"],["R","Répondre"],["⌫","Mettre à la corbeille"],["→","Passer sans rien faire"],["Z","Annuler"],["esc","Revenir à la liste"]]],
+ gens:["Personnes : un fil par correspondant","Tout ce que vous avez échangé avec quelqu'un est réuni, reçu et envoyé, tous sujets confondus. Les passages cités sont repliés. Les lettres d'information et alertes sont à part.",[["↑↓","Changer de personne"],["⏎","Envoyer la réponse"],["⌘O","Voir le message d'origine"],["esc","Revenir à la liste"]]],
+ tableau:["Tableau : ce que chaque message attend","MAiLS propose une colonne, vous corrigez en glissant la carte. Rien ne bouge sur le serveur : le rangement reste sur ce Mac.",[["À répondre","Une personne vous écrit et attend une réponse"],["À lire","Factures, lettres, informations"],["En attente","Vous avez écrit, sans réponse depuis 2 jours"],["Fait","Répondu ou rangé ces 7 derniers jours"]]]};
+const aide=()=>expl?`<div class="voile"><div class="explique" role="dialog" aria-modal="true"><h2>${AIDE[expl][0]}</h2><p>${AIDE[expl][1]}</p><ul>${AIDE[expl][2].map(([k,t])=>`<li><span class="k">${k}</span>${t}</li>`).join("")}</ul><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" data-a="compris">Compris</button></div></div></div>`:"";
+const schema=n=>{const r=(x,y,w,h,c="var(--ctl)")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`;return `<svg class="schema" viewBox="0 0 150 92" aria-hidden="true">${n==="flux"?r(10,16,22,60)+r(40,10,70,60)+r(48,20,40,5,"var(--mut)")+r(48,32,52,4)+r(48,42,52,4)+r(40,74,22,10,"var(--pi)")+r(65,74,22,10)+r(90,74,22,10)+r(118,16,22,60):n==="gens"?r(8,8,40,76)+r(14,14,28,8,"var(--pi)")+r(14,28,28,8)+r(14,42,28,8)+r(56,14,56,14)+r(84,34,58,14,"var(--pi)")+r(56,54,48,14)+r(56,74,86,10):[8,43,78,113].map((x,i)=>r(x,8,30,6,"var(--mut)")+r(x,20,30,20)+(i<3?r(x,44,30,20):"")+(i<1?r(x,68,30,18,"var(--pi)"):"")).join("")}</svg>`};
+const DESC={flux:["Pour vider une boîte chargée sans se disperser.",["Un message s'affiche, seul.","Une touche : archiver, reporter, répondre ou jeter.","Le suivant arrive, jusqu'à la fin."]],
+ gens:["Pour suivre une conversation avec quelqu'un, comme dans une messagerie.",["Choisissez une personne.","Lisez tout votre échange dans l'ordre.","Répondez dans la barre du bas."]],
+ tableau:["Pour des affaires qui durent : devis, relances, dossiers clients.",["Chaque message a sa colonne.","Glissez la carte quand la situation change.","Ce qui attend une réponse reste visible."]]};
+function reglages(){return `<div class="reg"><div class="onglets"><div class="choix">${["Général","Modes","Comptes","Envoi","Filtrage","Bloqués","Classement","Notifications","Agent"].map(x=>`<button class="${x==="Modes"?"on":""}">${x}</button>`).join("")}</div></div>
+<p style="margin:0 4px 10px"><b>La liste classique reste toujours là.</b> <small>Un mode est une autre façon de regarder le même courrier. Activez ceux qui vous parlent.</small></p>
+${["flux","gens","tableau"].map(n=>`<div class="mode">${schema(n)}<div><h3>${NOMS[n]}</h3><p>${DESC[n][0]}</p><ol>${DESC[n][1].map(x=>`<li>${x}</li>`).join("")}</ol></div><button data-a="basculer" data-m="${n}" role="switch" aria-checked="${ACTIFS[n]}" aria-label="Activer ${NOMS[n]}"><span class="inter ${ACTIFS[n]?"on":""}"></span></button></div>`).join("")}
+<p style="margin:6px 4px 0"><small>Les modes activés apparaissent en haut de la fenêtre. ⌘1 à ⌘4 passent de l'un à l'autre, Échap revient à la liste. Désactivés à l'installation.</small></p></div>`}
+function liste(){return `<div class="liste3"><div class="cote"><div class="haut" style="padding:0 4px"><div class="feux"><i></i><i></i><i></i></div><span class="marque">MA<em>i</em>LS</span></div><div style="display:flex;justify-content:center;margin-bottom:10px">${choix()}</div>${["Réception","Envoyés","Reportés","À relancer","Pièces jointes"].map((x,i)=>`<div class="ligne ${i?"":"on"}">${x}</div>`).join("")}</div>
+<div class="boite">${MAILS.map((m,i)=>`<div class="rang" style="${i?"":"background:var(--sel)"}"><div style="display:flex;justify-content:space-between"><b>${m.n}</b><small>${m.t}</small></div>${m.s}</div>`).join("")}</div>
+<div class="boite" style="padding:24px"><h2 style="font-size:19px;color:var(--strong)">${MAILS[0].s}</h2>${MAILS[0].x.map(p=>`<p style="margin-top:12px">${p}</p>`).join("")}</div></div>`}
+function dire(texte,annuler){toast={texte,annuler};clearTimeout(minuteur);minuteur=setTimeout(()=>{toast=null;rendre()},5000)}
+const htmlToast=()=>toast?`<div class="toast" role="status">${toast.texte}${toast.annuler?'<button class="btn" data-a="annuler">Annuler <span class="k">Z</span></button>':""}</div>`:"";
+/* ---------- A. Flux ---------- */
+let A={file:MAILS.map(m=>m.id),faits:[],piles:{Archivé:0,Reporté:0,Répondu:0,Corbeille:0},rep:false,hist:[]};
+const mail=id=>MAILS.find(m=>m.id===id);
+function flux(){
+ const m=A.file.length?mail(A.file[0]):null,total=MAILS.length,fait=total-A.file.length;
+ return haut(`<span class="pousse"></span><small>${A.file.length} à traiter</small><button class="btn">${ic("pen")}Écrire <span class="k">C</span></button>`)+
+ `<div class="flux"><div class="file"><h4>ENSUITE</h4>${A.file.slice(0,9).map((id,k)=>{const x=mail(id);return `<button class="mini ${k===0?"on":""}" data-a="aller" data-id="${id}">${av(x)}<span><b>${x.n}</b><small>${x.s.slice(0,22)}</small></span></button>`}).join("")}</div>
+ <div class="scene"><div class="jauge" aria-label="Avancement"><i style="width:${fait/total*100}%"></i></div><small>${fait} sur ${total} traités</small>
+ ${m?`<article class="carte" id="carte"><div style="display:flex;gap:10px;align-items:center">${av(m)}<div><b>${m.n}</b><br><small>à vous · ${m.t}</small></div><span class="pousse tag">${m.tag}</span></div><h2>${m.s}</h2>${m.x.map(p=>`<p>${p}</p>`).join("")}${m.pj?`<div class="fichier" style="margin-top:20px;width:max-content">${ic("doc")}${m.pj}</div>`:""}</article>
+ ${A.rep?`<div class="rep"><textarea id="txt" aria-label="Réponse" placeholder="Votre réponse à ${m.n.split(" ")[0]}…"></textarea><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-a="rep">Annuler</button><button class="btn pri" data-a="envoyer">${ic("send")}Envoyer et passer au suivant</button></div></div>`:
+ `<div class="actions"><button class="btn" data-a="archiver">${ic("archive")}Archiver <span class="k">E</span></button><button class="btn" data-a="reporter">${ic("later")}Plus tard <span class="k">H</span></button><button class="btn pri" data-a="rep">${ic("reply")}Répondre <span class="k">R</span></button><button class="btn" data-a="jeter">${ic("trash")}Corbeille <span class="k">⌫</span></button></div>`}`:
+ `<div class="vide"><span class="av g" style="width:64px;height:64px">${ic("check",30)}</span><h2>Boîte traitée</h2><small>Plus rien n'attend de décision.</small><br><br><button class="btn" data-a="recommencer">Recommencer la démo</button></div>`}</div>
+ <div class="tiroir"><h4>AUJOURD'HUI</h4>${Object.entries(A.piles).map(([k,v])=>`<div class="pile"><span>${k}</span><b>${v}</b></div>`).join("")}<p style="padding:10px 8px"><small>Une décision par message. La liste complète reste à un raccourci (⌘L).</small></p></div></div>`}
+function decider(pile,sens){
+ if(!A.file.length)return;const id=A.file[0],c=$("#carte");if(c)c.classList.add(sens);
+ setTimeout(()=>{A.file.shift();A.piles[pile]++;A.hist.push({id,pile});A.rep=false;dire(`${pile} : ${mail(id).s}`,true);rendre()},c?200:0)}
+/* ---------- B. Personnes ---------- */
+let B={qui:1,etagere:true,q:"",fils:{
+ 1:[{s:"Devis du tournage"},{x:"Pouvez-vous me chiffrer deux jours de tournage ?",t:"Lundi"},{x:"Voici le devis, avec la lumière en option.",t:"Lundi",moi:1,pj:"devis-v1.pdf"},{x:"Peux-tu me renvoyer le devis avec la remise avant vendredi ? Le client veut valider lundi.",t:"09:42"}],
+ 2:[{s:"Planning de jeudi"},{x:"La séance passe au jeudi 12 à 8 h, même studio. Tu apportes les deux 85 mm ?",t:"09:10",pj:"planning.pdf"}],
+ 3:[{s:"Facture 2026-118"},{x:"Veuillez trouver ci-joint la facture du mois de novembre, à régler sous 30 jours.",t:"08:15",pj:"facture-118.pdf"}],
+ 5:[{s:"Sélection des photos"},{x:"Voici ma sélection. Dis-moi lesquelles retoucher en priorité.",t:"Hier",pj:"selection.zip"}],
+ 6:[{s:"Autorisation de tournage"},{x:"Bonjour, nous souhaitons tourner place des Clercs le 18.",t:"Lundi",moi:1},{x:"Votre demande a bien été reçue. La réponse vous parviendra sous dix jours ouvrés.",t:"Lundi"}]},lus:new Set()};
+function gens(){
+ const ids=Object.keys(B.fils).map(Number).filter(id=>mail(id).n.toLowerCase().includes(B.q.toLowerCase())),m=mail(B.qui),fil=B.fils[B.qui];
+ return haut(`<span class="pousse"></span><button class="btn">${ic("pen")}Écrire <span class="k">C</span></button><button class="btn" data-a="etagere" aria-pressed="${B.etagere}">${ic("side")}Fichiers</button>`)+
+ `<div class="gens ${B.etagere?"":"sans"}"><div class="col"><input class="rech" id="rech" placeholder="Une personne…" aria-label="Chercher une personne" value="${B.q}"><div style="overflow:auto">${ids.map(id=>{const x=mail(id),d=B.fils[id].at(-1);return `<button class="pers ${id===B.qui?"on":""}" data-a="qui" data-id="${id}">${av(x)}<div><b><span>${x.n}</span><small>${d.t||""}</small></b><small>${d.moi?"Vous : ":""}${d.x}</small></div>${!B.lus.has(id)&&!d.moi&&id!==B.qui?'<i class="point"></i>':""}</button>`}).join("")}
+ <h4 style="font-size:11px;color:var(--mut);padding:14px 14px 4px">PAS DES PERSONNES</h4><button class="pers">${av(mail(4))}<div><b><span>Lettres et alertes</span></b><small>12 nouvelles, regroupées</small></div></button></div></div>
+ <section class="conv"><div class="tete">${av(m)}<div><b>${m.n}</b><br><small>${fil.filter(x=>!x.s).length} messages</small></div><span class="pousse"></span><button class="btn">${ic("later")}Plus tard</button><button class="btn">${ic("archive")}Archiver</button></div>
+ <div class="fil" id="fil">${fil.map(x=>x.s?`<div class="sujet">${x.s}</div>`:`<div class="bulle ${x.moi?"moi":""}">${x.x}${x.pj?`<div class="fichier">${ic("doc")}${x.pj}</div>`:""}<small>${x.t}</small></div>`).join("")}</div>
+ <form class="saisie" id="envoi"><button type="button" class="btn" aria-label="Joindre un fichier">${ic("clip")}</button><input id="msg" placeholder="Répondre à ${m.n.split(" ")[0]}…" aria-label="Réponse" autocomplete="off"><button class="btn pri">${ic("send")}Envoyer</button></form></section>
+ ${B.etagere?`<aside class="col etagere"><h4>ÉCHANGÉS AVEC ${m.n.split(" ")[0].toUpperCase()}</h4>${fil.filter(x=>x.pj).map(x=>`<div class="fichier">${ic("doc")}<span>${x.pj}<br><small>${x.moi?"envoyé":"reçu"} · ${x.t}</small></span></div>`).join("")||"<small>Aucun fichier.</small>"}<h4 style="margin-top:20px">À FAIRE</h4><div class="fichier">${ic("later")}<span>Répondre avant vendredi<br><small>relevé dans le message</small></span></div></aside>`:""}</div>`}
+/* ---------- C. Tableau ---------- */
+const COLS=["À répondre","À lire","En attente","Fait"];
+let C={pos:Object.fromEntries(MAILS.map(m=>[m.id,m.col])),ouvert:null,q:"",glisse:null};
+function tableau(){
+ const m=C.ouvert?mail(C.ouvert):null;
+ return haut(`<span class="pousse"></span><input class="cherche" id="filtre" placeholder="Filtrer les cartes…  ⌘K" aria-label="Filtrer" value="${C.q}"><button class="btn pri">${ic("pen")}Écrire</button>`)+
+ `<div class="tableau">${COLS.map((nom,k)=>{const l=MAILS.filter(x=>C.pos[x.id]===k&&(x.n+x.s).toLowerCase().includes(C.q.toLowerCase()));return `<section class="colonne" data-col="${k}"><header>${nom}<span>${l.length}</span></header><div class="cartes">${l.map(x=>`<button class="fiche" draggable="true" data-a="ouvrir" data-id="${x.id}"><div class="qui">${av(x)}<small>${x.n} · ${x.t}</small></div><b>${x.s}</b><p>${x.x.join(" ")}</p><div class="bas"><span class="tag ${k===3?"g":k===2?"p":""}">${k===3?"Terminé":x.tag}</span>${x.pj?`<span class="tag p">${ic("clip",11)}1</span>`:""}</div></button>`).join("")||'<small style="padding:8px">Déposez une carte ici.</small>'}</div></section>`}).join("")}</div>
+ <aside class="volet ${m?"ouvert":""}" aria-hidden="${!m}">${m?`<div style="display:flex;gap:10px;align-items:center">${av(m)}<div><b>${m.n}</b><br><small>${m.t}</small></div><button class="btn pousse" data-a="fermer" aria-label="Fermer">${ic("close")}</button></div><h2>${m.s}</h2>${m.x.map(p=>`<p style="margin-bottom:10px">${p}</p>`).join("")}${m.pj?`<div class="fichier" style="width:max-content">${ic("doc")}${m.pj}</div>`:""}<div style="margin-top:auto"><small>Déplacer vers</small><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${COLS.map((n,k)=>`<button class="btn ${C.pos[m.id]===k?"pri":""}" data-a="ranger" data-col="${k}">${n}</button>`).join("")}</div></div>`:""}</aside>`}
+/* ---------- Étude ---------- */
+function etude(){return `<div class="etude">
+<h2>D'où l'on part</h2><p>MAiLS reprend la disposition de presque tous les clients depuis trente ans : dossiers, liste, lecture. Elle est connue et efficace pour retrouver un message. Elle aide peu à décider quoi faire, et le courrier d'une même personne s'y disperse entre plusieurs lignes et plusieurs dossiers.</p>
+<h2>Ce que les trois approches gardent</h2><ul><li>Les couleurs de Socle (sombre commun et clair sable), des surfaces mates, aucune transparence.</li><li>Le clavier d'abord, avec les raccourcis d'Apple Mail déjà en place.</li><li>Le même moteur : synchro, filtrage, reports, pièces jointes. Seule l'interface change.</li><li>La liste classique reste disponible : aucune approche ne doit vous enfermer.</li></ul>
+<h2>Les trois approches</h2>
+<table><tr><th></th><th>A. Flux</th><th>B. Personnes</th><th>C. Tableau</th></tr>
+<tr><th>L'idée</th><td>Un message à la fois, une décision, le suivant.</td><td>On écrit à des gens : un fil par correspondant, tous sujets réunis.</td><td>Le courrier rangé selon ce qu'il attend de vous.</td></tr>
+<tr><th>Convient à</th><td>Vider une boîte chargée, matin et soir.</td><td>Des échanges suivis avec peu de personnes.</td><td>Des dossiers clients qui durent, avec des relances.</td></tr>
+<tr><th>Simplicité</th><td>La plus simple : quatre gestes.</td><td>Familière, comme une messagerie.</td><td>Visuelle, un peu plus à apprendre.</td></tr>
+<tr><th>Faiblesses</th><td>Mal adaptée pour chercher ou comparer.</td><td>Les longs e-mails mis en page tiennent mal dans des bulles.</td><td>Beaucoup de courrier remplit vite les colonnes.</td></tr>
+<tr><th>Ce qu'il faut ajouter</th><td>Presque rien : files et compteurs.</td><td>Regrouper par correspondant, retirer les citations répétées.</td><td>Un état par message, deviné puis corrigeable, gardé sur le Mac.</td></tr>
+<tr><th>Travail estimé</th><td>4 à 6 heures</td><td>8 à 12 heures</td><td>8 à 10 heures</td></tr></table>
+<h2>Mon avis</h2><p>Ajouter A comme un mode que l'on ouvre depuis la liste actuelle (une touche pour entrer, Échap pour sortir). C'est le changement le moins coûteux, il ne retire rien, et il répond au problème principal : décider vite. B est la plus agréable pour les échanges courts mais demande le plus de soin sur les vrais e-mails. C a du sens si vous suivez des affaires sur plusieurs semaines.</p>
+<p style="margin-top:12px"><small>Données fictives. Les maquettes réagissent aux clics ; dans A les touches E, H, R, ⌫ et Z fonctionnent, dans C les cartes se glissent d'une colonne à l'autre.</small></p></div>`}
+const VUES={reglages:["1. Activer","Réglages › Modes. Chaque mode est expliqué en une phrase, trois étapes et un schéma. Les interrupteurs agissent sur les autres écrans de la maquette.",reglages],
+ liste:["2. Passer d'un mode à l'autre","Le sélecteur n'apparaît que si au moins un mode est activé. Sous le nom dans la vue liste, à côté du nom dans les modes.",liste],
+ flux:["3. Flux","À la première ouverture, une fiche explique le mode ; le bouton « ? » la rouvre.",flux],
+ gens:["4. Personnes","Un fil par correspondant. Les lettres et alertes sont regroupées à part.",gens],
+ tableau:["5. Tableau","Les colonnes sont proposées par MAiLS et corrigeables à la main.",tableau]};
+function rendre(){
+ const actif=document.activeElement&&document.activeElement.id,pos=actif?document.activeElement.selectionStart:null;
+ if(AIDE[vue]&&!vu[vue]){expl=vue;vu[vue]=1}
+ f.className="f "+theme;f.innerHTML=VUES[vue][2]()+htmlToast()+aide();
+ $("#exp").textContent=VUES[vue][1];$("#vues").innerHTML=Object.entries(VUES).map(([k,v])=>`<button data-vue="${k}" aria-pressed="${k===vue}">${v[0]}</button>`).join("");
+ if(actif&&$("#"+actif)){const el=$("#"+actif);el.focus();if(pos!==null&&el.setSelectionRange)el.setSelectionRange(pos,pos)}
+ const fil=$("#fil");if(fil)fil.scrollTop=fil.scrollHeight}
+function agir(a,el){
+ const id=+el?.dataset.id;
+ if(a==="aide"){expl=vue;return rendre()}
+ if(a==="compris"){expl=null;return rendre()}
+ if(a==="basculer"){ACTIFS[el.dataset.m]=!ACTIFS[el.dataset.m];return rendre()}
+ if(a==="archiver")return decider("Archivé","part-g");
+ if(a==="reporter")return decider("Reporté","part-h");
+ if(a==="jeter")return decider("Corbeille","part-g");
+ if(a==="envoyer")return decider("Répondu","part-d");
+ if(a==="rep"){A.rep=!A.rep;rendre();$("#txt")?.focus();return}
+ if(a==="aller"){A.file=[id,...A.file.filter(x=>x!==id)];A.rep=false}
+ if(a==="recommencer")A={file:MAILS.map(m=>m.id),faits:[],piles:{Archivé:0,Reporté:0,Répondu:0,Corbeille:0},rep:false,hist:[]};
+ if(a==="annuler"){const d=A.hist.pop();if(d){A.file.unshift(d.id);A.piles[d.pile]--}toast=null}
+ if(a==="qui"){B.qui=id;B.lus.add(id)}
+ if(a==="etagere")B.etagere=!B.etagere;
+ if(a==="ouvrir")C.ouvert=id;
+ if(a==="fermer")C.ouvert=null;
+ if(a==="ranger"){C.pos[C.ouvert]=+el.dataset.col;dire("Rangé dans « "+COLS[+el.dataset.col]+" »");C.ouvert=null}
+ rendre()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.t!==undefined){theme=b.dataset.t;document.querySelectorAll("#themes button").forEach(x=>x.setAttribute("aria-pressed",x===b));return rendre()}
+ if(b.dataset.vue){vue=b.dataset.vue;toast=null;expl=null;return rendre()}
+ if(b.dataset.a)agir(b.dataset.a,b)});
+document.addEventListener("submit",e=>{e.preventDefault();const v=$("#msg").value.trim();if(!v)return;const propre=v.replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]));B.fils[B.qui].push({x:propre,t:"à l'instant",moi:1});$("#msg").value="";rendre()});
+document.addEventListener("input",e=>{if(e.target.id==="rech"){B.q=e.target.value.replace(/["<>]/g,"");rendre()}if(e.target.id==="filtre"){C.q=e.target.value.replace(/["<>]/g,"");rendre()}});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){if(expl){expl=null}else if(vue==="tableau"&&C.ouvert){C.ouvert=null}else if(AIDE[vue]){vue="liste"}return rendre()}
+ if(expl)return;
+ if(vue!=="flux"||e.target.matches("input,textarea")||e.metaKey||e.ctrlKey)return;
+ const k={e:"archiver",h:"reporter",r:"rep",Backspace:"jeter",Delete:"jeter",z:"annuler"}[e.key];if(k){e.preventDefault();agir(k)}});
+document.addEventListener("dragstart",e=>{const c=e.target.closest(".fiche");if(c){C.glisse=+c.dataset.id;e.dataTransfer.setData("text/plain",c.dataset.id)}});
+document.addEventListener("dragover",e=>{const c=e.target.closest(".colonne");if(c&&C.glisse){e.preventDefault();document.querySelectorAll(".colonne").forEach(x=>x.classList.toggle("vise",x===c))}});
+document.addEventListener("drop",e=>{const c=e.target.closest(".colonne");if(c&&C.glisse){e.preventDefault();C.pos[C.glisse]=+c.dataset.col;dire("Rangé dans « "+COLS[+c.dataset.col]+" »");C.glisse=null;rendre()}});
+function ajuster(){const k=Math.min(1,(innerWidth-36)/1180);f.style.transform=`scale(${k})`;$("#cadre").style.height=760*k+"px";$("#cadre").style.width=1180*k+"px"}
+addEventListener("resize",ajuster);ajuster();rendre();
+</script></body></html>
