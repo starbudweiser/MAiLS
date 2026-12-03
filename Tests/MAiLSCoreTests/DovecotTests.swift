@@ -11,6 +11,17 @@ private let dovecotPort: UInt16? = ProcessInfo.processInfo.environment["MOTEUR_D
 struct DovecotTests {
     let endpoint = ServerEndpoint(host: "127.0.0.1", port: dovecotPort ?? 0, useTLS: false)
 
+    @Test func copieDUnEnvoiDeposeeDansEnvoyes() async throws {
+        let message = OutgoingMessage(from: MailAddress(name: nil, email: "moi@exemple.fr"),
+                                      to: [MailAddress(name: nil, email: "zoe@exemple.fr")], subject: "Copie d'essai", text: "Bonjour é")
+        try await IMAPSession.withSession(endpoint: endpoint) { session in
+            try await session.login(username: "test", password: "test")
+            let before = try await session.examine("Sent").exists
+            try await session.append(message.data(), to: "Sent")
+            #expect(try await session.examine("Sent").exists == before + 1)
+        }
+    }
+
     @Test func rolesDesDossiersViaSpecialUse() async throws {
         let folders = try await IMAPSession.withSession(endpoint: endpoint) { session in
             try await session.login(username: "test", password: "test")

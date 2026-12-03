@@ -1,5 +1,6 @@
 import Foundation
 import IMAPCommands
+import NIOCore
 import NIOIMAP
 
 /// Les seules commandes qui modifient le serveur. Chacune répond à une action explicite de l'utilisateur (voir `AccountSession.perform`).
@@ -49,6 +50,17 @@ extension IMAPSession {
         } else {
             throw MoteurError.commandFailed("Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS).")
         }
+    }
+
+    /// Dépose un message déjà lu dans `path` (la copie d'un envoi dans « Envoyés »).
+    public func append(_ data: Data, to path: String) async throws {
+        let message = AppendMessage(options: AppendOptions(flagList: [.seen]), data: AppendData(byteCount: data.count))
+        let tagged = try await connection.append(to: MailboxName(Array(path.utf8))) { _, responses, writer in
+            try await writer.write(message: message) { try await $0.write(messageBytes: ByteBuffer(bytes: data)) }
+            try await writer.finish()
+            return try await responses.waitForCompletion()
+        }
+        do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("APPEND : \(tagged.state)") }
     }
 
     private func run(_ command: Command, _ name: String) async throws {

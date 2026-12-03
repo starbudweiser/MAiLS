@@ -64,3 +64,26 @@ import Testing
         #expect(Draft.addresses("  ").invalid.isEmpty)
     }
 }
+
+@Suite struct DraftTests {
+    @Test func signatureAvantLeTexteRepris() {
+        var draft = Draft()
+        draft.to = "claire@exemple.fr"
+        draft.body = "D'accord <ok>.\n\nClaire a écrit :\n> Salut"
+        draft.quoteHeader = "Claire a écrit :"
+        let signature = RenderedSignature(html: "<table><tr><td>Camille</td></tr></table>", text: "Camille", attachments: [])
+        let message = draft.message(from: MailAddress(name: nil, email: "moi@exemple.fr"), signature: signature)
+        #expect(message.text == "D'accord <ok>.\n\n-- \nCamille\n\nClaire a écrit :\n> Salut")
+        #expect(message.html?.contains("D'accord &lt;ok&gt;.</div><br><table>") == true)
+    }
+
+    @Test func brouillonGardePuisSupprime() throws {
+        let store = DraftStore(folder: URL(fileURLWithPath: NSTemporaryDirectory() + "drafts-\(UUID().uuidString)"))
+        var draft = Draft()
+        draft.subject = "Devis"
+        try store.save(draft, for: "new")
+        #expect(store.load("new") == draft)
+        store.delete("new")
+        #expect(store.load("new") == nil)
+    }
+}

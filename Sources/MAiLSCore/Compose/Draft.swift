@@ -9,6 +9,8 @@ public struct Draft: Sendable, Equatable, Codable {
     /// Signature choisie, `nil` : aucune.
     public var signatureID: Int64?
     public var attachments: [OutgoingAttachment] = []
+    /// Ligne qui introduit le texte repris : la signature se place avant.
+    public var quoteHeader: String?
     public var inReplyTo: String?
     public var references: [String] = []
 
@@ -26,6 +28,7 @@ public struct Draft: Sendable, Equatable, Codable {
     /// Brouillon de réponse ou de transfert. `quoteHeader` est la ligne qui introduit le texte repris, déjà traduite.
     public static func answering(_ headers: ParsedHeaders, text: String, kind: Kind, ownAddress: String, quoteHeader: String) -> Draft {
         var draft = Draft()
+        draft.quoteHeader = quoteHeader
         let own = ownAddress.lowercased()
         let quoted = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "\r\n", with: "\n")
