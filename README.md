@@ -1,6 +1,6 @@
 # MAiLS
 
-A native macOS mail client written in Swift 6, for iCloud, Gmail and other IMAP accounts. It is part of the DESKTOP MAC TOOLKIT.
+A native macOS mail client written in Swift 6, for iCloud, Gmail and other IMAP accounts. It is part of the DESKTOP MAC TOOLKIT. The interface is available in French, English, Spanish and Italian, and the app runs on Apple silicon with macOS 15 or later.
 
 ## About
 

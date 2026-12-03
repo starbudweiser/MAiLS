@@ -53,4 +53,4 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v0.1.10, publiée le 03/12/2026** : lots 1 à 8, taille des icônes, raccourcis d'Apple Mail. Les mentions « pas publié » ci-dessus datent d'avant. Tout nouvel écran se maquette et se valide avant d'être codé.
 **v0.1.11, publiée le 03/12/2026** : sélection multiple, impression, correctifs de l’audit (voir `docs/PLAN_V2.md`).
 **Trois modes, v0.1.12 publiée le 03/12/2026** (maquette `maquettes/modes.html`) : Flux, Personnes, Tableau (`UI/Modes/`, `App/AppModel+Modes.swift`, `MAiLSCore/Modes/`, migration v14). Détails et écarts : `docs/PLAN_V2.md`. Les modes ne marquent jamais un message comme lu, sauf après une réponse envoyée du Flux.
-**Batterie de tests avant la 1.0.0 (03/12/2026), corrections pas encore publiées** : voir `docs/PLAN_V2.md`. La 1.0.0 attend l'accord de Stéphan.
+**v1.0.0, publiée le 03/12/2026**, après une batterie de tests dans les 4 langues (voir `docs/PLAN_V2.md`, qui liste ce que Stéphan reste à vérifier).
