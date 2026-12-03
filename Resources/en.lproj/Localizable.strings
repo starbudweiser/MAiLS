@@ -824,3 +824,8 @@
 "notify.allowed" = "Allowed";
 "notify.notAsked" = "macOS has not been asked yet.";
 "action.junk" = "Move to Junk";
+"print.menu" = "Print…";
+"reader.selected" = "%d messages selected";
+"bulk.title" = "Move %d messages?";
+"bulk.message" = "You can undo for eight seconds.";
+"bulk.confirm" = "Move";

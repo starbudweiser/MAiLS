@@ -1,0 +1,77 @@
+import AppKit
+import MAiLSCore
+
+/// Plusieurs messages choisis (⇧-clic, ⌘-clic, ⌘A), comme dans Mail.
+extension AppModel {
+    /// La liste a une sélection multiple : on retient les messages eux-mêmes, pas leurs rangs, qui bougent.
+    func selectMany(_ rows: [MessageSummary]) {
+        clearSelection()
+        bulk = rows
+    }
+
+    var hasBulk: Bool { bulk.count > 1 }
+    var bulkIsRead: Bool { bulk.allSatisfy { $0.flags.contains(.seen) } }
+
+    /// Dossier d'arrivée de ce rôle pour le compte d'un message, s'il n'y est pas déjà.
+    private func target(_ role: String, from folderID: Int64) -> (account: Int64, path: String)? {
+        guard let account = accountID(ofFolder: folderID), let all = foldersByAccount[account],
+              let current = all.first(where: { $0.id == folderID }), let goal = all.first(where: { $0.role == role }),
+              goal.id != current.id
+        else { return nil }
+        if role == "inbox", !["archive", "trash", "junk"].contains(current.role) { return nil }
+        return (account, goal.path)
+    }
+
+    private func folderID(of row: MessageSummary) -> Int64? { row.folderID ?? selectedFolderID }
+
+    func canMoveBulk(toRole role: String) -> Bool {
+        !showSignatures && hasBulk && bulk.contains { row in folderID(of: row).map { target(role, from: $0) != nil } ?? false }
+    }
+
+    /// Les UID de chaque dossier ; une ligne regroupée vaut pour toute sa conversation.
+    private func bulkUIDs(_ rows: [MessageSummary]) async -> [Int64: [UInt32]] {
+        var found: [Int64: [UInt32]] = [:]
+        for row in rows {
+            guard let folder = folderID(of: row) else { continue }
+            found[folder, default: []] += await rowUIDs(row, folderID: folder, uid: row.uid)
+        }
+        return found
+    }
+
+    /// Au-delà de cinquante messages, une confirmation : l'annulation ne dure que huit secondes.
+    func moveBulk(toRole role: String, confirmed: Bool = false) {
+        guard canMoveBulk(toRole: role) else { return }
+        if !confirmed, bulk.count > 50 {
+            pendingBulkRole = role
+            return
+        }
+        pendingBulkRole = nil
+        let rows = bulk
+        Task {
+            let found = await bulkUIDs(rows)
+            clearSelection()
+            var ids: [Int64] = []
+            for (folder, uids) in found {
+                guard let goal = target(role, from: folder), let session = sessions[goal.account] else { continue }
+                ids += (try? await session.perform(.move(to: goal.path), folderID: folder, uids: uids, delay: Self.undoDelay)) ?? []
+            }
+            await keepUndoable(ids)
+        }
+    }
+
+    func toggleReadBulk() {
+        let read = !bulkIsRead
+        let rows = bulk
+        bulk = rows.map { row in
+            var row = row
+            if read { row.flags.insert(.seen) } else { row.flags.remove(.seen) }
+            return row
+        }
+        Task {
+            for (folder, uids) in await bulkUIDs(rows) {
+                guard let account = accountID(ofFolder: folder), let session = sessions[account] else { continue }
+                _ = try? await session.perform(.seen(read), folderID: folder, uids: uids)
+            }
+        }
+    }
+}

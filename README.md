@@ -109,6 +109,8 @@ Write, reply, reply to all and forward, with attachments and your signature. MAi
 | `⌃⌘A` | Archive |
 | `⌘Z` | Undo the last move |
 | `⇧⌘N` | Get new mail |
+| `⇧`-click, `⌘`-click, `⌘A` | Select several messages |
+| `⌘P` | Print |
 | `⌘C` | Copy the sender, subject and date of the selected message |
 | `H` | Snooze |
 | `U` | Unsubscribe |

@@ -55,6 +55,11 @@ struct RootView: View {
             if model.showPalette { PaletteView() }
             if model.pickingSnooze { SnoozeSheet() }
             if let request = model.confirmingUnsubscribe { UnsubscribeSheet(request: request) }
+            if let role = model.pendingBulkRole {
+                ConfirmDialog(
+                    title: L("bulk.title", model.bulk.count), message: L("bulk.message"), confirm: L("bulk.confirm"), cancel: L("remove.cancel"),
+                    onConfirm: { model.moveBulk(toRole: role, confirmed: true) }, onCancel: { model.pendingBulkRole = nil })
+            }
             if let refs = model.pendingCodeSave {
                 ConfirmDialog(
                     title: L("att.code.title"), message: L("att.code.message"), confirm: L("att.save"), cancel: L("remove.cancel"),

@@ -63,11 +63,13 @@ struct MAiLSApp: App {
                     .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
-                    .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
+                    .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil && !model.hasBulk || model.showSignatures)
                 Divider()
                 Menu(L("later.snooze")) { SnoozeItems(model: model) }.disabled(!model.canSnooze)
                 Menu(L("later.remind")) { FollowUpItems(model: model) }.disabled(!model.canSnooze)
                 Divider()
+                Button(L("print.menu")) { MessagePrinter.print(model) }
+                    .keyboardShortcut("p").disabled(!model.readerIsReady || model.keyboardBlocked)
                 Button(L("pdf.menu")) { model.exporting = true }
                     .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()

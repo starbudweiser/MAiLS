@@ -58,7 +58,7 @@ final class AppModel {
     /// Après un déplacement, la liste choisit le message qui prend la place.
     private var advanceSelection = false
     /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
-    private static let undoDelay: Duration = .seconds(8)
+    static let undoDelay: Duration = .seconds(8)
     var readerMode: ReaderMode = .reading
     /// Mode Signatures de la fenêtre principale.
     var showSignatures = false
@@ -85,6 +85,9 @@ final class AppModel {
     var confirmingUnsubscribe: UnsubscribeRequest?
     var unsubscribeStates: [String: UnsubscribeState] = [:]
     var unsubscribedDate: Date?
+    /// Sélection multiple (méthodes dans AppModel+Bulk.swift).
+    var bulk: [MessageSummary] = []
+    var pendingBulkRole: String?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
     private(set) var attachmentsShown = false
     var attachmentGroup = AttachmentGroup.all
@@ -763,6 +766,7 @@ final class AppModel {
 
     /// Vrai si le message choisi peut aller dans le dossier de ce rôle (il existe et on n'y est pas déjà).
     func canMove(toRole role: String) -> Bool {
+        if hasBulk { return canMoveBulk(toRole: role) }
         guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = messageFolder else { return false }
         // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
         if role == "inbox" { return ["archive", "trash", "junk"].contains(current.role) }
@@ -770,6 +774,7 @@ final class AppModel {
     }
 
     func move(toRole role: String) {
+        if hasBulk { return moveBulk(toRole: role) }
         guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
               let uid = selectedMessage?.uid
         else { return }
@@ -801,6 +806,14 @@ final class AppModel {
             }
         }
         return ids.count
+    }
+
+    /// Retient des déplacements pour l'annulation, le temps qu'ils partent au serveur.
+    func keepUndoable(_ ids: [Int64]) async {
+        guard !ids.isEmpty else { return }
+        undoableMoves.append(ids)
+        try? await Task.sleep(for: Self.undoDelay)
+        undoableMoves.removeAll { $0 == ids }
     }
 
     func undoMove() {
@@ -848,9 +861,10 @@ final class AppModel {
         return advanceSelection
     }
 
-    var selectedIsRead: Bool { selectedMessage?.flags.contains(.seen) ?? false }
+    var selectedIsRead: Bool { hasBulk ? bulkIsRead : selectedMessage?.flags.contains(.seen) ?? false }
 
     func toggleRead() {
+        if hasBulk { return toggleReadBulk() }
         guard let session, let folderID = messageFolderID, var message = selectedMessage else { return }
         let read = !message.flags.contains(.seen)
         if read { message.flags.insert(.seen) } else { message.flags.remove(.seen) }
@@ -911,6 +925,7 @@ final class AppModel {
     // MARK: Lecture d'un message
 
     func open(_ summary: MessageSummary) {
+        bulk = []
         guard selectedUID != summary.uid || selectedMessage?.folderID != summary.folderID || reader.isNone else { return }
         if let folderID = summary.folderID { activate(folderID: folderID) }
         selectedUID = summary.uid
@@ -942,6 +957,7 @@ final class AppModel {
     }
 
     func clearSelection() {
+        bulk = []
         conversation = []
         conversationTexts = [:]
         selectedMessage = nil

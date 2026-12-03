@@ -824,3 +824,8 @@
 "notify.allowed" = "Consentite";
 "notify.notAsked" = "macOS non è ancora stato interpellato.";
 "action.junk" = "Sposta nella posta indesiderata";
+"print.menu" = "Stampa…";
+"reader.selected" = "%d messaggi selezionati";
+"bulk.title" = "Spostare %d messaggi?";
+"bulk.message" = "Puoi annullare per otto secondi.";
+"bulk.confirm" = "Sposta";

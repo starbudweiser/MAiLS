@@ -88,12 +88,53 @@ final class PDFPage: NSObject, WKNavigationDelegate {
         operation.runModal(for: window, delegate: self, didRun: #selector(printed(_:success:context:)), contextInfo: nil)
     }
 
+    /// ⌘P : le panneau d'impression de macOS, sur la fenêtre.
+    func printPages(in window: NSWindow, finished: @escaping () -> Void) {
+        let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+        info.topMargin = 36
+        info.bottomMargin = 36
+        info.leftMargin = 30
+        info.rightMargin = 30
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isVerticallyCentered = false
+        let operation = web.printOperation(with: info)
+        operation.view?.frame = web.bounds
+        done = { _ in finished() }
+        apply([], final: true)
+        operation.runModal(for: window, delegate: self, didRun: #selector(printed(_:success:context:)), contextInfo: nil)
+    }
+
     /// macOS appelle cette méthode hors du fil principal : la déclarer isolée à ce fil ferait planter l'application.
     @objc nonisolated private func printed(_ operation: NSPrintOperation, success: Bool, context: UnsafeMutableRawPointer?) {
         Task { @MainActor in
             done?(success)
             done = nil
         }
+    }
+}
+
+/// Imprimer le message ouvert, mis en page comme l'export PDF.
+@MainActor
+enum MessagePrinter {
+    private static var page: PDFPage?
+
+    static func print(_ model: AppModel) {
+        guard page == nil, case .ready(let message, let summary) = model.reader,
+              let window = NSApp.keyWindow ?? NSApp.mainWindow else { return }
+        let sheet = PDFPage()
+        page = sheet
+        sheet.onReady = { _ in sheet.printPages(in: window) { page = nil } }
+        sheet.onFailure = { _ in page = nil }
+        sheet.load(PDFPage.html(message, summary: summary))
+    }
+}
+
+extension PDFPage {
+    static func html(_ message: ReadableMessage, summary: MessageSummary) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? summary.sentAt)).formatted(date: .long, time: .shortened)
+        return MessageDocument.html(message, date: date, labels: MessageDocument.Labels(
+            from: L("reader.from"), to: L("reader.to"), cc: L("reader.cc"), attachments: L("reader.attachments"), noSubject: L("reader.noSubject")))
     }
 }
 
@@ -167,9 +208,7 @@ struct PDFExportSheet: View {
         }
         page.onClick = { toggle($0) }
         page.onFailure = { failure = $0 }
-        let date = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? summary.sentAt)).formatted(date: .long, time: .shortened)
-        page.load(MessageDocument.html(message, date: date, labels: MessageDocument.Labels(
-            from: L("reader.from"), to: L("reader.to"), cc: L("reader.cc"), attachments: L("reader.attachments"), noSubject: L("reader.noSubject"))))
+        page.load(PDFPage.html(message, summary: summary))
     }
 
     private func toggle(_ kind: String) {

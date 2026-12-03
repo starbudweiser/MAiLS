@@ -824,3 +824,8 @@
 "notify.allowed" = "Permitidas";
 "notify.notAsked" = "Todavía no se ha preguntado a macOS.";
 "action.junk" = "Mover a no deseado";
+"print.menu" = "Imprimir…";
+"reader.selected" = "%d mensajes seleccionados";
+"bulk.title" = "¿Mover %d mensajes?";
+"bulk.message" = "Puedes deshacerlo durante ocho segundos.";
+"bulk.confirm" = "Mover";

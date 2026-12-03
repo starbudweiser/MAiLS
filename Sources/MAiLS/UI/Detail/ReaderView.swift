@@ -9,7 +9,7 @@ struct ReaderView: View {
         Group {
             switch model.reader {
             case .none:
-                centered(L("reader.select"))
+                centered(model.hasBulk ? L("reader.selected", model.bulk.count) : L("reader.select"))
             case .loading:
                 centered(L("reader.loading"))
             case .failed(let message):

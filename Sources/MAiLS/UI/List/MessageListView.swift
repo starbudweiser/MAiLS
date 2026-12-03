@@ -50,7 +50,7 @@ struct MessageListView: NSViewRepresentable {
         table.style = .plain
         table.backgroundColor = .clear
         table.allowsEmptySelection = true
-        table.allowsMultipleSelection = false
+        table.allowsMultipleSelection = true
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
         table.setAccessibilityLabel(L("folder.inbox"))
@@ -115,11 +115,15 @@ struct MessageListView: NSViewRepresentable {
                 let count = (try? await store.count(query)) ?? 0
                 guard let self, gen == self.generation, let table = self.table else { return }
                 let oldCount = self.rowCount
-                let selected = table.selectedRow
+                // Les rangs ont pu changer : une sélection multiple est abandonnée plutôt que déplacée sur d'autres messages.
+                let many = table.selectedRowIndexes.count > 1
+                if many { self.model.clearSelection() }
+                let selected = many ? -1 : table.selectedRow
                 self.rowCount = count
                 self.pages = [:]
                 self.inFlight = []
                 self.suppressSelection = true
+                if many { table.deselectAll(nil) }
                 table.reloadData()
                 let advance = self.model.takeAdvanceSelection()
                 if advance, selected >= 0, count > 0 {
@@ -160,6 +164,20 @@ struct MessageListView: NSViewRepresentable {
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
             guard let table, table.clickedRow >= 0 else { return }
+            if table.selectedRowIndexes.count > 1, table.selectedRowIndexes.contains(table.clickedRow) {
+                for (title, action, shown) in [
+                    (L("action.archive"), #selector(archive), model.canMove(toRole: "archive")),
+                    (L("action.trash"), #selector(trash), model.canMove(toRole: "trash")),
+                    (L("action.junk"), #selector(junk), model.canMove(toRole: "junk")),
+                    (L("action.inbox"), #selector(restore), model.canMove(toRole: "inbox")),
+                    (model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead), model.hasBulk),
+                ] where shown {
+                    let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                    entry.target = self
+                    menu.addItem(entry)
+                }
+                return
+            }
             // Le menu agit sur la ligne cliquée : elle devient la ligne choisie.
             table.selectRowIndexes(IndexSet(integer: table.clickedRow), byExtendingSelection: false)
             guard model.selectedMessage != nil else { return }
@@ -259,6 +277,7 @@ struct MessageListView: NSViewRepresentable {
         @objc private func archive() { model.move(toRole: "archive") }
         @objc private func trash() { model.move(toRole: "trash") }
         @objc private func restore() { model.move(toRole: "inbox") }
+        @objc private func junk() { model.move(toRole: "junk") }
         @objc private func toggleRead() { model.toggleRead() }
         @objc private func unsubscribe() { model.unsubscribe() }
         @objc private func block() { model.requestBlock() }
@@ -280,6 +299,19 @@ struct MessageListView: NSViewRepresentable {
                 self.inFlight.remove(page)
                 let range = (page * Self.pageSize)..<min(self.rowCount, (page + 1) * Self.pageSize)
                 table.reloadData(forRowIndexes: IndexSet(integersIn: range), columnIndexes: IndexSet(integer: 0))
+            }
+        }
+
+        /// Les lignes choisies sont lues dans la base : ⌘A couvre aussi celles qui n'ont pas encore été affichées.
+        private func selectMany(_ rows: IndexSet) {
+            guard let query, let first = rows.first, let last = rows.last else { return }
+            let gen = generation
+            let store = model.store
+            model.selectMany([])  // rien n'agit tant que la sélection n'est pas connue
+            Task { [weak self] in
+                let found = (try? await store.page(query, offset: first, limit: last - first + 1)) ?? []
+                guard let self, gen == self.generation, self.table?.selectedRowIndexes == rows else { return }
+                self.model.selectMany(rows.compactMap { found[safe: $0 - first] })
             }
         }
 
@@ -310,8 +342,9 @@ struct MessageListView: NSViewRepresentable {
 
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !suppressSelection, let table else { return }
-            let row = table.selectedRow
-            if row < 0 { model.clearSelection(); return }
+            let rows = table.selectedRowIndexes
+            if rows.count > 1 { selectMany(rows); return }
+            guard let row = rows.first else { model.clearSelection(); return }
             if let s = summary(at: row) { model.open(s) }
         }
     }

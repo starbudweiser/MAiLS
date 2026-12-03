@@ -824,3 +824,8 @@
 "notify.allowed" = "Autorisées";
 "notify.notAsked" = "macOS n'a pas encore été consulté.";
 "action.junk" = "Placer dans les indésirables";
+"print.menu" = "Imprimer…";
+"reader.selected" = "%d messages sélectionnés";
+"bulk.title" = "Déplacer %d messages ?";
+"bulk.message" = "L'annulation reste possible pendant huit secondes.";
+"bulk.confirm" = "Déplacer";
