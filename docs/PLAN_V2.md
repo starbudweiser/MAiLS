@@ -59,3 +59,10 @@ libellé « De » coupé hors français.
 
 Pas essayable en arrière-plan ou sans vrai compte : glisser une carte, envoi réel, autres fournisseurs, alertes,
 traduction aboutie, pastille MAiLS quittée, enregistrement de pièce jointe, impression, client par défaut.
+
+## Suppression définitive (03/12/2026, demandée après la 1.0.0)
+
+Dans la Corbeille et les Indésirables seulement : ⌫, menu Message et clic droit « Supprimer définitivement… », « Vider
+la corbeille… » (menu Message, clic droit sur le dossier), toujours confirmé. `MailAction.delete` refuse tout autre
+dossier ; `UID EXPUNGE` des seuls UID visés (serveur sans UIDPLUS : refus). Vider efface les messages connus de MAiLS.
+Essayé sur Dovecot ; jamais sur un compte réel. Le clic droit sur le dossier n'a pas été ouvert pendant les essais.

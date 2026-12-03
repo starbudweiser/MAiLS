@@ -89,6 +89,7 @@ final class AppModel {
     /// Sélection multiple (méthodes dans AppModel+Bulk.swift).
     var bulk: [MessageSummary] = []
     var pendingBulkRole: String?
+    var pendingDelete: DeleteRequest?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
     private(set) var attachmentsShown = false
     var attachmentGroup = AttachmentGroup.all
@@ -814,6 +815,8 @@ final class AppModel {
 
     /// Vrai si le message choisi peut aller dans le dossier de ce rôle (il existe et on n'y est pas déjà).
     func canMove(toRole role: String) -> Bool {
+        // Dans la Corbeille et les Indésirables, « Corbeille » veut dire supprimer pour de bon (après confirmation).
+        if role == "trash", canDeleteForever { return true }
         if hasBulk { return canMoveBulk(toRole: role) }
         guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = messageFolder else { return false }
         // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
@@ -824,6 +827,7 @@ final class AppModel {
     func move(toRole role: String) {
         // Dans le Flux, le menu et ses raccourcis comptent comme les boutons de la carte.
         if modes.current == .flux, role == "archive" || role == "trash" { return fluxMove(role: role) }
+        if role == "trash", canDeleteForever { return askDeleteForever() }
         if hasBulk { return moveBulk(toRole: role) }
         guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
               let uid = selectedMessage?.uid

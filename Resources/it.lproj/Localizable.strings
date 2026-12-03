@@ -953,9 +953,22 @@
 "thread.count.one" = "%d messaggio in questa conversazione";
 "later.followUp.in.one" = "Tra %d giorno, se nessuno risponde";
 "flux.progress.one" = "%d di %d gestito";
-"err.unsafeMove" = "Questo server non consente di spostare un messaggio senza rischi (né MOVE né UIDPLUS).";
+"err.unsafeMove" = "Questo server non consente di spostare o cancellare un messaggio senza rischi (né MOVE né UIDPLUS).";
 "toolbar.unread" = "%@ non letti";
 "toolbar.unread.one" = "%@ non letto";
 "filter.counts.senders" = "da %@ mittenti";
 "filter.counts.senders.one" = "da %@ mittente";
 "mode.undo" = "Annulla";
+
+/* Suppression définitive */
+"delete.menu" = "Elimina definitivamente…";
+"delete.title" = "Eliminare %d messaggi?";
+"delete.title.one" = "Eliminare questo messaggio?";
+"delete.message" = "%d messaggi saranno cancellati dal server. Dopo non si potranno recuperare.";
+"delete.message.one" = "Il messaggio sarà cancellato dal server. Dopo non si potrà recuperare.";
+"delete.confirm" = "Elimina";
+"delete.empty.menu.trash" = "Svuota il cestino…";
+"delete.empty.menu.junk" = "Svuota la posta indesiderata…";
+"delete.empty.title.trash" = "Svuotare il cestino?";
+"delete.empty.title.junk" = "Svuotare la posta indesiderata?";
+"delete.nothing" = "Questa cartella è già vuota.";

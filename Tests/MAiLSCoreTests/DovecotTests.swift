@@ -89,6 +89,21 @@ struct DovecotTests {
         }
     }
 
+    @Test func effacementDefinitifDansLaCorbeille() async throws {
+        try await IMAPSession.withSession(endpoint: endpoint) { session in
+            try await session.login(username: "test", password: "test")
+            let features = try await session.features()
+            let message = OutgoingMessage(from: MailAddress(name: nil, email: "moi@exemple.fr"),
+                                          to: [MailAddress(name: nil, email: "zoe@exemple.fr")], subject: "À effacer", text: "x")
+            let before = try await session.select("Trash")
+            try await session.append(message.data(), to: "Trash")
+            let after = try await session.select("Trash")
+            try await session.delete(uids: [after.uidNext - 1], features: features)
+            // Seul ce message part : les autres de la Corbeille restent.
+            #expect(try await session.select("Trash").exists == before.exists)
+        }
+    }
+
     @Test func idleSeReveille() async throws {
         // Livre un message dans Trash (non utilisé ailleurs) et attend la notification IDLE.
         let maildir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

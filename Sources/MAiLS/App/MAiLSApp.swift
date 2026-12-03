@@ -62,7 +62,7 @@ struct MAiLSApp: App {
                 Divider()
                 Button(L("action.archive")) { model.move(toRole: "archive") }
                     .keyboardShortcut("a", modifiers: [.command, .control]).disabled(!model.canMove(toRole: "archive"))
-                Button(L("action.trash")) { model.move(toRole: "trash") }
+                Button(model.canDeleteForever ? L("delete.menu") : L("action.trash")) { model.move(toRole: "trash") }
                     .keyboardShortcut(.delete, modifiers: .command).disabled(!model.canMove(toRole: "trash") || model.keyboardBlocked)
                 Button(L("action.junk")) { model.move(toRole: "junk") }
                     .keyboardShortcut("j", modifiers: [.command, .shift]).disabled(!model.canMove(toRole: "junk") || model.keyboardBlocked)
@@ -86,6 +86,9 @@ struct MAiLSApp: App {
                     .keyboardShortcut("b", modifiers: [.command, .shift]).disabled(model.senderToBlock == nil)
                 Button(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd")) { model.toggleAd() }
                     .disabled(model.selectedMessage == nil)
+                Divider()
+                Button(L("delete.empty.menu.trash")) { if let trash = model.currentTrash { model.askEmpty(trash) } }
+                    .disabled((model.currentTrash?.messageCount ?? 0) == 0 || model.keyboardBlocked)
                 Divider()
                 Button(L("action.undoMove")) { model.undoMove() }
                     .keyboardShortcut("z", modifiers: [.command, .option]).disabled(model.undoableMoves.isEmpty)

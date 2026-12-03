@@ -105,7 +105,7 @@ extension AppModel {
     var keyboardBlocked: Bool {
         showSignatures || compose.isOpen || showSetup || showPalette || pickingSnooze || blockRequest != nil
             || confirmingUnsubscribe != nil || pendingCodeSave != nil || showRemoveConfirmation || sorting.picking
-            || exporting || mailto != nil || agent.pending != nil || pendingBulkRole != nil
+            || exporting || mailto != nil || agent.pending != nil || pendingBulkRole != nil || pendingDelete != nil
     }
 
     /// ⌘C sur la liste : l'essentiel du message choisi.

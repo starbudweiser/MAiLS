@@ -64,6 +64,12 @@ struct RootView: View {
                     title: L("bulk.title", model.bulk.count), message: L("bulk.message"), confirm: L("bulk.confirm"), cancel: L("remove.cancel"),
                     onConfirm: { model.moveBulk(toRole: role, confirmed: true) }, onCancel: { model.pendingBulkRole = nil })
             }
+            if let request = model.pendingDelete {
+                ConfirmDialog(
+                    title: request.emptying.map { L("delete.empty.title.\($0)") } ?? L("delete.title", request.count),
+                    message: L("delete.message", request.count), confirm: L("delete.confirm"), cancel: L("remove.cancel"),
+                    onConfirm: { model.deleteForever() }, onCancel: { model.pendingDelete = nil })
+            }
             if let refs = model.pendingCodeSave {
                 ConfirmDialog(
                     title: L("att.code.title"), message: L("att.code.message"), confirm: L("att.save"), cancel: L("remove.cancel"),

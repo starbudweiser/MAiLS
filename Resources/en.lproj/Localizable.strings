@@ -953,9 +953,22 @@
 "thread.count.one" = "%d message in this conversation";
 "later.followUp.in.one" = "In %d day, if nobody replies";
 "flux.progress.one" = "%d of %d done";
-"err.unsafeMove" = "This server cannot move a message safely (no MOVE or UIDPLUS).";
+"err.unsafeMove" = "This server cannot move or erase a message safely (no MOVE or UIDPLUS).";
 "toolbar.unread" = "%@ unread";
 "toolbar.unread.one" = "%@ unread";
 "filter.counts.senders" = "from %@ senders";
 "filter.counts.senders.one" = "from %@ sender";
 "mode.undo" = "Undo";
+
+/* Suppression définitive */
+"delete.menu" = "Delete Permanently…";
+"delete.title" = "Delete %d messages?";
+"delete.title.one" = "Delete this message?";
+"delete.message" = "%d messages will be erased from the server. They cannot be recovered afterwards.";
+"delete.message.one" = "The message will be erased from the server. It cannot be recovered afterwards.";
+"delete.confirm" = "Delete";
+"delete.empty.menu.trash" = "Empty Trash…";
+"delete.empty.menu.junk" = "Empty Junk…";
+"delete.empty.title.trash" = "Empty the Trash?";
+"delete.empty.title.junk" = "Empty Junk?";
+"delete.nothing" = "This folder is already empty.";

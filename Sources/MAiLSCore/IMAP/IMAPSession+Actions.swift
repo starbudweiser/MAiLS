@@ -4,7 +4,7 @@ import NIOCore
 import NIOIMAP
 
 /// Les seules commandes qui modifient le serveur. Chacune répond à une action explicite de l'utilisateur (voir `AccountSession.perform`).
-/// Aucune suppression définitive : « supprimer » déplace vers la Corbeille.
+/// « Supprimer » déplace vers la Corbeille ; l'effacement définitif n'existe que là et dans les Indésirables, après confirmation.
 extension IMAPSession {
     public struct Features: Sendable, Equatable {
         public var move: Bool
@@ -50,6 +50,14 @@ extension IMAPSession {
         } else {
             throw MoteurError.unsafeMove
         }
+    }
+
+    /// Efface ces messages du dossier ouvert : marquage puis `UID EXPUNGE` **de ces seuls UID**. Sans UIDPLUS, on refuse.
+    public func delete(uids: [UInt32], features: Features) async throws {
+        guard let set = Self.set(uids) else { return }
+        guard features.uidPlus else { throw MoteurError.unsafeMove }
+        try await run(.uidStore(.set(set), [], .flags(.add(silent: true, list: [.deleted]))), "UID STORE")
+        try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
     }
 
     /// Dépose un message déjà lu dans `path` (la copie d'un envoi dans « Envoyés »).

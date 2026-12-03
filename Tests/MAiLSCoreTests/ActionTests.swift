@@ -55,6 +55,27 @@ struct ActionStoreTests {
         #expect(try await rig.store.localUIDs(folderID: rig.inbox) == [1, 2])
     }
 
+    @Test func effacementDefinitifSeulementDepuisLaCorbeilleEtLesIndesirables() async throws {
+        let rig = try await makeRig()
+        // Dans la Réception, l'ordre est ignoré.
+        #expect(try await rig.store.enqueue(.delete, accountID: rig.account, folderID: rig.inbox, uids: [1]).isEmpty)
+        let trash = try await rig.store.ensureFolder(accountID: rig.account, path: "Trash", role: "trash").id
+        try await rig.store.upsert((1...3).map { message(UInt32($0)) }, folderID: trash)
+        try await rig.store.setFolderState(folderID: trash, uidValidity: 9, uidNext: 4, syncFloor: 1, now: 0)
+        let ids = try await rig.store.enqueue(.delete, accountID: rig.account, folderID: trash, uids: [1, 2])
+        #expect(ids.count == 2)
+        #expect(try await rig.store.messageCount(folderID: trash) == 1)
+        let ops = try await rig.store.claimDueOps(accountID: rig.account)
+        #expect(ops.map(\.action) == [.delete, .delete])
+        // Refusé par le serveur : les messages reviennent.
+        try await rig.store.failOps(ids)
+        #expect(try await rig.store.messageCount(folderID: trash) == 3)
+        try await rig.store.enqueue(.delete, accountID: rig.account, folderID: trash, uids: [3])
+        try await rig.store.completeOps(try await rig.store.claimDueOps(accountID: rig.account))
+        #expect(try await rig.store.localUIDs(folderID: trash) == [1, 2])
+        #expect(try await rig.store.messageCount(folderID: rig.inbox) == 3)
+    }
+
     @Test func drapeauxGardesMalgreUneSynchroPuisAnnules() async throws {
         let rig = try await makeRig()
         let ids = try await rig.store.enqueue(.seen(true), accountID: rig.account, folderID: rig.inbox, uids: [1, 2])

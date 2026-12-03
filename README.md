@@ -23,7 +23,7 @@ A native macOS mail client written in Swift 6, for iCloud, Gmail and other IMAP 
 
 ## Safety
 
-Synchronizing and reading never change your mailbox (`EXAMINE` and `BODY.PEEK`). Only an action you ask for opens a folder for writing. MAiLS never deletes a message for good: delete means move to Trash. The password stays in the macOS Keychain, TLS is required, and the app runs in the macOS sandbox.
+Synchronizing and reading never change your mailbox (`EXAMINE` and `BODY.PEEK`). Only an action you ask for opens a folder for writing. Delete means move to Trash. Only in Trash and Junk can you delete a message for good or empty the folder, and MAiLS asks for confirmation first because nothing can be recovered afterwards. The password stays in the macOS Keychain, TLS is required, and the app runs in the macOS sandbox.
 
 ## Filtering
 

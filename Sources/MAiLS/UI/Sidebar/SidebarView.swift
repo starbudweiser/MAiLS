@@ -504,6 +504,11 @@ private struct MainFolderRow: View {
         .onHover { hovering = $0 }
         .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", name, folder.unreadCount) : name)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .contextMenu {
+            if let role = folder.role, role == "trash" || role == "junk" {
+                Button(L("delete.empty.menu.\(role)")) { model.askEmpty(folder) }.disabled(folder.messageCount == 0)
+            }
+        }
     }
 }
 

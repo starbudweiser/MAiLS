@@ -7,6 +7,8 @@ public enum MailAction: Sendable, Equatable {
     case flagged(Bool)
     /// Déplacement vers un autre dossier (chemin brut du serveur) : archiver, corbeille, retour en Réception…
     case move(to: String)
+    /// Effacement définitif, depuis la Corbeille ou les Indésirables seulement.
+    case delete
 }
 
 /// Une action enregistrée, pas encore confirmée par le serveur.
@@ -37,6 +39,9 @@ extension MailStore {
                       try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM folders WHERE account_id = ? AND path = ?", arguments: [accountID, target]) == 1
                 else { return [] }
             }
+            // Garde-fou : ailleurs que dans la Corbeille et les Indésirables, rien ne s'efface.
+            if action == .delete, try Int.fetchOne(
+                db, sql: "SELECT COUNT(*) FROM folders WHERE id = ? AND role IN ('trash', 'junk')", arguments: [folderID]) != 1 { return [] }
             var created: [Int64] = []
             for uid in uids {
                 guard let message = try Row.fetchOne(
@@ -64,6 +69,9 @@ extension MailStore {
                 case .move(let path):
                     kind = action.kind
                     target = path
+                    try db.execute(sql: "UPDATE messages SET hidden = 1 WHERE folder_id = ? AND uid = ?", arguments: [folderID, Int64(uid)])
+                case .delete:
+                    kind = action.kind
                     try db.execute(sql: "UPDATE messages SET hidden = 1 WHERE folder_id = ? AND uid = ?", arguments: [folderID, Int64(uid)])
                 }
                 try db.execute(
@@ -102,7 +110,7 @@ extension MailStore {
                 else { continue }
                 let folder: Int64 = op["folder_id"]
                 let uid: Int64 = op["uid"]
-                if op["kind"] as String == "move" {
+                if ["move", "delete"].contains(op["kind"] as String) {
                     try db.execute(sql: "UPDATE messages SET hidden = 0 WHERE folder_id = ? AND uid = ?", arguments: [folder, uid])
                 } else {
                     let bit = (op["kind"] as String == "seen" ? MessageFlags.seen : .flagged).rawValue
@@ -136,6 +144,7 @@ extension MailStore {
                 let action: MailAction = switch row["kind"] as String {
                 case "seen": .seen(value)
                 case "flagged": .flagged(value)
+                case "delete": .delete
                 default: .move(to: row["target"] ?? "")
                 }
                 return PendingOp(
@@ -146,11 +155,13 @@ extension MailStore {
         }
     }
 
-    /// Le serveur a confirmé : un message déplacé quitte la base (la synchro de la destination le fera réapparaître).
+    /// Le serveur a confirmé : un message effacé ou déplacé quitte la base (la synchro de la destination le fera réapparaître).
     public func completeOps(_ ops: [PendingOp]) async throws {
         try await pool.write { db in
             for op in ops {
-                if case .move = op.action {
+                var gone = op.action == .delete
+                if case .move = op.action { gone = true }
+                if gone {
                     try db.execute(sql: "DELETE FROM messages WHERE folder_id = ? AND uid = ?", arguments: [op.folderID, Int64(op.uid)])
                 }
                 try db.execute(sql: "DELETE FROM pending_ops WHERE id = ?", arguments: [op.id])
@@ -180,7 +191,7 @@ extension MailStore {
     /// Après une synchro, les drapeaux demandés mais pas encore confirmés restent affichés.
     static func reapplyPendingFlags(_ db: Database, folderID: Int64) throws {
         let rows = try Row.fetchAll(
-            db, sql: "SELECT uid, kind, value FROM pending_ops WHERE folder_id = ? AND kind != 'move' ORDER BY id", arguments: [folderID])
+            db, sql: "SELECT uid, kind, value FROM pending_ops WHERE folder_id = ? AND kind NOT IN ('move', 'delete') ORDER BY id", arguments: [folderID])
         for row in rows {
             let bit = (row["kind"] as String == "seen" ? MessageFlags.seen : .flagged).rawValue
             try db.execute(
@@ -197,6 +208,7 @@ extension MailAction {
         case .seen: "seen"
         case .flagged: "flagged"
         case .move: "move"
+        case .delete: "delete"
         }
     }
 
@@ -204,7 +216,7 @@ extension MailAction {
         switch self {
         case .seen: .seen
         case .flagged: .flagged
-        case .move: []
+        case .move, .delete: []
         }
     }
 }

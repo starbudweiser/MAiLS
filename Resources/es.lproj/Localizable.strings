@@ -953,9 +953,22 @@
 "thread.count.one" = "%d mensaje en esta conversación";
 "later.followUp.in.one" = "En %d día, si nadie responde";
 "flux.progress.one" = "%d de %d tratado";
-"err.unsafeMove" = "Este servidor no permite mover un mensaje sin riesgo (ni MOVE ni UIDPLUS).";
+"err.unsafeMove" = "Este servidor no permite mover o borrar un mensaje sin riesgo (ni MOVE ni UIDPLUS).";
 "toolbar.unread" = "%@ no leídos";
 "toolbar.unread.one" = "%@ no leído";
 "filter.counts.senders" = "de %@ remitentes";
 "filter.counts.senders.one" = "de %@ remitente";
 "mode.undo" = "Deshacer";
+
+/* Suppression définitive */
+"delete.menu" = "Eliminar definitivamente…";
+"delete.title" = "¿Eliminar %d mensajes?";
+"delete.title.one" = "¿Eliminar este mensaje?";
+"delete.message" = "Se borrarán %d mensajes del servidor. Después no se pueden recuperar.";
+"delete.message.one" = "El mensaje se borrará del servidor. Después no se puede recuperar.";
+"delete.confirm" = "Eliminar";
+"delete.empty.menu.trash" = "Vaciar la papelera…";
+"delete.empty.menu.junk" = "Vaciar No deseados…";
+"delete.empty.title.trash" = "¿Vaciar la papelera?";
+"delete.empty.title.junk" = "¿Vaciar No deseados?";
+"delete.nothing" = "Esta carpeta ya está vacía.";

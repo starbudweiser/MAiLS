@@ -38,7 +38,7 @@ public enum MoteurError: Error, Equatable, CustomStringConvertible {
         case .messageTooLarge(let limit): "Message plus grand que la limite de \(limit) octets."
         case .offline: "Pas de connexion au serveur."
         case .timedOut: "Le serveur n'a pas répondu à temps."
-        case .unsafeMove: "Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS)."
+        case .unsafeMove: "Ce serveur ne permet pas de déplacer ou d'effacer un message sans risque (ni MOVE ni UIDPLUS)."
         }
     }
 }

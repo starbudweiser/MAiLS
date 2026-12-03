@@ -161,13 +161,15 @@ struct MessageListView: NSViewRepresentable {
 
         // MARK: Menu contextuel
 
+        private var trashTitle: String { model.canDeleteForever ? L("delete.menu") : L("action.trash") }
+
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
             guard let table, table.clickedRow >= 0 else { return }
             if table.selectedRowIndexes.count > 1, table.selectedRowIndexes.contains(table.clickedRow) {
                 for (title, action, shown) in [
                     (L("action.archive"), #selector(archive), model.canMove(toRole: "archive")),
-                    (L("action.trash"), #selector(trash), model.canMove(toRole: "trash")),
+                    (trashTitle, #selector(trash), model.canMove(toRole: "trash")),
                     (L("action.junk"), #selector(junk), model.canMove(toRole: "junk")),
                     (L("action.inbox"), #selector(restore), model.canMove(toRole: "inbox")),
                     (model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead), model.hasBulk),
@@ -189,7 +191,7 @@ struct MessageListView: NSViewRepresentable {
             addLater(menu)
             addMoveTo(menu)
             if model.canMove(toRole: "archive") { item(L("action.archive"), #selector(archive)) }
-            if model.canMove(toRole: "trash") { item(L("action.trash"), #selector(trash)) }
+            if model.canMove(toRole: "trash") { item(trashTitle, #selector(trash)) }
             if model.canMove(toRole: "inbox") { item(L("action.inbox"), #selector(restore)) }
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             item(model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead))

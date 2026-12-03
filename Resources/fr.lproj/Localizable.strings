@@ -953,9 +953,22 @@
 "thread.count.one" = "%d message dans cette conversation";
 "later.followUp.in.one" = "Dans %d jour, si personne ne répond";
 "flux.progress.one" = "%d sur %d traité";
-"err.unsafeMove" = "Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS).";
+"err.unsafeMove" = "Ce serveur ne permet pas de déplacer ou d’effacer un message sans risque (ni MOVE ni UIDPLUS).";
 "toolbar.unread" = "%@ non lus";
 "toolbar.unread.one" = "%@ non lu";
 "filter.counts.senders" = "de %@ expéditeurs";
 "filter.counts.senders.one" = "de %@ expéditeur";
 "mode.undo" = "Annuler";
+
+/* Suppression définitive */
+"delete.menu" = "Supprimer définitivement…";
+"delete.title" = "Supprimer %d messages ?";
+"delete.title.one" = "Supprimer ce message ?";
+"delete.message" = "%d messages seront effacés du serveur. Impossible de les récupérer ensuite.";
+"delete.message.one" = "Le message sera effacé du serveur. Impossible de le récupérer ensuite.";
+"delete.confirm" = "Supprimer";
+"delete.empty.menu.trash" = "Vider la corbeille…";
+"delete.empty.menu.junk" = "Vider les indésirables…";
+"delete.empty.title.trash" = "Vider la corbeille ?";
+"delete.empty.title.junk" = "Vider les indésirables ?";
+"delete.nothing" = "Ce dossier est déjà vide.";
