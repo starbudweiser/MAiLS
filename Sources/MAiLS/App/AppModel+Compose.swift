@@ -85,7 +85,7 @@ extension AppModel {
     /// Compte d'envoi du message en cours d'écriture.
     var composeAccount: AccountConfig? { accounts.first { $0.secretKey == compose.draft?.accountKey } ?? account }
 
-    func writeMessage(to recipients: String = "", subject: String = "", body: String = "") {
+    func writeMessage(to recipients: String = "", subject: String = "", body: String = "", signature: Int64? = nil) {
         guard canCompose else { return }
         var draft = Draft()
         draft.to = recipients
@@ -93,7 +93,7 @@ extension AppModel {
         draft.body = body
         // Un lien « mailto: » ouvre son propre brouillon, sans écraser le message en cours.
         draft.accountKey = account?.secretKey
-        open(draft, key: recipients.isEmpty && subject.isEmpty && body.isEmpty ? "new" : "mailto:\(recipients)|\(subject)")
+        open(draft, key: recipients.isEmpty && subject.isEmpty && body.isEmpty ? "new" : "mailto:\(recipients)|\(subject)", signature: signature)
     }
 
     func answer(_ kind: Draft.Kind) {
@@ -109,12 +109,12 @@ extension AppModel {
         open(draft, key: "\(kind):\(message.headers.messageID ?? "\(messageFolderID ?? 0)/\(summary.uid)")")
     }
 
-    private func open(_ fresh: Draft, key: String) {
+    private func open(_ fresh: Draft, key: String, signature: Int64? = nil) {
         prepare(key: key)
         Task {
             compose.signatures = (try? await store.signatures()) ?? []
             var start = fresh
-            start.signatureID = (compose.signatures.first(where: \.isDefault) ?? compose.signatures.first)?.id
+            start.signatureID = signature ?? (compose.signatures.first(where: \.isDefault) ?? compose.signatures.first)?.id
             compose.initial = start
             compose.draft = compose.store?.load(key) ?? start
         }

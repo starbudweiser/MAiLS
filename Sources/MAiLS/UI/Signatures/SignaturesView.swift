@@ -75,6 +75,8 @@ struct SignaturesView: View {
             HStack(spacing: 8) {
                 Text(model.message ?? L("sig.preview.note")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).lineLimit(2)
                 Spacer(minLength: 0)
+                Button(L("sig.export")) { model.message = nil; model.sheet = .export }
+                    .buttonStyle(FlatButtonStyle()).disabled(model.rendered == nil)
                 Button(L("sig.copy")) { model.copy() }.buttonStyle(FlatButtonStyle()).disabled(model.rendered == nil)
                 Button(L("sig.save")) { Task { await model.save() } }
                     .buttonStyle(FlatButtonStyle(kind: .primary)).disabled(!model.isDirty).keyboardShortcut("s")
@@ -106,6 +108,7 @@ struct SignaturesView: View {
         case .learn: LearnSheet()
         case .sources: SourcesSheet()
         case .review: ReviewSheet()
+        case .export: ExportSheet()
         case nil: EmptyView()
         }
         if let signature = model.deleteRequest {

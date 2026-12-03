@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAiLS : message sélectionné</title>
+<style>
+:root{--card:#1c1c1f;--text:#f5f5f7;--muted:#98989f}
+body.light{--card:#f7f1e3;--text:#2b2619;--muted:#5c533d}
+*{box-sizing:border-box;margin:0}
+body{background:#131316;color:#f5f5f7;font:13px -apple-system,sans-serif;padding:16px}
+body.light{background:#ece3d0;color:#2b2619}
+.top{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.top button{background:#2c2c31;color:#f5f5f7;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1300px;margin:auto}
+h2{font-size:13px;margin-bottom:6px}
+.list{background:var(--card);border-radius:8px;padding:6px;color:var(--text)}
+.r{display:flex;gap:12px;align-items:center;height:62px;padding:0 10px;border-radius:8px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.tx{flex:1;min-width:0}.l{display:flex;justify-content:space-between;font-weight:600}.l span:last-child,.s{color:var(--muted);font-weight:400;font-size:12px}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;font-size:13px}
+.A .sel{background:rgba(10,132,255,.24)} body.light .A .sel{background:rgba(3,105,161,.17)}
+.B .sel{background:#0a6cdb;color:#fff} body.light .B .sel{background:#0369a1}
+.B .sel .l span:last-child,.B .sel .s{color:rgba(255,255,255,.85)} .B .sel .av{background:rgba(255,255,255,.22);color:#fff}
+.C .sel{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.D .sel{background:rgba(255,107,43,.22)} body.light .D .sel{background:rgba(176,72,20,.16)}
+.A .sel .s,.C .sel .s,.D .sel .s{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="top"><button onclick="document.body.classList.remove('light')">Sombre</button><button onclick="document.body.classList.add('light')">Clair sable</button></div>
+<div class="grid" id="g"></div>
+<script>
+const M=[["MAIF","M","#d6b6e8","Votre avis d'échéance est arrivé."],["Toyota Services","TF","#e8c996","Votre financement pas à pas !"],["L'instant Spa","LI","#e8c996","Le mois du cocooning 5/5"],["CodeWeavers","C","#bcb9ec","The CrossOver Sale is LIVE!"]];
+[["A","A : bleu doux"],["B","B : bleu plein, comme Apple Mail"],["C","C : couleur de l'expéditeur"],["D","D : orange MAiLS"]].forEach(([k,n])=>{
+g.insertAdjacentHTML('beforeend','<section class="'+k+'"><h2>'+n+'</h2><div class="list">'+M.map((m,i)=>'<div class="r'+(i==2?' sel':'')+'" style="--c:'+m[2]+'"><div class="av">'+m[1]+'</div><div class="tx"><div class="l"><span>'+m[0]+'</span><span>lun.</span></div><div class="s">'+m[3]+'</div></div></div>').join('')+'</div></section>')});
+</script>
+</body>
+</html>

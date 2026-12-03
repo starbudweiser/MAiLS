@@ -193,7 +193,7 @@ public enum SignatureImages {
 }
 
 extension NSColor {
-    convenience init?(hexString: String) {
+    public convenience init?(hexString: String) {
         let digits = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
         guard digits.count == 6, let value = Int(digits, radix: 16) else { return nil }
         self.init(srgbRed: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,

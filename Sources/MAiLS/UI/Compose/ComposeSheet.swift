@@ -11,6 +11,8 @@ struct ComposeSheet: View {
     @State private var selection: TextSelection?
     @State private var showCopies = false
     @State private var preview: String?
+    @State private var previewPaper = "#ffffff"
+    @State private var previewSize = CGSize(width: 0, height: 150)
     @State private var pickingDate = false
     @State private var date = Date().addingTimeInterval(3600)
 
@@ -51,7 +53,12 @@ struct ComposeSheet: View {
             if let body = state.draft?.body { selection = TextSelection(insertionPoint: body.startIndex) }
         }
         // La signature telle qu'elle partira ; recalculée quand on en change.
-        .task(id: state.draft?.signatureID) { preview = model.rendered(state.draft?.signatureID)?.selfContainedHTML }
+        .task(id: state.draft?.signatureID) {
+            let id = state.draft?.signatureID
+            previewPaper = state.signatures.first { $0.id == id }.map { SignatureRenderer.previewPaper($0.content) } ?? "#ffffff"
+            previewSize.width = 0
+            preview = model.rendered(id)?.selfContainedHTML
+        }
         .accessibilityAddTraits(.isModal)
     }
 
@@ -121,12 +128,14 @@ struct ComposeSheet: View {
             .frame(minHeight: 70, maxHeight: .infinity)
             .padding(.horizontal, 11).padding(.top, 14)
             if let preview {
-                // Les signatures sont dessinées pour le fond blanc du message.
-                SignatureWebView(html: preview, zoom: 0.8)
-                    .frame(height: 150)
-                    .background(Color.white)
+                // Fond blanc du message, sauf pour une signature qui peint le sien (pas de cadre blanc autour).
+                SignatureWebView(html: preview, zoom: 0.8, paper: previewPaper, onSize: { previewSize = $0 })
+                    .frame(maxWidth: previewPaper == "#ffffff" || previewSize.width == 0 ? .infinity : previewSize.width)
+                    .frame(height: min(max(previewSize.height, 60), 220))
+                    .background(Color(nsColor: NSColor(hexString: previewPaper) ?? .white))
                     .clipShape(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous))
                     .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityLabel(L("compose.signature"))
             }
         }

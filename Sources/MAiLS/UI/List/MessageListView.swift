@@ -387,16 +387,27 @@ private final class ListTableView: NSTableView {
     }
 }
 
-/// Ligne choisie : forme arrondie `selected` ; jamais de surbrillance système.
+/// Ligne choisie : forme arrondie `selectedMail` ; jamais de surbrillance système.
 private final class MessageRowView: NSTableRowView {
     override var isEmphasized: Bool { get { false } set {} }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        NSColor(Theme.selected).setFill()
+        NSColor(Theme.selectedMail).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Theme.R.row, yRadius: Theme.R.row).fill()
     }
 
     override func drawSeparator(in dirtyRect: NSRect) {}
+
+    override var isSelected: Bool { didSet { markCells() } }
+
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        markCells()
+    }
+
+    private func markCells() {
+        subviews.compactMap { $0 as? MessageCellView }.forEach { $0.chosen = isSelected }
+    }
 
     override var isFlipped: Bool { true }
 }
@@ -410,6 +421,11 @@ final class MessageCellView: NSTableCellView {
     private let subjectField = MessageCellView.label()
     private let badge = BadgeView()
     private let stripe = NSBox()
+    private var unread = false
+    /// Sur la ligne choisie, l'objet reste lisible même une fois lu.
+    var chosen = false { didSet { tintSubject() } }
+
+    private func tintSubject() { subjectField.textColor = NSColor(unread || chosen ? Theme.text : Theme.textSubtle) }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -450,6 +466,7 @@ final class MessageCellView: NSTableCellView {
 
     func configure(_ s: MessageSummary, showRecipient: Bool) {
         let unread = !s.flags.contains(.seen)
+        self.unread = unread
         let recipient = s.toText.flatMap { $0.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } }
         let sender = s.fromName ?? s.fromEmail ?? L("list.unknownSender")
         let who: String
@@ -468,7 +485,7 @@ final class MessageCellView: NSTableCellView {
         subjectField.font = .systemFont(ofSize: 13)
         dateField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
-        subjectField.textColor = NSColor(unread ? Theme.text : Theme.textSubtle)
+        tintSubject()
         dateField.textColor = NSColor(Theme.textSubtle)
         let person = showRecipient ? (recipient ?? sender) : sender
         avatar.isHidden = false

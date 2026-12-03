@@ -55,3 +55,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **Trois modes, v0.1.12 publiée le 03/12/2026** (maquette `maquettes/modes.html`) : Flux, Personnes, Tableau (`UI/Modes/`, `App/AppModel+Modes.swift`, `MAiLSCore/Modes/`, migration v14). Détails et écarts : `docs/PLAN_V2.md`. Les modes ne marquent jamais un message comme lu, sauf après une réponse envoyée du Flux.
 **v1.0.0, publiée le 03/12/2026**, après une batterie de tests dans les 4 langues (voir `docs/PLAN_V2.md`, qui liste ce que Stéphan reste à vérifier).
 **v1.0.1, publiée le 03/12/2026** : suppression définitive : `App/AppModel+Delete.swift`, Corbeille et Indésirables seulement, toujours confirmée.
+
+**Après la v1.0.1, pas encore publié (03/12/2026)** : aperçu de signature sans cadre blanc, message choisi en orange (`maquettes/surbrillance.html`, D ; `Theme.selectedMail`), export des signatures vers d'autres logiciels (`maquettes/signatures_export.html`, `Signatures/SignatureExport.swift`, `UI/Signatures/ExportSheet.swift`). Pas essayés : les étapes dans chaque logiciel, « Tout exporter », l'envoi à soi-même pour l'iPhone.

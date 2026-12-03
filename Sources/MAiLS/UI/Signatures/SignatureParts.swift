@@ -9,11 +9,26 @@ struct SignatureWebView: NSViewRepresentable {
     let html: String
     var zoom: CGFloat = 1
     var centered = false
+    /// Fond de l'aperçu : blanc comme le message, ou le papier d'une signature qui peint le sien.
+    var paper = "#ffffff"
+    /// Taille du contenu, mesurée après le chargement.
+    var onSize: ((CGSize) -> Void)?
     var onElement: ((SignatureRenderer.Element) -> Void)?
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var shown = ""
         var onElement: ((SignatureRenderer.Element) -> Void)?
+        var onSize: ((CGSize) -> Void)?
+        var margin: CGFloat = 14
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let onSize else { return }
+            let zoom = webView.pageZoom, margin = margin
+            // Mesure faite par l'application : le JavaScript du contenu reste désactivé.
+            webView.evaluateJavaScript("(r => [r.width, r.height])(document.body.firstElementChild.getBoundingClientRect())") { value, _ in
+                guard let size = value as? [Double], size.count == 2 else { return }
+                onSize(CGSize(width: (CGFloat(size[0]) + margin * 2) * zoom, height: (CGFloat(size[1]) + margin * 2) * zoom))
+            }
+        }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             if let url = action.request.url, url.scheme == "mails-el" {
                 if let element = SignatureRenderer.Element(rawValue: String(url.absoluteString.dropFirst("mails-el:".count))) { onElement?(element) }
@@ -37,18 +52,22 @@ struct SignatureWebView: NSViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
         let web = PassiveWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
-        web.underPageBackgroundColor = .white
         web.passive = centered
         return web
     }
 
     func updateNSView(_ web: PassiveWebView, context: Context) {
         context.coordinator.onElement = onElement
+        context.coordinator.onSize = onSize
+        // Une signature qui peint son papier est montrée au ras, sans marge autour.
+        let hugs = onSize != nil && paper != "#ffffff"
+        context.coordinator.margin = hugs ? 0 : 14
+        web.underPageBackgroundColor = NSColor(hexString: paper) ?? .white
         web.pageZoom = zoom
-        let layout = centered ? "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0" : "margin:14px"
+        let layout = centered ? "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0" : "margin:\(hugs ? 0 : 14)px"
         // La politique de sécurité interdit tout chargement : seules les images incorporées s'affichent.
         let page = "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">"
-            + "<body style=\"background:#fff;\(layout)\"><div>\(html)</div></body>"
+            + "<body style=\"background:\(paper);\(layout)\"><div style=\"display:\(hugs ? "inline-block" : "block")\">\(html)</div></body>"
         guard page != context.coordinator.shown else { return }
         context.coordinator.shown = page
         web.loadHTMLString(page, baseURL: nil)

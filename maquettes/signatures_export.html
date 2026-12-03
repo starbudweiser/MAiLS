@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAiLS : exporter une signature</title>
+<style>
+/* Couleurs et rayons repris de UI/Theme.swift */
+:root{--bg:#131316;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;--control:rgba(255,255,255,.10);--sel:#35353a;--field:#1c1c1f;--sep:#303035;--strong:#fff;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff;--scrim:rgba(0,0,0,.34)}
+body.light{--bg:#ece3d0;--card:#f7f1e3;--panel:#f7f1e3;--float:#f7f1e3;--control:#e1d6bd;--sel:#dbcdae;--field:#fffaf0;--sep:#d6c9ab;--strong:#1c180e;--text:#2b2619;--muted:#5c533d;--accent:#0369a1;--scrim:rgba(43,38,25,.24)}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+.top{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.top button{background:#2c2c31;color:#f5f5f7;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.win{position:relative;width:min(1180px,100%);height:700px;margin:auto;background:var(--bg);border-radius:12px;overflow:hidden}
+.back{display:flex;gap:8px;padding:60px 8px 8px;height:100%;opacity:.9}
+.back div{background:var(--card);border-radius:8px}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:760px;max-width:calc(100% - 32px);background:var(--float);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+h1{font-size:16px;color:var(--strong)}
+.sub{font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.cols{display:grid;grid-template-columns:220px 1fr;gap:12px}
+.list{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;border-radius:8px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.row.on{background:var(--sel);color:var(--strong);font-weight:600}
+.tile{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none}
+.tile svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pane{background:var(--field);border-radius:8px;padding:16px;display:flex;flex-direction:column;min-height:372px}
+.pane h2{font-size:13px;color:var(--strong)}
+ol{padding-left:18px;margin:10px 0;line-height:1.7;font-size:12.5px}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.acts{display:flex;gap:8px;margin-top:auto;padding-top:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:6px;height:30px;padding:0 12px;background:var(--control);color:var(--text);font:inherit;cursor:pointer}
+.btn.p{background:var(--accent);color:#fff;font-weight:600}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="top"><button onclick="document.body.classList.remove('light')">Sombre</button><button onclick="document.body.classList.add('light')">Clair sable</button></div>
+<div class="win">
+  <div class="back"><div style="width:260px"></div><div style="flex:1"></div><div style="width:300px"></div></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Exporter la signature">
+    <h1>Exporter « Console »</h1>
+    <p class="sub">Choisis le logiciel de messagerie où tu veux installer cette signature.</p>
+    <div class="cols">
+      <div class="list" id="list"></div>
+      <div class="pane"><h2 id="t"></h2><ol id="s"></ol><p class="note" id="n"></p><div class="acts" id="a"></div></div>
+    </div>
+    <div class="foot"><span class="note">Rien n'est envoyé sur Internet et MAiLS ne touche pas aux réglages des autres logiciels.</span><button class="btn">Fermer</button></div>
+  </div>
+</div>
+<script>
+const I={mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>',bird:'<path d="M4 12a8 8 0 1 0 3-6M4 12c3 0 5-2 7-2s4 2 9 2"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>'};
+const C=[
+["Apple Mail","mail","#0a84ff",["Clique « Copier ».","Mail › Réglages › Signatures, puis +.","Décoche « Toujours utiliser ma police par défaut », colle avec ⌘V."],"Les animations restent des images GIF dans Mail.",["Copier","Enregistrer .html…"]],
+["Gmail","cloud","#ff453a",["Clique « Copier ».","Gmail › Paramètres › Voir tous les paramètres › Signature.","Colle avec ⌘V puis enregistre en bas de page."],"Gmail limite une signature à 10 000 caractères. Les images doivent parfois être réinsérées à la main : MAiLS les enregistre dans un dossier.",["Copier","Enregistrer les images…"]],
+["Outlook","brief","#5e5ce6",["Clique « Copier ».","Outlook › Réglages › Signatures.","Colle avec ⌘V."],"Outlook peut changer certains espacements et ignore les coins arrondis sous Windows.",["Copier","Enregistrer .htm…"]],
+["Thunderbird","bird","#bf5af2",["Enregistre le fichier .html.","Thunderbird › Paramètres des comptes.","Coche « Apposer la signature à partir d'un fichier » et choisis ce fichier."],"Les images sont incorporées dans le fichier.",["Enregistrer .html…"]],
+["iPhone et iPad","phone","#30b0c7",["Clique « M'envoyer par e-mail ».","Sur l'iPhone, copie la signature depuis ce message.","Réglages › Apps › Mail › Signature, puis colle."],"iOS simplifie la mise en forme. Un brouillon s'ouvre dans MAiLS, tu décides de l'envoyer.",["M'envoyer par e-mail"]],
+["Fichiers","file","#ff9f0a",["Choisis un format.","Choisis le dossier où l'enregistrer."],"HTML autonome, image PNG, texte brut, ou tout dans un dossier.",["HTML…","Image PNG…","Texte…","Tout exporter…"]]];
+function show(k){document.querySelectorAll('.row').forEach((e,i)=>e.classList.toggle('on',i==k));
+const c=C[k];t.textContent=c[0];s.innerHTML=c[3].map(x=>'<li>'+x+'</li>').join('');n.textContent=c[4];
+a.innerHTML=c[5].map((x,i)=>'<button class="btn'+(i?'':' p')+'">'+x+'</button>').join('')}
+C.forEach((c,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<span class="tile" style="color:'+c[2]+';background:'+c[2]+'26"><svg viewBox="0 0 24 24">'+I[c[1]]+'</svg></span>'+c[0];b.onclick=()=>show(i);list.appendChild(b)});
+show(0);
+</script>
+</body>
+</html>

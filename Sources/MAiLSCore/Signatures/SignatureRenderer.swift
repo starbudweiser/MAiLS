@@ -55,6 +55,13 @@ public struct SignatureRenderer {
         return RenderedSignature(html: html, text: plainText(content.profile), attachments: attachments)
     }
 
+    /// Fond de l'aperçu dans la fenêtre d'écriture : le papier d'une signature qui le peint, sinon blanc.
+    public static func previewPaper(_ content: MailSignature.Content) -> String {
+        let recipe = content.recipe
+        guard recipe.layout.isDesign || recipe.layout == .nuit || recipe.paper != nil else { return "#ffffff" }
+        return color(recipe.paper ?? recipe.layout.palette.paper, or: "#ffffff")
+    }
+
     // MARK: Texte
 
     public static func plainText(_ p: SignatureProfile) -> String {

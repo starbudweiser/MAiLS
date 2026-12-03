@@ -4,6 +4,34 @@ import XCTest
 @testable import MAiLSCore
 
 final class SignatureTests: XCTestCase {
+    /// Export : page autonome, une image par pièce jointe, nom de fichier sans séparateur.
+    func testExportFiles() {
+        var content = MailSignature.Content()
+        content.recipe.layout = .console
+        content.profile.name = "Camille Moreau"
+        let rendered = SignatureRenderer.render(content, assets: .init())
+        let document = SignatureExport.document(rendered)
+        XCTAssertTrue(document.contains("<meta charset=\"utf-8\">"))
+        XCTAssertFalse(document.contains("cid:"))
+        let images = SignatureExport.images(rendered)
+        XCTAssertEqual(images.count, rendered.attachments.count)
+        XCTAssertEqual(Set(images.map(\.name)).count, images.count)
+        XCTAssertTrue(images.allSatisfy { !$0.name.contains("/") && !$0.name.contains("@") })
+        XCTAssertEqual(SignatureExport.fileName("  A/B: c. "), "A B  c")
+        XCTAssertEqual(SignatureExport.fileName("..."), "signature")
+    }
+
+    /// Aperçu d'écriture : le papier de la signature quand elle le peint, blanc sinon.
+    func testPreviewPaperFollowsPaintedBackground() {
+        var content = MailSignature.Content()
+        content.recipe.layout = .vitrine
+        XCTAssertEqual(SignatureRenderer.previewPaper(content), "#ffffff")
+        content.recipe.layout = .console
+        XCTAssertEqual(SignatureRenderer.previewPaper(content), "#0f1720")
+        content.recipe.paper = "#14171d"
+        XCTAssertEqual(SignatureRenderer.previewPaper(content), "#14171d")
+    }
+
     private func sample(_ layout: SignatureLayout) -> MailSignature.Content {
         var content = MailSignature.Content()
         content.recipe = StyleRecipe(layout: layout)

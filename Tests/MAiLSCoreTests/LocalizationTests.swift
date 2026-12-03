@@ -71,6 +71,10 @@ import Testing
         keys += ["archived", "snoozed", "trashed"].map { "flux.toast.\($0)" }
         keys += ["inbox", "sent", "drafts", "archive", "trash", "junk"].map { "folder.\($0)" }
         keys += ["general", "modes", "accounts", "sending", "filtering", "blocked", "sorting", "notifications", "agent"].map { "settings.tab.\($0)" }
+        for target in ["appleMail", "gmail", "outlook", "thunderbird", "iphone", "files"] {
+            keys += ["sig.export.\(target)", "sig.export.\(target).note", "sig.export.\(target).step1", "sig.export.\(target).step2"]
+            if target != "files" { keys.append("sig.export.\(target).step3") }
+        }
         for key in keys { #expect(table[key] != nil, "\(key)") }
     }
 }

@@ -7,7 +7,7 @@ import Observation
 @Observable
 final class SignaturesModel {
     enum Tab: Int, CaseIterable { case identity, networks, photo, banner, style }
-    enum Sheet: Equatable { case crop, learn, sources, review }
+    enum Sheet: Equatable { case crop, learn, sources, review, export }
     enum Panel: CaseIterable { case content, classic, design }
 
     let store: MailStore
