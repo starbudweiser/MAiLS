@@ -7,9 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 enum DockBadge {
-    /// Nombre de messages non lus de la boîte de réception, sur l'icône du Dock.
-    @MainActor static func show(_ folders: [FolderSummary]) {
-        let unread = folders.first { $0.role == "inbox" }?.unreadCount ?? 0
+    /// Nombre de messages non lus des boîtes de réception, tous comptes, sur l'icône du Dock.
+    @MainActor static func show(_ accounts: [[FolderSummary]]) {
+        let unread = accounts.reduce(0) { $0 + ($1.first { $0.role == "inbox" }?.unreadCount ?? 0) }
         NSApp.dockTile.badgeLabel = unread > 0 ? String(unread) : nil
     }
 }

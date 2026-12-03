@@ -8,6 +8,10 @@ public struct AccountConfig: Sendable, Equatable, Codable {
     public var port: UInt16
     public var useTLS: Bool
     public var username: String
+    /// Adresse d'expéditeur, quand l'identifiant n'en est pas une.
+    public var email: String?
+    /// Serveur d'envoi ; `nil` : celui qui va avec le serveur de réception connu.
+    public var smtp: SMTPEndpoint?
 
     public init(id: Int64? = nil, label: String, host: String, port: UInt16, useTLS: Bool, username: String) {
         self.id = id

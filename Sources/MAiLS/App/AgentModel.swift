@@ -53,7 +53,7 @@ final class AgentModel {
         server?.stop()
         server = nil
         error = nil
-        guard permissions.enabled, let app, let accountID = app.account?.id else {
+        guard permissions.enabled, let app, let accountID = app.agentAccountID else {
             answer(false)
             return
         }
@@ -103,7 +103,7 @@ final class AgentModel {
         AgentMail.Host(
             permissions: { [weak self] in await self?.permissions ?? AgentPermissions() },
             bytes: { [weak app] folder, uid in
-                guard let session = await app?.session else { throw CancellationError() }
+                guard let session = await app?.agentSession else { throw CancellationError() }
                 return try await session.messageBytes(folderID: folder.id, folderPath: folder.path, uidValidity: folder.uidValidity ?? 0, uid: uid)
             },
             perform: { [weak app] action, folderID, uids in

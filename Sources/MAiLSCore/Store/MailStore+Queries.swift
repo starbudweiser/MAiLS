@@ -45,10 +45,16 @@ extension MailStore {
 
     public func accounts() async throws -> [AccountConfig] {
         try await pool.read { db in
-            try Row.fetchAll(db, sql: "SELECT id, label, host, port, use_tls, username FROM accounts ORDER BY id").map { row in
-                AccountConfig(
+            try Row.fetchAll(db, sql: "SELECT id, label, host, port, use_tls, username, email, smtp_host, smtp_port, smtp_security FROM accounts ORDER BY id").map { row in
+                var config = AccountConfig(
                     id: row["id"], label: row["label"], host: row["host"], port: UInt16(truncatingIfNeeded: row["port"] as Int),
                     useTLS: (row["use_tls"] as Int) != 0, username: row["username"])
+                config.email = row["email"]
+                if let host: String = row["smtp_host"], let port: Int = row["smtp_port"],
+                   let security = (row["smtp_security"] as String?).flatMap(SMTPEndpoint.Security.init) {
+                    config.smtp = SMTPEndpoint(host: host, port: UInt16(truncatingIfNeeded: port), security: security)
+                }
+                return config
             }
         }
     }
@@ -59,10 +65,13 @@ extension MailStore {
         try await pool.write { db in
             try db.execute(
                 sql: """
-                    INSERT INTO accounts(label, host, port, username, use_tls) VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(host, port, username) DO UPDATE SET label = excluded.label, use_tls = excluded.use_tls
+                    INSERT INTO accounts(label, host, port, username, use_tls, email, smtp_host, smtp_port, smtp_security)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(host, port, username) DO UPDATE SET label = excluded.label, use_tls = excluded.use_tls,
+                        email = excluded.email, smtp_host = excluded.smtp_host, smtp_port = excluded.smtp_port, smtp_security = excluded.smtp_security
                     """,
-                arguments: [config.label, config.host, Int(config.port), config.username, config.useTLS ? 1 : 0])
+                arguments: [config.label, config.host, Int(config.port), config.username, config.useTLS ? 1 : 0, config.email,
+                            config.smtp?.host, config.smtp.map { Int($0.port) }, config.smtp?.security.rawValue])
             var saved = config
             saved.id = try Int64.fetchOne(
                 db, sql: "SELECT id FROM accounts WHERE host = ? AND port = ? AND username = ?",
@@ -113,7 +122,7 @@ extension MailStore {
 
     public func page(_ query: MessageQuery, offset: Int, limit: Int) async throws -> [MessageSummary] {
         let (sql, args) = Self.listSQL(
-            query, select: "m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.sent_at, m.flags, COALESCE(m.user_verdict, m.verdict, 0) AS verdict",
+            query, select: "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.sent_at, m.flags, COALESCE(m.user_verdict, m.verdict, 0) AS verdict",
             tail: " ORDER BY m.sent_at DESC, m.id DESC LIMIT ? OFFSET ?", extra: [limit, offset])
         return try await pool.read { db in try Row.fetchAll(db, sql: sql, arguments: args).map(Self.summary) }
     }
@@ -131,6 +140,11 @@ extension MailStore {
             sql = "SELECT \(select) FROM messages m WHERE 1 = 1"
         }
         if let folderID = query.folderID { sql += " AND m.folder_id = ?"; args.append(folderID) }
+        if let ids = query.folderIDs {
+            // Réception ou Envoyés de tous les comptes. Liste vide : aucun message.
+            sql += " AND m.folder_id IN (\(ids.isEmpty ? "NULL" : ids.map { _ in "?" }.joined(separator: ",")))"
+            args += ids
+        }
         sql += " AND m.hidden = 0"
         if let filter = query.filter { sql += " AND COALESCE(m.user_verdict, m.verdict) = ?"; args.append(filter.rawValue) }
         if search?.unreadOnly == true { sql += " AND m.flags & 1 = 0" }
@@ -143,6 +157,7 @@ extension MailStore {
         MessageSummary(
             uid: UInt32(truncatingIfNeeded: row["uid"] as Int64), subject: row["subject"],
             fromName: row["from_name"], fromEmail: row["from_email"], toText: row["to_text"], sentAt: row["sent_at"],
-            flags: MessageFlags(rawValue: row["flags"]), verdict: Verdict(rawValue: row["verdict"]) ?? .normal)
+            flags: MessageFlags(rawValue: row["flags"]), verdict: Verdict(rawValue: row["verdict"]) ?? .normal,
+            folderID: row.hasColumn("folder_id") ? row["folder_id"] : nil)
     }
 }

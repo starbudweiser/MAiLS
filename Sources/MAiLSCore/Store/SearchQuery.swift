@@ -58,6 +58,8 @@ public struct SearchQuery: Sendable, Equatable {
 /// Ce que la liste affiche : un dossier, éventuellement filtré par une recherche.
 public struct MessageQuery: Sendable, Equatable {
     public var folderID: Int64?
+    /// Plusieurs dossiers à la fois (boîtes communes) ; s'ajoute alors à `folderID == nil`.
+    public var folderIDs: [Int64]?
     public var search: SearchQuery?
 
     /// Vue « Publicités » ou « Suspects ».
@@ -67,5 +69,10 @@ public struct MessageQuery: Sendable, Equatable {
         self.folderID = folderID
         self.search = search
         self.filter = filter
+    }
+
+    public init(folderIDs: [Int64], search: SearchQuery? = nil) {
+        self.folderIDs = folderIDs
+        self.search = search
     }
 }

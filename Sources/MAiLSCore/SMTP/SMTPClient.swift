@@ -3,8 +3,8 @@ import NIOCore
 import NIOPosix
 import NIOSSL
 
-public struct SMTPEndpoint: Sendable, Equatable {
-    public enum Security: Sendable, Equatable {
+public struct SMTPEndpoint: Sendable, Equatable, Codable {
+    public enum Security: String, Sendable, Equatable, Codable {
         /// TLS dès la connexion (port 465).
         case tls
         /// Connexion en clair puis `STARTTLS`, obligatoire (port 587).
@@ -25,14 +25,8 @@ public struct SMTPEndpoint: Sendable, Equatable {
 
     var isLoopback: Bool { ["localhost", "127.0.0.1", "::1"].contains(host) }
 
-    /// Serveur d'envoi qui va avec un serveur IMAP connu ; `nil` : à saisir (lot 3).
-    public static func matching(imapHost: String) -> SMTPEndpoint? {
-        switch imapHost.lowercased() {
-        case "imap.mail.me.com": SMTPEndpoint(host: "smtp.mail.me.com", port: 587, security: .startTLS)
-        case "imap.gmail.com": SMTPEndpoint(host: "smtp.gmail.com", port: 465, security: .tls)
-        default: nil
-        }
-    }
+    /// Serveur d'envoi qui va avec un serveur IMAP connu ; `nil` : saisi à la main.
+    public static func matching(imapHost: String) -> SMTPEndpoint? { ProviderPreset.matching(imapHost: imapHost)?.smtp }
 }
 
 public enum SMTPError: Error, Equatable {

@@ -15,9 +15,9 @@ extension AppModel {
     }
 
     func loadOutbox() {
-        guard let account else { return }
         let now = Date()
-        compose.outbox = outboxStore.load().filter { $0.accountKey == account.secretKey }.map { item in
+        let known = Set(accounts.map(\.secretKey))
+        compose.outbox = outboxStore.load().filter { known.contains($0.accountKey) }.map { item in
             let reviewed = item.reviewedAtLaunch(now: now)
             if reviewed.state != item.state { try? outboxStore.save(reviewed) }
             return reviewed
@@ -26,19 +26,16 @@ extension AppModel {
         runOutbox()
     }
 
-    func clearOutbox() {
-        compose.ticker?.cancel()
-        compose.ticker = nil
-        compose.outbox = []
+    func removeFromOutbox(accountKey: String) {
+        for item in compose.outbox where item.accountKey == accountKey { try? outboxStore.delete(item.id) }
+        compose.outbox.removeAll { $0.accountKey == accountKey }
         compose.outboxShown = false
-        outboxStore.deleteAll()
-        draftStore.deleteAll()
     }
 
     /// Met le message dans la boîte. Rien n'est effacé tant qu'il n'est pas écrit sur le disque.
     func enqueue(_ draft: Draft, message: OutgoingMessage, at date: Date?) {
-        guard let account else { return }
-        let item = OutboxItem(accountKey: account.secretKey, draft: draft, draftKey: compose.key, message: message,
+        guard let sender = composeAccount else { return }
+        let item = OutboxItem(accountKey: sender.secretKey, draft: draft, draftKey: compose.key, message: message,
                               sendAt: date ?? Date().addingTimeInterval(TimeInterval(compose.delay)), scheduled: date != nil)
         do { try outboxStore.save(item) } catch {
             compose.error = L("outbox.error.save")
@@ -86,19 +83,19 @@ extension AppModel {
     }
 
     private func deliver(_ id: UUID) {
-        guard let account, let item = compose.outbox.first(where: { $0.id == id }), item.state != .sending,
-              item.accountKey == account.secretKey else { return }
+        guard let item = compose.outbox.first(where: { $0.id == id }), item.state != .sending,
+              let account = accounts.first(where: { $0.secretKey == item.accountKey }) else { return }
         func fail(_ text: String) {
             update(id) { $0.state = .failed(text) }
             showSendToast(L("outbox.failed"))
         }
-        guard let smtp = smtpEndpoint else { return fail(L("compose.error.noServer")) }
+        guard let smtp = smtpEndpoint(for: account) else { return fail(L("compose.error.noServer")) }
         guard let password = try? secrets.password(for: account.secretKey) else { return fail(L("compose.error.password")) }
         // Noté sur le disque AVANT de parler au serveur : après un plantage, rien ne repart tout seul.
         guard update(id, { $0.state = .sending }) else { return fail(L("outbox.error.save")) }
         var message = item.message
         message.date = Date()
-        let sentPath = folders.first { $0.role == "sent" }?.path
+        let sentPath = account.id.flatMap { foldersByAccount[$0]?.first { $0.role == "sent" }?.path }
         Task {
             do {
                 let outcome = try await MailSender.send(message, account: account, password: password, smtp: smtp, sentPath: sentPath)

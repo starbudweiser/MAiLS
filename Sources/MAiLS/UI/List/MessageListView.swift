@@ -20,7 +20,7 @@ struct MessageColumn: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var currentRole: String? { model.folders.first(where: { $0.id == model.selectedFolderID })?.role }
+    private var currentRole: String? { model.unified?.rawValue ?? model.selectedFolder?.role }
 }
 
 /// `NSTableView` paginée : 120 Hz sur des dizaines de milliers de messages. Seules les pages visibles (200 lignes) sont chargées.
@@ -245,7 +245,14 @@ struct MessageListView: NSViewRepresentable {
             ensurePage(page)
             if row % Self.pageSize > Self.pageSize - 40 { ensurePage(page + 1) }
             if row % Self.pageSize < 40 { ensurePage(page - 1) }
-            if let s = summary(at: row) { cell.configure(s, showRecipient: role == "sent" || role == "drafts") } else { cell.clear() }
+            if let s = summary(at: row) {
+                cell.configure(s, showRecipient: role == "sent" || role == "drafts")
+                let owner = query?.folderIDs == nil ? nil : s.folderID.flatMap { model.accountID(ofFolder: $0) }
+                cell.setStripe(model.accounts.first { $0.id == owner && owner != nil }.map { NSColor(model.color(of: $0)) })
+            } else {
+                cell.clear()
+                cell.setStripe(nil)
+            }
             return cell
         }
 
@@ -312,11 +319,16 @@ final class MessageCellView: NSTableCellView {
     private let dateField = MessageCellView.label()
     private let subjectField = MessageCellView.label()
     private let badge = BadgeView()
+    private let stripe = NSBox()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         dateField.alignment = .right
-        [avatar, fromField, dateField, subjectField, badge].forEach(addSubview)
+        [avatar, fromField, dateField, subjectField, badge, stripe].forEach(addSubview)
+        stripe.boxType = .custom
+        stripe.borderWidth = 0
+        stripe.cornerRadius = 2
+        stripe.isHidden = true
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -329,6 +341,12 @@ final class MessageCellView: NSTableCellView {
         f.usesSingleLineMode = true
         f.cell?.truncatesLastVisibleLine = true
         return f
+    }
+
+    /// Boîte commune : la couleur dit de quel compte vient le message.
+    func setStripe(_ color: NSColor?) {
+        stripe.isHidden = color == nil
+        if let color { stripe.fillColor = color }
     }
 
     func clear() {
@@ -376,6 +394,7 @@ final class MessageCellView: NSTableCellView {
         let textX: CGFloat = 52
         let pad: CGFloat = 10
         let width = bounds.width
+        stripe.frame = NSRect(x: 1, y: 11, width: 4, height: 36)
         avatar.frame = NSRect(x: 8, y: 11, width: 36, height: 36)
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
         dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)

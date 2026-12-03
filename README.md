@@ -57,9 +57,13 @@ Settings can make MAiLS the default app for `mailto:` links. Such a link opens a
 
 The red button closes the window and MAiLS keeps receiving mail; ⌘Q quits. While it runs, the Dock icon shows the number of unread messages in the inbox.
 
+## Accounts
+
+Add several accounts: iCloud, Gmail, Yahoo, Orange, Free, Fastmail, Infomaniak, or any IMAP server (encrypted connections only). With two or more, the sidebar shows a common Inbox and Sent, and a colour stripe tells which account a message came from. Passwords stay in the Keychain. Outlook and Hotmail are not supported yet, since Microsoft requires its own sign-in page. The optional agent sees the first account only.
+
 ## Writing and sending
 
-Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (iCloud: smtp.mail.me.com, port 587) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. You can undo a send for 10, 20 or 30 seconds (⌘Z), or schedule it. Waiting messages sit in the Outbox. Scheduled messages only leave while MAiLS is open; anything overdue at the next launch, or interrupted mid-send, waits for your confirmation.
+Write, reply, reply to all and forward, with attachments and your signature. MAiLS sends over an encrypted connection (TLS or STARTTLS) and keeps a copy in Sent. Unfinished messages are saved on your Mac. If the connection drops before the server confirms, MAiLS says so and does not send again by itself. You can undo a send for 10, 20 or 30 seconds (⌘Z), or schedule it. Waiting messages sit in the Outbox. Scheduled messages only leave while MAiLS is open; anything overdue at the next launch, or interrupted mid-send, waits for your confirmation.
 
 ## Keyboard
 

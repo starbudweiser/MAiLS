@@ -1,8 +1,9 @@
+import MAiLSCore
 import SwiftUI
 
-/// Réglages (⌘,) : six onglets.
+/// Réglages (⌘,) : sept onglets.
 struct SettingsView: View {
-    private enum Tab: String, CaseIterable { case general, sending, filtering, blocked, sorting, agent }
+    private enum Tab: String, CaseIterable { case general, accounts, sending, filtering, blocked, sorting, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -13,6 +14,7 @@ struct SettingsView: View {
             Segmented(options: Tab.allCases, selection: tab, label: { L("settings.tab.\($0.rawValue)") }, onSelect: { tab = $0 })
             switch tab {
             case .general: general
+            case .accounts: AccountsSettingsTab()
             case .sending: SendingSettingsTab()
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
@@ -96,3 +98,45 @@ struct SettingsView: View {
             .frame(minHeight: 46)
     }
 }
+
+/// Réglages › Comptes. La feuille d'ajout s'ouvre sur la fenêtre principale.
+struct AccountsSettingsTab: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            VStack(spacing: 0) {
+                ForEach(model.accounts, id: \.secretKey) { account in
+                    HStack(spacing: 12) {
+                        Circle().fill(model.color(of: account)).frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(account.emailAddress)
+                            Text(account.label + " · " + account.host).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                        }
+                        Spacer(minLength: 12)
+                        Button(L("accounts.edit")) { open(account) }.buttonStyle(FlatButtonStyle())
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+                    Rectangle().fill(Theme.separator).frame(height: 0.5)
+                }
+                HStack {
+                    Button(L("menu.addAccount")) { open(nil) }.buttonStyle(FlatButtonStyle(kind: .primary))
+                    Spacer()
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+            }
+            .surface(Theme.card, radius: Theme.R.panel)
+            Text(L("accounts.removeHint")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).padding(.horizontal, 8)
+        }
+        .padding(.top, 8)
+    }
+
+    private func open(_ account: AccountConfig?) {
+        model.editedAccount = account
+        model.setupError = nil
+        openWindow(id: "main")
+        model.showSetup = true
+    }
+}
+

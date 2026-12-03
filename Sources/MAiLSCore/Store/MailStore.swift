@@ -52,6 +52,8 @@ public struct MessageSummary: Sendable, Equatable {
     public var flags: MessageFlags
     /// Avis du filtrage (celui de l'utilisateur prime).
     public var verdict: Verdict = .normal
+    /// Dossier d'origine, rempli par les listes.
+    public var folderID: Int64?
 }
 
 /// Base locale (SQLite, WAL) : dossiers, messages, index plein texte FTS5.
@@ -207,6 +209,12 @@ public final class MailStore: Sendable {
                     PRIMARY KEY (account_id, folder)
                 );
                 """)
+        }
+        m.registerMigration("v8") { db in
+            // Plusieurs fournisseurs : adresse d'expéditeur et serveur d'envoi propres à chaque compte.
+            for column in ["email TEXT", "smtp_host TEXT", "smtp_port INTEGER", "smtp_security TEXT"] {
+                try db.execute(sql: "ALTER TABLE accounts ADD COLUMN \(column)")
+            }
         }
         return m
     }

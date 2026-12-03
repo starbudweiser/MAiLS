@@ -4,6 +4,7 @@ import Foundation
 extension AccountConfig {
     /// L'adresse d'expéditeur : l'identifiant s'il en est une, sinon celle d'iCloud.
     public var emailAddress: String {
+        if let email, !email.isEmpty { return email }
         if username.contains("@") { return username }
         return host.lowercased() == "imap.mail.me.com" ? "\(username)@icloud.com" : "\(username)@\(host)"
     }

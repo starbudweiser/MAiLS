@@ -45,10 +45,10 @@ extension AppModel {
     }
 
     /// Dossiers où l'on peut ranger le message choisi.
-    var destinations: [FolderSummary] { folders.filter { $0.id != selectedFolderID } }
+    var destinations: [FolderSummary] { folders.filter { $0.id != messageFolderID } }
 
     func suggestions() -> [(suggestion: SortSuggestion, folder: FolderSummary)] {
-        guard sorting.enabled, let accountID = account?.id, let folderID = selectedFolderID, let uid = selectedMessage?.uid,
+        guard sorting.enabled, let accountID = account?.id, let folderID = messageFolderID, let uid = selectedMessage?.uid,
               let sample = try? store.sortSample(folderID: folderID, uid: uid)
         else { return [] }
         let allowed = destinations.filter(sorting.proposes)

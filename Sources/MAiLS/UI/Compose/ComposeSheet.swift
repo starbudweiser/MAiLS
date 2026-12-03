@@ -17,7 +17,7 @@ struct ComposeSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(L("compose.title")).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong)
                 Text(L("compose.subtitle")).font(Theme.font(12)).foregroundStyle(Theme.textMuted).padding(.top, 3).padding(.bottom, 14)
-                row(L("compose.from")) { Text(model.senderAddress).foregroundStyle(Theme.textStrong).textSelection(.enabled) }
+                row(L("compose.from")) { sender }
                 row(L("reader.to")) { field(\.to, .to, label: L("reader.to")) }
                 row(L("reader.cc")) { field(\.cc, .cc, label: L("reader.cc")) }
                 row(L("mailto.subject")) { field(\.subject, .subject, label: L("mailto.subject")) }
@@ -101,6 +101,18 @@ struct ComposeSheet: View {
     private func field(_ path: WritableKeyPath<Draft, String>, _ id: Field, label: String) -> some View {
         TextField("", text: binding(path)).textFieldStyle(.plain).foregroundStyle(Theme.textStrong)
             .focused($focus, equals: id).accessibilityLabel(label)
+    }
+
+    @ViewBuilder private var sender: some View {
+        if model.accounts.count > 1 {
+            Picker(L("compose.from"), selection: Binding(get: { state.draft?.accountKey ?? model.account?.secretKey ?? "" },
+                                                        set: { state.draft?.accountKey = $0 })) {
+                ForEach(model.accounts, id: \.secretKey) { Text($0.emailAddress).tag($0.secretKey) }
+            }
+            .labelsHidden().fixedSize()
+        } else {
+            Text(model.composeAccount?.emailAddress ?? "").foregroundStyle(Theme.textStrong).textSelection(.enabled)
+        }
     }
 
     private var signaturePicker: some View {

@@ -75,6 +75,9 @@ private struct MessageContent: View {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
                 if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }
                 if !message.headers.cc.isEmpty { addressLine(L("reader.cc"), message.headers.cc) }
+                if model.unified != nil, let account = model.account {
+                    Text(L("reader.receivedOn", account.label)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                }
             }
             HStack(spacing: 12) {
                 Text(dateText).font(Theme.font(11)).foregroundStyle(Theme.textSubtle)

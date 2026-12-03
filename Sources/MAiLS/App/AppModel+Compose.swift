@@ -67,26 +67,23 @@ final class ComposeState {
 }
 
 extension AppModel {
-    /// Serveur d'envoi du compte ; en développement, le faux serveur local désigné par `MAILS_DEV_SMTP`.
-    var smtpEndpoint: SMTPEndpoint? {
-        guard let account else { return nil }
+    /// Serveur d'envoi d'un compte ; en développement, le faux serveur local désigné par `MAILS_DEV_SMTP`.
+    func smtpEndpoint(for account: AccountConfig) -> SMTPEndpoint? {
         if Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true, ["127.0.0.1", "localhost"].contains(account.host) {
             return ProcessInfo.processInfo.environment["MAILS_DEV_SMTP"].flatMap { UInt16($0) }
                 .map { SMTPEndpoint(host: "127.0.0.1", port: $0, security: .none) }
         }
-        return SMTPEndpoint.matching(imapHost: account.host)
+        return account.smtp ?? SMTPEndpoint.matching(imapHost: account.host)
     }
 
-    var canCompose: Bool { account != nil && !compose.isOpen && !showSignatures }
+    var canCompose: Bool { !accounts.isEmpty && !compose.isOpen && !showSignatures }
     var canAnswer: Bool {
         if case .ready = reader { return canCompose }
         return false
     }
 
-    var senderAddress: String {
-        guard let account else { return "" }
-        return account.emailAddress.contains("127.0.0.1") ? "essai@exemple.fr" : account.emailAddress
-    }
+    /// Compte d'envoi du message en cours d'écriture.
+    var composeAccount: AccountConfig? { accounts.first { $0.secretKey == compose.draft?.accountKey } ?? account }
 
     func writeMessage(to recipients: String = "", subject: String = "", body: String = "") {
         guard canCompose else { return }
@@ -95,6 +92,7 @@ extension AppModel {
         draft.subject = subject
         draft.body = body
         // Un lien « mailto: » ouvre son propre brouillon, sans écraser le message en cours.
+        draft.accountKey = account?.secretKey
         open(draft, key: recipients.isEmpty && subject.isEmpty && body.isEmpty ? "new" : "mailto:\(recipients)|\(subject)")
     }
 
@@ -106,8 +104,9 @@ extension AppModel {
         let header = kind == .forward
             ? L("compose.quote.forward", author, date)
             : L("compose.quote.reply", date, author)
-        let draft = Draft.answering(message.headers, text: message.readingText, kind: kind, ownAddress: senderAddress, quoteHeader: header)
-        open(draft, key: "\(kind):\(message.headers.messageID ?? "\(selectedFolderID ?? 0)/\(summary.uid)")")
+        var draft = Draft.answering(message.headers, text: message.readingText, kind: kind, ownAddress: account?.emailAddress ?? "", quoteHeader: header)
+        draft.accountKey = account?.secretKey
+        open(draft, key: "\(kind):\(message.headers.messageID ?? "\(messageFolderID ?? 0)/\(summary.uid)")")
     }
 
     private func open(_ fresh: Draft, key: String) {
@@ -186,7 +185,7 @@ extension AppModel {
             compose.error = L("compose.error.noRecipient")
             return
         }
-        guard smtpEndpoint != nil else {
+        guard let sender = composeAccount, smtpEndpoint(for: sender) != nil else {
             compose.error = L("compose.error.noServer")
             return
         }
@@ -196,7 +195,7 @@ extension AppModel {
         }
         let signature = rendered(draft.signatureID)
         let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
-        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: senderAddress), signature: signature)
+        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: signature)
         enqueue(draft, message: message, at: date)
     }
 

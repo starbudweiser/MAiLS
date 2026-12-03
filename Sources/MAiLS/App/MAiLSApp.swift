@@ -80,7 +80,9 @@ struct MAiLSApp: App {
             CommandMenu(L("menu.account")) {
                 Button(L("menu.refresh")) { model.refresh() }.keyboardShortcut("r")
                 Divider()
-                Button(L("menu.editAccount")) { model.showSetup = true }
+                Button(L("menu.addAccount")) { model.editedAccount = nil; model.setupError = nil; model.showSetup = true }
+                Button(L("menu.editAccount")) { model.editedAccount = model.account; model.setupError = nil; model.showSetup = true }
+                    .disabled(model.account == nil)
                 Button(L("menu.removeAccount")) { model.showRemoveConfirmation = true }.disabled(model.account == nil)
             }
         }

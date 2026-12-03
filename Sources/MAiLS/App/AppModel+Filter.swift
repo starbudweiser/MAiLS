@@ -28,7 +28,7 @@ extension AppModel {
     }
 
     private func reloadDetail() async {
-        guard let folderID = selectedFolderID, let uid = selectedUID else { return }
+        guard let folderID = messageFolderID, let uid = selectedUID else { return }
         let detail = try? await store.filterDetail(folderID: folderID, uid: uid)
         if selectedUID == uid, detail != filterDetail { filterDetail = detail }
     }
@@ -93,7 +93,7 @@ extension AppModel {
     }
 
     func judge(_ verdict: Verdict) {
-        guard let folderID = selectedFolderID, let uid = selectedUID else { return }
+        guard let folderID = messageFolderID, let uid = selectedUID else { return }
         if verdict != smartFilter { advanceAfterJudging() }
         Task {
             try? await store.judge(folderID: folderID, uid: uid, as: verdict)

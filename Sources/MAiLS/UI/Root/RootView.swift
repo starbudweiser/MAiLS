@@ -55,7 +55,7 @@ struct RootView: View {
         .task { await model.start() }
         .onOpenURL { url in if let link = Mailto(url) {
                 // Avec un serveur d'envoi connu, le lien ouvre un message prêt à relire ; sinon la fiche à copier.
-                if model.canCompose, model.smtpEndpoint != nil {
+                if model.canCompose, let account = model.account, model.smtpEndpoint(for: account) != nil {
                     model.writeMessage(to: (link.to + link.cc).joined(separator: ", "), subject: link.subject, body: link.body)
                 } else {
                     model.mailto = (link, url)
@@ -96,7 +96,20 @@ private struct ToolbarRow: View {
             if model.sidebarHidden {
                 IconButton(symbol: "sidebar.left", label: L("sidebar.show")) { model.toggleSidebar() }
             }
-            if let folder = model.selectedFolder { FolderCapsule(folder: folder).layoutPriority(1) }
+            if let folder = model.selectedFolder {
+                FolderCapsule(folder: folder).layoutPriority(1)
+            } else if let role = model.unified {
+                HStack(spacing: 10) {
+                    Tile(symbol: role == .inbox ? "tray.2" : "paperplane", color: role == .inbox ? Theme.blue : Theme.green, size: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("folder.\(role.rawValue)")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong)
+                        Text(L("sidebar.allAccounts")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                    }
+                }
+                .padding(.leading, 8).padding(.trailing, 16)
+                .frame(height: Theme.M.toolbarHeight)
+                .surface(Theme.panel, radius: Theme.R.capsule)
+            }
             HStack(spacing: 6) {
                 Button { model.writeMessage() } label: { Label(L("compose.new"), systemImage: "square.and.pencil") }
                     .buttonStyle(FlatButtonStyle(kind: .primary)).fixedSize().help(L("compose.new") + " (⌘N)")

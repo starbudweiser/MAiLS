@@ -21,9 +21,16 @@ final class AppModel {
     let secrets: KeychainSecretStore
 
     let compose = ComposeState()
+    private(set) var accounts: [AccountConfig] = []
+    /// Compte dont la barre latérale montre l'arbre et sur lequel agissent les commandes.
     private(set) var account: AccountConfig?
-    private(set) var session: AccountSession?
-    private(set) var syncState: AccountSession.State = .stopped
+    private(set) var sessions: [Int64: AccountSession] = [:]
+    private(set) var states: [Int64: AccountSession.State] = [:]
+    private(set) var foldersByAccount: [Int64: [FolderSummary]] = [:]
+    /// Boîte commune ouverte (`inbox` ou `sent`), à la place d'un dossier.
+    private(set) var unified: FolderRole?
+    var session: AccountSession? { account?.id.flatMap { sessions[$0] } }
+    var syncState: AccountSession.State { account?.id.flatMap { states[$0] } ?? .stopped }
     private(set) var folders: [FolderSummary] = []
     private(set) var query: MessageQuery?
     /// Incrémenté à chaque changement de données : la liste se recharge.
@@ -66,6 +73,8 @@ final class AppModel {
     /// Feuille « Bloquer cet expéditeur » ouverte sur la fenêtre.
     var blockRequest: BlockRequest?
     var showSetup = false
+    /// Compte que la feuille doit corriger (mot de passe refusé…) ; `nil` : un nouveau.
+    var editedAccount: AccountConfig?
     var setupError: String?
     var showRemoveConfirmation = false
     /// Barre latérale masquée (⌥⌘S), retenue d'un lancement à l'autre.
@@ -103,7 +112,8 @@ final class AppModel {
         didSet { if oldValue != searchText { rebuildQuery() } }
     }
 
-    private var observers: [Task<Void, Never>] = []
+    private var observers: [Int64: [Task<Void, Never>]] = [:]
+    private var storeObserver: Task<Void, Never>?
     private var openTask: Task<Void, Never>?
     private var openFolderTask: Task<Void, Never>?
     private var deferFolderOpen = false
@@ -170,85 +180,124 @@ final class AppModel {
         return bodies
     }
 
-    // MARK: Démarrage
+    // MARK: Démarrage et comptes
 
     func start() async {
         guard !started else { return }
         started = true
-        if let dev = Self.developmentAccount() {
-            if let saved = try? await store.saveAccount(dev.config) {
-                try? secrets.setPassword(dev.password, for: saved.secretKey)
-                attach(saved)
-                return
-            }
+        for dev in Self.developmentAccounts() {
+            if let saved = try? await store.saveAccount(dev.config) { try? secrets.setPassword(dev.password, for: saved.secretKey) }
         }
-        if let existing = try? await store.accounts().first {
-            attach(existing)
-        } else {
+        accounts = (try? await store.accounts()) ?? []
+        guard let first = accounts.first else {
             showSetup = true
+            return
         }
+        accounts.forEach(attach)
+        activate(first)
+        await refreshAllFolders()
+        agent.attach(self)
+        loadOutbox()
+        observeStore()
     }
 
-    /// Essais seulement : `MAILS_DEV_ACCOUNT=hôte:port:utilisateur:mot-de-passe`, honoré uniquement par la version de développement
-    /// (identifiant `….dev`) et vers la boucle locale. Évite de saisir un mot de passe d'essai à la main.
-    private static func developmentAccount() -> (config: AccountConfig, password: String)? {
-        guard Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true,
-              let raw = ProcessInfo.processInfo.environment["MAILS_DEV_ACCOUNT"] else { return nil }
-        let parts = raw.split(separator: ":", maxSplits: 3).map(String.init)
-        guard parts.count == 4, let port = UInt16(parts[1]), ["127.0.0.1", "localhost"].contains(parts[0]) else { return nil }
-        return (AccountConfig(label: "Dev", host: parts[0], port: port, useTLS: false, username: parts[2]), parts[3])
+    /// Essais seulement : `MAILS_DEV_ACCOUNT` et `MAILS_DEV_ACCOUNT2` (`hôte:port:utilisateur:mot-de-passe`), honorés
+    /// uniquement par la version de développement (identifiant `….dev`) et vers la boucle locale.
+    private static func developmentAccounts() -> [(config: AccountConfig, password: String)] {
+        guard Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true else { return [] }
+        return [("MAILS_DEV_ACCOUNT", "Dev", "essai@exemple.fr"), ("MAILS_DEV_ACCOUNT2", "Second", "second@exemple.fr")].compactMap {
+            name, label, email in
+            guard let raw = ProcessInfo.processInfo.environment[name] else { return nil }
+            let parts = raw.split(separator: ":", maxSplits: 3).map(String.init)
+            guard parts.count == 4, let port = UInt16(parts[1]), ["127.0.0.1", "localhost"].contains(parts[0]) else { return nil }
+            var config = AccountConfig(label: label, host: parts[0], port: port, useTLS: false, username: parts[2])
+            config.email = email
+            return (config, parts[3])
+        }
     }
 
     private func attach(_ config: AccountConfig) {
-        observers.forEach { $0.cancel() }
-        observers = []
-        if let old = session { Task { await old.stop() } }
         guard let id = config.id else { return }
+        observers[id]?.forEach { $0.cancel() }
+        if let old = sessions[id] { Task { await old.stop() } }
+        let session = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache)
+        sessions[id] = session
+        observers[id] = [
+            Task { [weak self] in
+                for await state in await session.states() {
+                    guard let self else { return }
+                    self.apply(state, accountID: id)
+                }
+            },
+            Task { [weak self] in
+                for await message in await session.actionFailures() {
+                    self?.showActionFailure(message)
+                }
+            },
+        ]
+        Task { await session.start() }
+    }
+
+    private func observeStore() {
+        guard storeObserver == nil else { return }
+        storeObserver = Task { [weak self] in
+            guard let self else { return }
+            await self.refreshFilterState()
+            for await folderID in self.store.changes() {
+                await self.refreshAllFolders()
+                await self.refreshFilterState()
+                if folderID == self.query?.folderID || self.query?.folderIDs?.contains(folderID) == true { self.listRevision += 1 }
+            }
+        }
+    }
+
+    /// Fait d'un compte le compte courant : sa barre latérale, ses dossiers, ses commandes.
+    private func activate(_ config: AccountConfig) {
+        guard let id = config.id, account?.id != id else { return }
         account = config
         expandedPaths = Set(UserDefaults.standard.stringArray(forKey: Self.expandedKey(id)) ?? [])
         hideEmptyFolders = UserDefaults.standard.bool(forKey: Self.hideEmptyKey)
-        let newSession = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache)
-        session = newSession
-        agent.attach(self)
-        loadOutbox()
-
-        observers.append(Task { [weak self] in
-            for await state in await newSession.states() {
-                guard let self else { return }
-                self.apply(state)
-            }
-        })
-        observers.append(Task { [weak self] in
-            for await message in await newSession.actionFailures() {
-                self?.showActionFailure(message)
-            }
-        })
-        observers.append(Task { [weak self] in
-            guard let self else { return }
-            await self.refreshFolders()
-            await self.refreshFilterState()
-            for await folderID in self.store.changes() {
-                await self.refreshFolders()
-                await self.refreshFilterState()
-                if folderID == self.query?.folderID { self.listRevision += 1 }
-            }
-        })
-        Task { await newSession.start() }
+        folders = foldersByAccount[id] ?? []
+        tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
+        smartFilter = nil
+        filterDetail = nil
+        Task { await refreshFilterState() }
     }
 
-    private func apply(_ state: AccountSession.State) {
-        syncState = state
+    func accountID(ofFolder id: Int64) -> Int64? {
+        foldersByAccount.first { $0.value.contains { $0.id == id } }?.key
+    }
+
+    private func activate(folderID: Int64) {
+        guard let owner = accountID(ofFolder: folderID), let config = accounts.first(where: { $0.id == owner }) else { return }
+        activate(config)
+    }
+
+    /// Clic sur le nom d'un compte : sa réception.
+    func selectAccount(_ config: AccountConfig) {
+        activate(config)
+        if let inbox = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id {
+            selectFolder(inbox)
+        } else {
+            unified = nil
+            selectedFolderID = nil
+            query = nil
+        }
+    }
+
+    private func apply(_ state: AccountSession.State, accountID: Int64) {
+        states[accountID] = state
         switch state {
-        case .needsPassword:
-            setupError = nil
-            showSetup = true
-        case .authFailed:
-            setupError = L("status.authFailed")
-            showSetup = true
+        case .needsPassword, .authFailed:
+            if !showSetup {
+                editedAccount = accounts.first { $0.id == accountID }
+                setupError = state == .needsPassword ? nil : L("status.authFailed")
+                showSetup = true
+            }
         default:
             break
         }
-        if case .online = state { Task { await refreshFolders() } }
+        if case .online = state { Task { await refreshAllFolders() } }
     }
 
     private static let roleOrder: [String] = FolderRole.syncOrder.map(\.rawValue)
@@ -280,18 +329,47 @@ final class AppModel {
         }
     }
 
-    func refreshFolders() async {
-        guard let id = account?.id, let all = try? await store.folderSummaries(accountID: id) else { return }
-        folders = all.sorted {
-            let (a, b) = (Self.rank($0), Self.rank($1))
-            return a != b ? a < b : $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending
+    func refreshAllFolders() async {
+        for config in accounts {
+            guard let id = config.id, let all = try? await store.folderSummaries(accountID: id) else { continue }
+            foldersByAccount[id] = all.sorted {
+                let (a, b) = (Self.rank($0), Self.rank($1))
+                return a != b ? a < b : $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending
+            }
         }
+        DockBadge.show(accounts.compactMap { $0.id.flatMap { foldersByAccount[$0] } })
+        guard let id = account?.id else { return }
+        folders = foldersByAccount[id] ?? []
         tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
-        DockBadge.show(folders)
-        if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
+        if let unified {
+            if query?.folderIDs != unifiedFolderIDs(unified) { rebuildQuery() }
+        } else if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
             selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
         }
     }
+
+    private func unifiedFolderIDs(_ role: FolderRole) -> [Int64] {
+        accounts.compactMap { config in config.id.flatMap { foldersByAccount[$0]?.first { $0.role == role.rawValue }?.id } }
+    }
+
+    func unifiedUnread(_ role: FolderRole) -> Int {
+        foldersByAccount.values.reduce(0) { $0 + ($1.first { $0.role == role.rawValue }?.unreadCount ?? 0) }
+    }
+
+    /// Réception ou Envoyés de tous les comptes.
+    func selectUnified(_ role: FolderRole) {
+        compose.outboxShown = false
+        smartFilter = nil
+        jumpText = ""
+        clearSelection()
+        unified = role
+        selectedFolderID = nil
+        rebuildQuery()
+    }
+
+    /// Dossier du message ouvert (dans une boîte commune, ce n'est pas la sélection de la barre latérale).
+    var messageFolderID: Int64? { selectedMessage?.folderID ?? selectedFolderID }
+    var messageFolder: FolderSummary? { folders.first { $0.id == messageFolderID } }
 
     // MARK: Arbre, épinglés, « Aller à un dossier »
 
@@ -300,6 +378,16 @@ final class AppModel {
 
     /// Dossiers fixes du haut : les cinq principaux puis les indésirables, dans l'ordre habituel.
     var mainFolders: [FolderSummary] { folders.filter { Self.isMainFolder($0) || $0.role == "junk" } }
+    func mainFolders(of account: AccountConfig) -> [FolderSummary] {
+        (account.id.flatMap { foldersByAccount[$0] } ?? []).filter { Self.isMainFolder($0) || $0.role == "junk" }
+    }
+
+    /// Couleur d'un compte (liseré de la boîte commune, barre latérale).
+    func color(of account: AccountConfig) -> Color {
+        let colors = [Theme.blue, Theme.red, Theme.orange, Theme.green, Theme.indigo, Theme.cyan]
+        return colors[(accounts.firstIndex { $0.id == account.id } ?? 0) % colors.count]
+    }
+
     var pinnedFolders: [FolderSummary] {
         folders.filter(\.pinned).sorted { $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending }
     }
@@ -347,9 +435,12 @@ final class AppModel {
 
     func selectFolder(_ id: Int64) {
         compose.outboxShown = false
+        activate(folderID: id)
+        let leavingUnified = unified != nil
+        unified = nil
         let leavingFilter = smartFilter != nil
         smartFilter = nil
-        if selectedFolderID != id { selectedFolderID = id } else if leavingFilter { clearSelection(); rebuildQuery() }
+        if selectedFolderID != id { selectedFolderID = id } else if leavingFilter || leavingUnified { clearSelection(); rebuildQuery() }
         jumpText = ""
     }
 
@@ -357,6 +448,7 @@ final class AppModel {
     func selectFilter(_ verdict: Verdict) {
         guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
         compose.outboxShown = false
+        unified = nil
         smartFilter = verdict
         if selectedFolderID != inbox { selectedFolderID = inbox } else { clearSelection(); rebuildQuery() }
         jumpText = ""
@@ -459,8 +551,13 @@ final class AppModel {
     }
 
     private func rebuildQuery() {
-        guard let folderID = selectedFolderID else { query = nil; return }
         let parsed = SearchQuery.parse(searchText)
+        if let unified {
+            query = MessageQuery(folderIDs: unifiedFolderIDs(unified), search: parsed.isEmpty ? nil : parsed)
+            listRevision += 1
+            return
+        }
+        guard let folderID = selectedFolderID else { query = nil; return }
         query = MessageQuery(folderID: folderID, search: parsed.isEmpty ? nil : parsed, filter: smartFilter)
         listRevision += 1
     }
@@ -468,41 +565,66 @@ final class AppModel {
     // MARK: Actions
 
     func setListCount(_ n: Int) { if n != listCount { listCount = n } }
-    func refresh() { Task { await session?.refresh() } }
+    func refresh() { for session in sessions.values { Task { await session.refresh() } } }
     func focusSearch() { focusSearchTick += 1 }
 
-    func saveAccount(username: String, password: String) async {
-        let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !user.isEmpty, !password.isEmpty else { setupError = L("setup.error.empty"); return }
+    /// Ajoute un compte, ou met à jour celui qui a le même serveur et le même identifiant. La connexion est vérifiée avant.
+    func saveAccount(_ config: AccountConfig, password: String) async {
         do {
-            let saved = try await store.saveAccount(.icloud(username: user))
+            if !config.endpoint.host.isEmpty, config.useTLS {
+                try await IMAPSession.withSession(endpoint: config.endpoint) { session in
+                    try await session.login(username: config.username, password: password)
+                }
+            }
+        } catch {
+            setupError = L("setup.error.connection", AccountSession.describeForUser(error))
+            return
+        }
+        do {
+            let saved = try await store.saveAccount(config)
             try secrets.setPassword(password, for: saved.secretKey)
             setupError = nil
             showSetup = false
-            if let session, account?.secretKey == saved.secretKey { await session.credentialsDidChange() } else { attach(saved) }
+            editedAccount = nil
+            let known = accounts.contains { $0.id == saved.id }
+            accounts = try await store.accounts()
+            if known, let id = saved.id, let session = sessions[id] {
+                await session.credentialsDidChange()
+                return
+            }
+            attach(saved)
+            activate(saved)
+            unified = nil
+            selectedFolderID = nil
+            await refreshAllFolders()
+            observeStore()
+            if accounts.count == 1 { agent.attach(self) }
         } catch {
             setupError = L("setup.error.keychain")
         }
     }
 
+    /// Retire le compte courant de MAiLS (le serveur n'est pas touché).
     func removeAccount() async {
         guard let account, let id = account.id else { return }
-        observers.forEach { $0.cancel() }
-        observers = []
+        observers[id]?.forEach { $0.cancel() }
+        observers[id] = nil
         agent.revoke()
+        agent.detach()
         stopPrelearning()
         sorting.moved = nil
-        agent.detach()
-        await session?.stop()
-        session = nil
+        await sessions[id]?.stop()
+        sessions[id] = nil
+        states[id] = nil
+        foldersByAccount[id] = nil
         try? secrets.deletePassword(for: account.secretKey)
         try? await store.deleteAccount(id: id)
         try? await bodyCache.clear()
         compose.draft = nil
-        clearOutbox()
+        removeFromOutbox(accountKey: account.secretKey)
+        accounts.removeAll { $0.id == id }
         self.account = nil
         folders = []
-        DockBadge.show([])
         tree = []
         expandedPaths = []
         query = nil
@@ -510,29 +632,40 @@ final class AppModel {
         selectedUID = nil
         selectedMessage = nil
         undoableMoves = []
+        unified = nil
         selectedFolderID = nil
         smartFilter = nil
         filterDetail = nil
         blockRequest = nil
         filterStats = FilterStats()
-        syncState = .stopped
-        showSetup = true
+        if let next = accounts.first {
+            activate(next)
+            await refreshAllFolders()
+            agent.attach(self)
+        } else {
+            DockBadge.show([])
+            showSetup = true
+        }
     }
 
     // MARK: Actions sur le message choisi
+
+    /// L'agent ne voit qu'un compte, toujours le même : le premier ajouté.
+    var agentAccountID: Int64? { accounts.first?.id }
+    var agentSession: AccountSession? { agentAccountID.flatMap { sessions[$0] } }
 
     private func folder(role: String) -> FolderSummary? { folders.first { $0.role == role } }
 
     /// Vrai si le message choisi peut aller dans le dossier de ce rôle (il existe et on n'y est pas déjà).
     func canMove(toRole role: String) -> Bool {
-        guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = selectedFolder else { return false }
+        guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = messageFolder else { return false }
         // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
         if role == "inbox" { return ["archive", "trash", "junk"].contains(current.role) }
         return target.id != current.id
     }
 
     func move(toRole role: String) {
-        guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = selectedFolderID,
+        guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
               let uid = selectedMessage?.uid
         else { return }
         advanceSelection = true
@@ -549,7 +682,7 @@ final class AppModel {
 
     /// Action demandée par un agent, déjà autorisée. Un déplacement reste annulable comme ceux de l'utilisateur.
     func performForAgent(_ action: MailAction, folderID: Int64, uids: [UInt32]) async throws -> Int {
-        guard let session else { throw CancellationError() }
+        guard let session = agentAccountID.flatMap({ sessions[$0] }) else { throw CancellationError() }
         var delay = Duration.zero
         if case .move = action { delay = Self.undoDelay }
         let ids = try await session.perform(action, folderID: folderID, uids: uids, delay: delay)
@@ -576,7 +709,7 @@ final class AppModel {
 
     /// Range le message choisi dans un dossier ; MAiLS retient ce choix. Annulable comme les autres déplacements.
     func move(to target: FolderSummary) {
-        guard !showSignatures, let session, let folderID = selectedFolderID, target.id != folderID, let uid = selectedMessage?.uid,
+        guard !showSignatures, let session, let folderID = messageFolderID, target.id != folderID, let uid = selectedMessage?.uid,
               let accountID = account?.id
         else { return }
         let sample = try? store.sortSample(folderID: folderID, uid: uid)
@@ -609,7 +742,7 @@ final class AppModel {
     var selectedIsRead: Bool { selectedMessage?.flags.contains(.seen) ?? false }
 
     func toggleRead() {
-        guard let session, let folderID = selectedFolderID, var message = selectedMessage else { return }
+        guard let session, let folderID = messageFolderID, var message = selectedMessage else { return }
         let read = !message.flags.contains(.seen)
         if read { message.flags.insert(.seen) } else { message.flags.remove(.seen) }
         selectedMessage = message
@@ -633,20 +766,21 @@ final class AppModel {
     // MARK: Lecture d'un message
 
     func open(_ summary: MessageSummary) {
-        guard selectedUID != summary.uid || reader.isNone else { return }
+        guard selectedUID != summary.uid || selectedMessage?.folderID != summary.folderID || reader.isNone else { return }
+        if let folderID = summary.folderID { activate(folderID: folderID) }
         selectedUID = summary.uid
         selectedMessage = summary
         reader = .loading
         filterDetail = nil
         openTask?.cancel()
-        guard let session, let folderID = selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
+        guard let session, let folderID = summary.folderID ?? selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
         let uid = summary.uid
         openTask = Task { [weak self] in
             do {
                 let bytes = try await session.messageBytes(folderID: folderID, folderPath: folder.path, uidValidity: folder.uidValidity ?? 0, uid: uid)
                 // Analyse (MIME, HTML) hors du fil principal.
                 let readable = await Task.detached(priority: .userInitiated) { ReadableMessage.make(from: bytes) }.value
-                guard let self, !Task.isCancelled, self.selectedUID == uid else { return }
+                guard let self, !Task.isCancelled, self.selectedUID == uid, self.messageFolderID == folderID else { return }
                 self.reader = .ready(readable, summary)
                 await self.examine(readable, folderID: folderID, uid: uid)
             } catch is CancellationError {

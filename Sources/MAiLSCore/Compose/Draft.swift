@@ -4,6 +4,8 @@ import Foundation
 public struct Draft: Sendable, Equatable, Codable {
     public var to = ""
     public var cc = ""
+    /// Compte d'envoi (`AccountConfig.secretKey`).
+    public var accountKey: String?
     public var subject = ""
     public var body = ""
     /// Signature choisie, `nil` : aucune.

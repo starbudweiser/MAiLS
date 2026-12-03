@@ -62,11 +62,21 @@ struct SidebarView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    SectionTitle(L("sidebar.mailboxes"))
-                    ForEach(model.mainFolders) { folder in
-                        MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
+                    if model.accounts.count > 1 {
+                        SectionTitle(L("sidebar.allAccounts"))
+                        UnifiedRow(role: .inbox)
+                        UnifiedRow(role: .sent)
+                        OutboxRow()
+                        ForEach(model.accounts, id: \.secretKey) { account in
+                            AccountSection(account: account, select: select)
+                        }
+                    } else {
+                        SectionTitle(L("sidebar.mailboxes"))
+                        ForEach(model.mainFolders) { folder in
+                            MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
+                        }
+                        OutboxRow()
                     }
-                    OutboxRow()
                     SectionTitle(L("sidebar.filters"))
                     FilterRow(verdict: .ad, count: model.filterStats.ads)
                     FilterRow(verdict: .suspect, count: model.filterStats.suspects)
@@ -107,6 +117,70 @@ struct SidebarView: View {
     private func select(_ id: Int64) {
         model.selectFolder(id)
         listFocused = true
+    }
+}
+
+/// Réception ou Envoyés de tous les comptes.
+private struct UnifiedRow: View {
+    @Environment(AppModel.self) private var model
+    let role: FolderRole
+
+    var body: some View {
+        let selected = model.unified == role && !model.compose.outboxShown
+        let unread = role == .inbox ? model.unifiedUnread(role) : 0
+        Button { model.selectUnified(role) } label: {
+            HStack(spacing: 10) {
+                Tile(symbol: role == .inbox ? "tray.2" : "paperplane", color: role == .inbox ? Theme.blue : Theme.green)
+                Text(L("folder.\(role.rawValue)")).font(Theme.font(13, selected ? .semibold : .regular)).foregroundStyle(Theme.textStrong)
+                Spacer(minLength: 0)
+                if unread > 0 { Text("\(unread)").font(Theme.font(12)).foregroundStyle(Theme.textMuted) }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Theme.M.row)
+            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Un compte : son nom (repliable) puis ses dossiers principaux.
+private struct AccountSection: View {
+    @Environment(AppModel.self) private var model
+    let account: AccountConfig
+    let select: (Int64) -> Void
+    @AppStorage("collapsedAccounts") private var collapsed = ""
+
+    private var isCollapsed: Bool { collapsed.split(separator: "\n").contains(Substring(account.secretKey)) }
+
+    var body: some View {
+        Button {
+            var keys = collapsed.split(separator: "\n").map(String.init)
+            if let index = keys.firstIndex(of: account.secretKey) { keys.remove(at: index) } else { keys.append(account.secretKey) }
+            collapsed = keys.joined(separator: "\n")
+            if !isCollapsed { model.selectAccount(account) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isCollapsed ? "chevron.right" : "chevron.down").font(Theme.font(9, .bold))
+                Circle().fill(model.color(of: account)).frame(width: 7, height: 7)
+                Text(account.label).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .font(Theme.font(11, .semibold))
+            .foregroundStyle(Theme.textMuted)
+            .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .help(account.emailAddress)
+        if !isCollapsed {
+            ForEach(model.mainFolders(of: account)) { folder in
+                MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
+            }
+        }
     }
 }
 
