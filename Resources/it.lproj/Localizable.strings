@@ -22,8 +22,8 @@
 "reader.links" = "Link del messaggio";
 "reader.attachments" = "Allegati";
 "reader.noSubject" = "(senza oggetto)";
-"reader.blocked" = "%d immagine/i remota/e bloccata/e";
-"reader.trackers" = "%d tracciatore/i bloccato/i";
+"reader.blocked" = "%d immagini remote bloccate";
+"reader.trackers" = "%d tracciatori bloccati";
 "reader.truncated" = "Messaggio troncato: struttura troppo complessa.";
 "reader.openLink.title" = "Aprire questo link nel browser?";
 "reader.openLink.cancel" = "Annulla";
@@ -74,7 +74,7 @@
 "sidebar.collapseAll" = "Comprimi tutto";
 "sidebar.noResults" = "Nessuna cartella corrisponde.";
 "sidebar.footer" = "%@ · %d cartelle";
-"sidebar.unread" = "%@, %d non lette";
+"sidebar.unread" = "%@, %d non letti";
 "menu.jump" = "Vai a una cartella";
 "sidebar.expand" = "Espandi";
 "sidebar.collapse" = "Comprimi";
@@ -98,7 +98,7 @@
 "upd.uptodate" = "MAiLS è aggiornato (versione %@).";
 "upd.available" = "La versione %@ è disponibile.";
 "upd.downloading" = "Download e verifica della firma…";
-"upd.ready" = "La versione %@ è in Download: chiudi MAiLS e trascinala in Applicazioni.";
+"upd.ready" = "La versione %@ è in Download: esci da MAiLS e trascinala in Applicazioni.";
 "upd.failed" = "Errore: %@";
 "upd.err.none" = "Nessuna versione pubblicata trovata.";
 "upd.err.download" = "Il download è fallito.";
@@ -116,14 +116,13 @@
 "toolbar.search" = "Cerca";
 "toolbar.clearSearch" = "Cancella la ricerca";
 "toolbar.counts" = "%@ messaggi";
-"toolbar.countsUnread" = "%@ messaggi · %@ non letti";
 "appearance.theme" = "Tema";
 "upd.autoShort" = "Cerca automaticamente (una volta al giorno)";
 "upd.downloadShort" = "Scarica";
 "menu.message" = "Messaggio";
 "action.archive" = "Archivia";
 "action.trash" = "Sposta nel cestino";
-"action.inbox" = "Rimetti in arrivo";
+"action.inbox" = "Rimetti in Posta in arrivo";
 "action.markRead" = "Segna come letto";
 "action.markUnread" = "Segna come non letto";
 "action.undoMove" = "Annulla lo spostamento";
@@ -137,7 +136,6 @@
 "sidebar.filters" = "Filtri";
 "filter.view.ads" = "Pubblicità";
 "filter.view.suspects" = "Sospetti";
-"filter.counts.ads" = "%@ messaggi da %@ mittenti";
 "filter.badge.ad" = "Pubbl.";
 "filter.badge.suspect" = "Sospetto";
 "filter.alert.title" = "Probabile phishing. Non cliccare su nessun link.";
@@ -155,7 +153,7 @@
 "filter.block.who" = "Chi bloccare";
 "filter.block.address" = "Questo indirizzo";
 "filter.block.domain" = "Tutto il dominio";
-"filter.block.what" = "Cosa fare con i messaggi";
+"filter.block.what" = "Cosa fare dei suoi messaggi";
 "filter.block.existing" = "Sposta anche i %d messaggi già ricevuti";
 "filter.block.confirm" = "Blocca";
 "filter.settings.phishing" = "Phishing";
@@ -167,7 +165,7 @@
 "filter.settings.flagOnly" = "Solo segnalare";
 "filter.settings.ads" = "Riconosci pubblicità e newsletter";
 "filter.settings.adsHelp" = "Vista «Pubblicità» ed etichetta nell’elenco";
-"filter.settings.adsOut" = "Spostali fuori dalla posta in arrivo";
+"filter.settings.adsOut" = "Spostale fuori dalla posta in arrivo";
 "filter.settings.adsOutHelp" = "I nuovi messaggi vengono spostati, mai eliminati";
 "filter.settings.adsFolder" = "Cartella di destinazione";
 "filter.settings.trust" = "Fiducia";
@@ -255,7 +253,7 @@
 "sig.tab.banner" = "Banner";
 "sig.tab.style" = "Stile";
 "sig.learn" = "Impara da un esempio…";
-"sig.reuse" = "Riprendi…";
+"sig.reuse" = "Recupera…";
 "sig.preview" = "Anteprima del destinatario";
 "sig.preview.letter" = "Buongiorno,<br>ecco il documento richiesto.<br>Cordiali saluti,";
 "sig.preview.note" = "Immagini allegate, nessun contenuto remoto";
@@ -289,7 +287,7 @@
 "sig.networks.style" = "Stile delle icone";
 "sig.networks.hint" = "Disegni vettoriali convertiti in immagini nitide e allegati al messaggio. Una rete senza indirizzo non compare.";
 "sig.iconStyle.round" = "Tondo";
-"sig.iconStyle.rounded" = "Smussato";
+"sig.iconStyle.rounded" = "Arrotondato";
 "sig.iconStyle.outline" = "Contorno";
 "sig.iconStyle.brand" = "Marchi";
 "sig.iconStyle.glyph" = "Glifo";
@@ -345,7 +343,7 @@
 "sig.crop.hint" = "Trascina per spostare · pizzica o usa la rotella per lo zoom";
 "sig.crop.shape" = "Forma";
 "sig.shape.round" = "Tonda";
-"sig.shape.rounded" = "Smussata";
+"sig.shape.rounded" = "Arrotondata";
 "sig.shape.square" = "Quadrata";
 "sig.shape.portrait" = "Ritratto";
 "sig.crop.zoom" = "Zoom";
@@ -358,7 +356,7 @@
 "sig.crop.realSize" = "Dimensione reale";
 "sig.crop.change" = "Cambia immagine…";
 "sig.crop.use" = "Usa questa foto";
-"sig.sources.title" = "Riprendi una firma esistente";
+"sig.sources.title" = "Recupera una firma esistente";
 "sig.sources.subtitle" = "MAiLS legge la fonte che scegli ed estrae i dati, solo su questo Mac. La fonte non viene modificata.";
 "sig.sources.sent.title" = "I miei messaggi inviati";
 "sig.sources.sent.detail" = "Le firme in fondo agli ultimi invii.";
@@ -378,7 +376,7 @@
 "sig.sources.extract" = "Estrai i dati";
 "sig.sources.nothing" = "Nessuna firma riconosciuta.";
 "sig.review.title" = "Dati trovati";
-"sig.review.subtitle" = "Deseleziona ciò che non vuoi riprendere.";
+"sig.review.subtitle" = "Deseleziona ciò che non vuoi recuperare.";
 "sig.review.mostUsed" = "La più usata (messaggi: %d)";
 "sig.review.variantCount" = "Variante %d (%d)";
 "sig.review.variant" = "Variante %d";
@@ -425,7 +423,7 @@
 "sig.layout.viseur.sub" = "riquadro fotografico";
 "sig.layout.une" = "Copertina";
 "sig.layout.une.sub" = "copertina di rivista";
-"sig.layout.billet" = "Biglietto";
+"sig.layout.billet" = "Ticket";
 "sig.layout.billet.sub" = "biglietto staccabile";
 "sig.layout.clap" = "Ciak";
 "sig.layout.clap.sub" = "ciak di ripresa";
@@ -453,7 +451,7 @@
 "sig.el.job" = "Ruolo";
 "sig.el.contact" = "Recapiti";
 "sig.el.colors" = "Colori";
-"sig.el.font" = "Font";
+"sig.el.font" = "Carattere";
 "sig.el.size" = "Dimensione";
 "sig.el.weight" = "Spessore";
 "sig.el.spacing" = "Spaziatura";
@@ -465,11 +463,11 @@
 "sig.el.weight.bold" = "Grassetto";
 "sig.el.case.typed" = "Come digitato";
 "sig.el.case.upper" = "Tutto maiuscolo";
-"sig.el.nameNote" = "Sono ammessi i font del Mac: il nome viene inviato come immagine, con il testo come descrizione per i lettori di schermo. I font comuni restano testo.";
+"sig.el.nameNote" = "Sono ammessi i caratteri del Mac: il nome viene inviato come immagine, con il testo come descrizione per i lettori di schermo. I caratteri comuni restano testo.";
 "sig.el.jobNote" = "Stessa regola del nome.";
-"sig.el.contactNote" = "Restano testo vero, copiabile e cliccabile. Sono proposti solo i font che quasi tutti i destinatari possiedono.";
+"sig.el.contactNote" = "Restano testo vero, copiabile e cliccabile. Sono proposti solo i caratteri che quasi tutti i destinatari possiedono.";
 "sig.palette.title" = "Palette pronte";
-"sig.palette.one" = "Uno a uno";
+"sig.palette.single" = "Uno a uno";
 "sig.palette.model" = "Del modello";
 "sig.palette.ink" = "Inchiostro";
 "sig.palette.night" = "Notte";
@@ -496,8 +494,8 @@
 "agent.read.detail" = "Cartelle, messaggi, allegati elencati (non scaricati).";
 "agent.organize.title" = "Riordinare";
 "agent.organize.detail" = "Segnare come letto o non letto, archiviare, spostare. Uno spostamento si può annullare per qualche secondo.";
-"agent.confirm.title" = "Chiedi prima di ogni azione";
-"agent.confirm.detail" = "MAiLS mostra ciò che l’agente vuole fare e voi accettate o rifiutate.";
+"agent.confirm.title" = "Chiedimi prima di ogni azione";
+"agent.confirm.detail" = "MAiLS mostra ciò che l’agente vuole fare e tu accetti o rifiuti.";
 "agent.folders" = "Cartelle visibili";
 "agent.folders.none" = "Nessuna cartella";
 "agent.folders.more" = "%@ e altre %d";
@@ -544,9 +542,9 @@
 "sig.card.padding" = "Margine";
 "sig.close" = "Fine";
 "sig.open.help" = "Crea e regola le tue firme (⇧⌘G)";
-"settings.tab.sorting" = "Archiviazione";
-"sort.title" = "Archiviazione intelligente";
-"sort.enable.title" = "Impara da come archivio";
+"settings.tab.sorting" = "Smistamento";
+"sort.title" = "Smistamento intelligente";
+"sort.enable.title" = "Impara da come smisto";
 "sort.enable.detail" = "Solo su questo Mac. MAiLS propone e non sposta mai da solo.";
 "sort.learned" = "Cosa ha imparato";
 "sort.nothing" = "Ancora niente";
@@ -598,7 +596,7 @@
 "default.nosend.title" = "Link «mailto:»";
 "default.nosend.detail" = "Aprono un messaggio da rileggere prima di inviarlo.";
 "mailto.title" = "Scrivi un messaggio";
-"mailto.subtitle" = "MAiLS non invia ancora. Copia l’indirizzo o continua in Mail.";
+"mailto.subtitle" = "MAiLS non può inviare per ora: nessun server di invio è disponibile. Copia l’indirizzo o continua in Mail.";
 "mailto.subject" = "Oggetto";
 "mailto.body" = "Testo";
 "mailto.copy" = "Copia indirizzo";
@@ -700,7 +698,7 @@
 "menu.addAccount" = "Aggiungi account…";
 "settings.tab.accounts" = "Account";
 "accounts.edit" = "Modifica…";
-"accounts.removeHint" = "Per rimuovere un account: seleziona una sua cartella, poi menu Account › Elimina account.";
+"accounts.removeHint" = "Per rimuovere un account: seleziona una sua cartella, poi menu Account › Rimuovi account.";
 "sidebar.allAccounts" = "Tutti gli account";
 "reader.receivedOn" = "Ricevuto su %@";
 "compose.copies" = "Cc  Ccn";
@@ -761,7 +759,7 @@
 "settings.tab.notifications" = "Notifiche";
 "notify.alerts" = "Avvisi";
 "notify.enable" = "Avvisa all'arrivo di un messaggio";
-"notify.enable.hint" = "Mai per posta indesiderata, pubblicità o mittenti bloccati. MAiLS deve essere aperta (la finestra può essere chiusa).";
+"notify.enable.hint" = "Mai per posta indesiderata, pubblicità o mittenti bloccati. MAiLS deve essere aperto (la finestra può essere chiusa).";
 "notify.denied" = "Notifiche o contatore disattivati in Impostazioni di Sistema.";
 "notify.openSystem" = "Impostazioni di Sistema…";
 "notify.audience" = "Per chi";
@@ -811,7 +809,7 @@
 "ai.translation.failed" = "La traduzione non è riuscita.";
 "ai.original" = "Mostra l'originale";
 
-"badge.group" = "Quando MAiLS è chiusa";
+"badge.group" = "Quando MAiLS non è in esecuzione";
 "badge.enable" = "Tieni aggiornato il contatore dei non letti";
 "badge.enable.hint" = "MAiLS deve restare nel Dock";
 "badge.interval" = "Controlla la posta";
@@ -850,7 +848,7 @@
 "modes.enable" = "Attiva %@";
 "mode.flux.purpose" = "Per svuotare una casella piena senza disperdersi.";
 "mode.flux.step1" = "Compare un messaggio alla volta.";
-"mode.flux.step2" = "Un tasto: archivia, rimanda, rispondi o elimina.";
+"mode.flux.step2" = "Un tasto: archivia, posticipa, rispondi o elimina.";
 "mode.flux.step3" = "Arriva il successivo, fino alla fine.";
 "mode.people.purpose" = "Per seguire una conversazione con qualcuno, come in una chat.";
 "mode.people.step1" = "Scegli una persona.";
@@ -866,7 +864,7 @@
 "mode.people.about" = "Tutto ciò che hai scambiato con qualcuno è riunito, ricevuto e inviato, qualunque sia l’oggetto. Le citazioni sono omesse. Newsletter e avvisi stanno a parte.";
 "mode.board.headline" = "Bacheca: cosa aspetta ogni messaggio";
 "mode.board.about" = "MAiLS propone una colonna e tu la correggi trascinando la scheda. Sul server non si sposta nulla: l’ordine resta su questo Mac.";
-"flux.help.snooze" = "Rimanda a domattina";
+"flux.help.snooze" = "Posticipa a domattina";
 "flux.help.trash" = "Sposta nel cestino";
 "flux.help.skip" = "Salta senza fare nulla";
 "people.help.move" = "Cambia persona";
@@ -905,11 +903,11 @@
 "flux.empty.text" = "Nulla aspetta una decisione.";
 "flux.note" = "Una decisione per messaggio. L’elenco completo è a un tasto (Esc).";
 "flux.pile.archived" = "Archiviati";
-"flux.pile.snoozed" = "Rimandati";
+"flux.pile.snoozed" = "Posticipati";
 "flux.pile.replied" = "Risposti";
 "flux.pile.trashed" = "Cestino";
 "flux.toast.archived" = "Archiviato: %@";
-"flux.toast.snoozed" = "Rimandato: %@";
+"flux.toast.snoozed" = "Posticipato: %@";
 "flux.toast.trashed" = "Nel cestino: %@";
 "people.files" = "File";
 "people.search" = "Una persona…";
@@ -927,8 +925,37 @@
 "people.sent" = "inviato";
 "people.received" = "ricevuto";
 "people.nothingToAnswer" = "Nessun messaggio di questa persona a cui rispondere.";
-"people.nothingInInbox" = "Nessun messaggio di questa persona in arrivo.";
+"people.nothingInInbox" = "Nessun messaggio di questa persona nella posta in arrivo.";
 "people.archived" = "%d messaggi archiviati";
 "people.count.one" = "1 messaggio";
 "people.others.count.one" = "1 nuovo";
 "people.archived.one" = "1 messaggio archiviato";
+
+/* Singuliers */
+"sidebar.footer.one" = "%@ · %d cartella";
+"sidebar.unread.one" = "%@, %d non letto";
+"toolbar.counts.one" = "%@ messaggio";
+"filter.import.addresses.one" = "%d indirizzo e-mail";
+"filter.import.rules.one" = "%d nuovo indirizzo nelle regole di Mail";
+"filter.import.phones.one" = "%d numero di telefono";
+"filter.import.known.one" = "%d indirizzo a cui hai scritto negli ultimi 12 mesi";
+"filter.import.confirm.one" = "Importa %d indirizzo";
+"filter.import.done.one" = "%d indirizzo aggiunto.";
+"filter.settings.learnHelp.one" = "Addestrato su questo Mac, %d correzione";
+"filter.settings.acceptedCount.one" = "%d indirizzo";
+"agent.folders.more.one" = "%@ e %d altra";
+"att.count.one" = "%d file";
+"att.saved.some.one" = "%d file salvato su %d.";
+"reader.blocked.one" = "%d immagine remota bloccata";
+"reader.trackers.one" = "%d tracciatore bloccato";
+"reader.selected.one" = "%d messaggio selezionato";
+"bulk.title.one" = "Spostare %d messaggio?";
+"thread.count.one" = "%d messaggio in questa conversazione";
+"later.followUp.in.one" = "Tra %d giorno, se nessuno risponde";
+"flux.progress.one" = "%d di %d gestito";
+"err.unsafeMove" = "Questo server non consente di spostare un messaggio senza rischi (né MOVE né UIDPLUS).";
+"toolbar.unread" = "%@ non letti";
+"toolbar.unread.one" = "%@ non letto";
+"filter.counts.senders" = "da %@ mittenti";
+"filter.counts.senders.one" = "da %@ mittente";
+"mode.undo" = "Annulla";

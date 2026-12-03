@@ -65,7 +65,7 @@ enum AttachmentStructure {
             if part.fields.id != nil, type.hasPrefix("image/"), kind != "attachment" { return }  // image intégrée au texte
             let encoded = part.fields.octetCount
             let size = String(describing: part.fields.encoding).lowercased().contains("base64") ? encoded / 4 * 3 : encoded
-            let fallback = type == "message/rfc822" ? "message.eml" : type == "text/calendar" ? "invitation.ics" : "pièce-jointe"
+            let fallback = type == "message/rfc822" ? "message.eml" : type == "text/calendar" ? "invitation.ics" : "attachment"
             result.append(AttachmentMeta(name: name ?? fallback, contentType: type, size: size))
         }
     }

@@ -64,11 +64,15 @@ public actor AccountSession {
     private let idleRenewal: Duration
     private let fullSyncInterval: Duration
     private let bodyTimeout: Duration
+    private let describeError: @Sendable (Error) -> String
 
     public init(
         config: AccountConfig, accountID: Int64, store: MailStore, secrets: SecretStore, bodyCache: BodyCache,
-        idleRenewal: Duration = .seconds(25 * 60), fullSyncInterval: Duration = .seconds(10 * 60), bodyTimeout: Duration = .seconds(60)
+        idleRenewal: Duration = .seconds(25 * 60), fullSyncInterval: Duration = .seconds(10 * 60), bodyTimeout: Duration = .seconds(60),
+        // Texte d'une erreur montrée à l'utilisateur : l'appli le fournit dans sa langue.
+        describeError: @escaping @Sendable (Error) -> String = { AccountSession.describe($0) }
     ) {
+        self.describeError = describeError
         self.config = config
         self.accountID = accountID
         self.store = store
@@ -278,7 +282,7 @@ public actor AccountSession {
                     await waitForCredentials()
                     continue
                 }
-                setState(.offline(Self.describe(error)))
+                setState(.offline(describeError(error)))
                 try? await Task.sleep(for: .seconds(backoff))
                 backoff = min(backoff * 2, 300)
             }
@@ -349,9 +353,9 @@ public actor AccountSession {
                 if case .move(let target) = first.action { refreshAfterMove(to: target) }
             } catch let error as MoteurError {
                 switch error {
-                case .commandFailed, .protocolViolation:
+                case .commandFailed, .protocolViolation, .unsafeMove:
                     try await store.failOps(batch.map(\.id))
-                    for listener in failureListeners.values { listener.yield(Self.describe(error)) }
+                    for listener in failureListeners.values { listener.yield(describeError(error)) }
                 default:
                     throw error  // connexion perdue : les actions seront reprises après la reconnexion
                 }
@@ -608,7 +612,7 @@ public actor AccountSession {
         }
     }
 
-    static func describe(_ error: Error) -> String {
+    public static func describe(_ error: Error) -> String {
         if let e = error as? MoteurError { return e.description }
         return String(describing: error)
     }

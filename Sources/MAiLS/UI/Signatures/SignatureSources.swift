@@ -171,7 +171,7 @@ struct ReviewSheet: View {
     }
 
     private func label(_ index: Int) -> String {
-        let count = model.found[index].count
+        let count = model.found.indices.contains(index) ? model.found[index].count : 0
         if count == 0 { return L("sig.review.variant", index + 1) }
         return index == 0 ? L("sig.review.mostUsed", count) : L("sig.review.variantCount", index + 1, count)
     }

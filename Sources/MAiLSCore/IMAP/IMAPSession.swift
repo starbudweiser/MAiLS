@@ -27,6 +27,7 @@ public enum MoteurError: Error, Equatable, CustomStringConvertible {
     case messageTooLarge(limit: Int)
     case offline
     case timedOut
+    case unsafeMove
 
     public var description: String {
         switch self {
@@ -37,6 +38,7 @@ public enum MoteurError: Error, Equatable, CustomStringConvertible {
         case .messageTooLarge(let limit): "Message plus grand que la limite de \(limit) octets."
         case .offline: "Pas de connexion au serveur."
         case .timedOut: "Le serveur n'a pas répondu à temps."
+        case .unsafeMove: "Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS)."
         }
     }
 }
@@ -307,7 +309,7 @@ public struct IMAPSession: Sendable {
                     do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("IDLE : \(tagged.state)") }
                 }
             }
-            throw MoteurError.protocolViolation("IDLE terminé sans notification")
+            throw MoteurError.protocolViolation("IDLE ended without notification")
         }
     }
 
@@ -340,7 +342,7 @@ public struct IMAPSession: Sendable {
         // revient, l'IDLE précédent est complètement fini et la connexion peut servir (swift-nio-imap exige une seule commande active
         // pour démarrer un nouvel IDLE).
         let tagged = try await connection.send(.noop) { _, responses in try await responses.waitForCompletion() }
-        do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("NOOP après IDLE : \(tagged.state)") }
+        do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("NOOP after IDLE: \(tagged.state)") }
         return outcome
     }
 

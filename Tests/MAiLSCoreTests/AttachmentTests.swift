@@ -47,7 +47,7 @@ import Testing
 
     @Test func safeNames() {
         #expect(AttachmentFile.safeName("../../etc/passwd") == "_.._etc_passwd")
-        #expect(AttachmentFile.safeName("...") == "pièce-jointe")
+        #expect(AttachmentFile.safeName("...") == "attachment")
         #expect(AttachmentFile.safeName("facture\u{202E}fdp.exe") == "facturefdp.exe")
         #expect(AttachmentFile.safeName(String(repeating: "é", count: 300) + ".pdf").utf8.count <= 200)
         let folder = URL(fileURLWithPath: "/tmp/x")

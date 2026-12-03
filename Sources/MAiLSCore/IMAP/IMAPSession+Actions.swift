@@ -48,7 +48,7 @@ extension IMAPSession {
             try await run(.uidStore(.set(set), [], .flags(.add(silent: true, list: [.deleted]))), "UID STORE")
             try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
         } else {
-            throw MoteurError.commandFailed("Ce serveur ne permet pas de déplacer un message sans risque (ni MOVE ni UIDPLUS).")
+            throw MoteurError.unsafeMove
         }
     }
 

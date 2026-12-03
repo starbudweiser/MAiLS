@@ -176,14 +176,14 @@ public enum SMTPClient {
                 while let end = buffer.firstIndex(of: 10) {
                     let line = String(decoding: buffer[..<end], as: UTF8.self).trimmingCharacters(in: .newlines)
                     buffer.removeSubrange(...end)
-                    guard line.count >= 3, let code = Int(line.prefix(3)) else { throw SMTPError.connection("réponse illisible") }
+                    guard line.count >= 3, let code = Int(line.prefix(3)) else { throw SMTPError.connection("unreadable reply") }
                     lines.append(String(line.dropFirst(4)))
                     if line.dropFirst(3).first != "-" { return Reply(code: code, lines: lines) }
-                    guard lines.count < 200 else { throw SMTPError.connection("réponse trop longue") }
+                    guard lines.count < 200 else { throw SMTPError.connection("reply too long") }
                 }
-                guard let chunk = try await iterator.next() else { throw SMTPError.connection("connexion fermée") }
+                guard let chunk = try await iterator.next() else { throw SMTPError.connection("connection closed") }
                 buffer += chunk.readableBytesView
-                guard buffer.count < 65_536 else { throw SMTPError.connection("réponse trop longue") }
+                guard buffer.count < 65_536 else { throw SMTPError.connection("reply too long") }
             }
         }
     }

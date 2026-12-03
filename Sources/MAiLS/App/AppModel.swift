@@ -267,7 +267,8 @@ final class AppModel {
         guard let id = config.id else { return }
         observers[id]?.forEach { $0.cancel() }
         if let old = sessions[id] { Task { await old.stop() } }
-        let session = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache)
+        let session = AccountSession(config: config, accountID: id, store: store, secrets: secrets, bodyCache: bodyCache,
+                                     describeError: { AccountSession.describeForUser($0) })
         sessions[id] = session
         observers[id] = [
             Task { [weak self] in
@@ -1040,6 +1041,7 @@ extension AccountSession {
         case .messageTooLarge(let limit): return L("err.toolarge", limit)
         case .offline: return L("err.offline")
         case .timedOut: return L("err.timeout")
+        case .unsafeMove: return L("err.unsafeMove")
         }
     }
 }

@@ -45,8 +45,8 @@ struct RootView: View {
             if model.sorting.picking { MoveSheet() }
             if model.exporting { PDFExportSheet() }
             SentToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            // Dans le Flux, le bandeau passe au-dessus des boutons de la carte.
-            SendBanner().padding(.bottom, model.modes.current == .flux ? 52 : 0)
+            // Dans le Flux et Personnes, le bandeau passe au-dessus des boutons du bas.
+            SendBanner().padding(.bottom, model.modes.current == .flux || model.modes.current == .people ? 52 : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             // Le panneau d'écriture glisse depuis la droite ; le courrier reste lisible à gauche.
             ZStack {
@@ -192,7 +192,7 @@ private struct ToolbarRow: View {
             }
             .font(Theme.font(13))
             .padding(.horizontal, 12)
-            .frame(minWidth: 130, idealWidth: 260, maxWidth: 260)
+            .frame(minWidth: 110, idealWidth: 260, maxWidth: 260)
             .frame(height: 36)
             .surface(Theme.panel, radius: Theme.R.capsule)
             .overlay(RoundedRectangle(cornerRadius: Theme.R.capsule, style: .continuous)
@@ -259,14 +259,15 @@ private struct FolderCapsule: View {
 
     private var counts: String {
         switch model.smartFilter {
-        case .ad: return L("filter.counts.ads", model.filterStats.ads.formatted(), model.filterStats.adSenders.formatted())
+        case .ad: return L("toolbar.counts", model.filterStats.ads.formatted()) + " "
+            + L("filter.counts.senders", model.filterStats.adSenders.formatted())
         case .suspect: return L("toolbar.counts", model.filterStats.suspects.formatted())
         default: break
         }
         guard folder.countsKnown else { return "" }
         let total = folder.messageCount.formatted()
         return folder.unreadCount > 0 && folder.role != nil
-            ? L("toolbar.countsUnread", total, folder.unreadCount.formatted()) : L("toolbar.counts", total)
+            ? L("toolbar.counts", total) + " · " + L("toolbar.unread", folder.unreadCount.formatted()) : L("toolbar.counts", total)
     }
 }
 
@@ -277,9 +278,13 @@ private struct SyncPill: View {
     var body: some View {
         if let (color, text) = content {
             // Un état court s'affiche toujours en entier ; un long détail d'erreur se coupe avant de pousser le reste.
-            Pill(text: text, color: color, dot: true).help(text).layoutPriority(text.count < 40 ? 2 : 0)
+            Pill(text: text, color: color, dot: true)// Seul « À jour » reste d'une pièce : un état long ne doit jamais élargir la fenêtre.
+                .fixedSize(horizontal: isOnline, vertical: false)
+                .help(text).layoutPriority(text.count < 40 ? 2 : 0)
         }
     }
+
+    private var isOnline: Bool { if case .online = model.syncState { true } else { false } }
 
     private var content: (Color, String)? {
         switch model.syncState {

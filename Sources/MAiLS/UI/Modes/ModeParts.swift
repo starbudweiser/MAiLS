@@ -221,7 +221,7 @@ struct ModeToastView: View {
         if let toast = model.modes.toast, model.inMode {
             HStack(spacing: 14) {
                 Text(toast.text).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
-                if toast.undo { ModeButton(title: L("remove.cancel"), key: "Z") { model.fluxUndo() } }
+                if toast.undo { ModeButton(title: L("mode.undo"), key: "Z") { model.fluxUndo() } }
             }
             .padding(.leading, 16).padding([.vertical, .trailing], 8)
             .frame(minHeight: 48)

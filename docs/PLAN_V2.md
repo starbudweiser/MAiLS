@@ -46,3 +46,16 @@ dans le texte) ; note du Flux « Échap » au lieu de « ⌘L » ; lien « Voir 
 les messages longs ; sélecteur absent quand la barre latérale de la liste est masquée (menu et ⌘1 à ⌘4 restent).
 Essayé sur Dovecot et le faux serveur SMTP seulement. Pas essayés : glisser une carte, réponse depuis Personnes,
 « Plus tard » et « Archiver » d'une personne, thème clair, plusieurs comptes.
+
+## Batterie de tests avant la 1.0.0 (03/12/2026)
+
+Automatique : `LocalizationTests` (mêmes clés et mêmes formats dans les 4 langues, clés du code présentes) et toute la
+suite avec Dovecot. Relecture des textes des 4 langues. Parcours à l'écran en anglais, italien et espagnol, thème
+sable compris, sur messages fictifs.
+
+Corrigé : plantage de Personnes au changement de personne (présent dans la 0.1.12), sélection qui sautait après
+« Archiver », erreurs du moteur restées en français, singuliers, textes faux ou mal traduits, statut de synchro coupé,
+libellé « De » coupé hors français.
+
+Pas essayable en arrière-plan ou sans vrai compte : glisser une carte, envoi réel, autres fournisseurs, alertes,
+traduction aboutie, pastille MAiLS quittée, enregistrement de pièce jointe, impression, client par défaut.

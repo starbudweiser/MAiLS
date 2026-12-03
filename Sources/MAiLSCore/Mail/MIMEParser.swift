@@ -131,7 +131,7 @@ public enum MIMEParser {
         switch type {
         case "message/rfc822": return "message.eml"
         case "text/calendar": return "invitation.ics"
-        default: return "pièce-jointe"
+        default: return "attachment"
         }
     }
 

@@ -30,9 +30,9 @@ struct AccountSetupView: View {
                 row(L("setup.address"), .address) { TextField("", text: $address).textContentType(.username) }
                 row(L("setup.password"), .password) { SecureField("", text: $password).onSubmit(connect) }
                 if preset.secret == .manual {
-                    row("IMAP", .imap) { TextField("", text: $imapHost, prompt: Text("imap.exemple.fr")) }
+                    row("IMAP", .imap) { TextField("", text: $imapHost, prompt: Text("imap.example.com")) }
                     row("SMTP", .smtp) {
-                        TextField("", text: $smtpHost, prompt: Text("smtp.exemple.fr"))
+                        TextField("", text: $smtpHost, prompt: Text("smtp.example.com"))
                         Picker("SMTP", selection: $smtpPort) {
                             Text("465 · TLS").tag(465)
                             Text("587 · STARTTLS").tag(587)

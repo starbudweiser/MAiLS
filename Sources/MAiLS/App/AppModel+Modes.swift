@@ -77,7 +77,13 @@ extension AppModel {
     }
 
     private func reloadPeople() async {
-        guard let people = try? await store.people(folderIDs: folderIDs([.inbox, .sent, .archive]), own: ownAddresses) else { return }
+        guard var people = try? await store.people(folderIDs: folderIDs([.inbox, .sent, .archive]), own: ownAddresses) else { return }
+        // Entre le départ d'un message et son arrivée dans Archive, la personne choisie peut manquer un instant :
+        // elle reste à sa place au lieu de céder la sélection à une autre.
+        if let current = modes.person, !people.persons.contains(where: { $0.email == current }),
+           let i = modes.people.persons.firstIndex(where: { $0.email == current }) {
+            people.persons.insert(modes.people.persons[i], at: min(i, people.persons.count))
+        }
         modes.people = people
         let known = modes.person == ModesState.others ? !people.others.isEmpty : people.persons.contains { $0.email == modes.person }
         if !known { modes.person = people.persons.first?.email }
@@ -326,7 +332,7 @@ extension AppModel {
                 let ids = (try? await target.session.perform(.move(to: target.path), folderID: folderID, uids: group.map(\.uid))) ?? []
                 if !ids.isEmpty { moved += group.count }
             }
-            modes.show(moved > 0 ? counted("people.archived", moved) : L("mode.noFolder"))
+            modes.show(moved > 0 ? L("people.archived", moved) : L("mode.noFolder"))
             await reloadMode()
         }
     }

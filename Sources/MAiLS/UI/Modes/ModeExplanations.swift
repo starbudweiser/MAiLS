@@ -9,7 +9,7 @@ struct ModeExplainer: View {
         switch mode {
         case .flux:
             [("E", L("action.archive")), ("H", L("flux.help.snooze")), ("R", L("compose.reply")), ("⌫", L("flux.help.trash")),
-             ("→", L("flux.help.skip")), ("Z", L("remove.cancel")), ("esc", L("mode.back"))]
+             ("→", L("flux.help.skip")), ("Z", L("mode.undo")), ("esc", L("mode.back"))]
         case .people:
             [("↑↓", L("people.help.move")), ("⏎", L("people.help.send")), ("⌘O", L("people.help.open")), ("esc", L("mode.back"))]
         case .board:

@@ -115,7 +115,7 @@ private struct MessageContent: View {
 
     private func addressLine(_ label: String, _ addresses: [MailAddress]) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(label).foregroundStyle(Theme.textMuted).frame(width: 28, alignment: .leading)
+            Text(label).foregroundStyle(Theme.textMuted).lineLimit(1).frame(width: 38, alignment: .leading)
             Text(addresses.map { address in address.name.map { "\($0) <\(address.email)>" } ?? address.email }.joined(separator: ", "))
                 .foregroundStyle(Theme.text).textSelection(.enabled).lineLimit(3)
         }

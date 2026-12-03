@@ -22,8 +22,8 @@
 "reader.links" = "Links in this message";
 "reader.attachments" = "Attachments";
 "reader.noSubject" = "(no subject)";
-"reader.blocked" = "%d remote image(s) blocked";
-"reader.trackers" = "%d tracker(s) blocked";
+"reader.blocked" = "%d remote images blocked";
+"reader.trackers" = "%d trackers blocked";
 "reader.truncated" = "Message truncated: structure too complex.";
 "reader.openLink.title" = "Open this link in your browser?";
 "reader.openLink.cancel" = "Cancel";
@@ -109,14 +109,13 @@
 "appearance.dark" = "Dark";
 "appearance.light" = "Light";
 "appearance.system" = "Auto";
-"sidebar.show" = "Show sidebar";
-"sidebar.hide" = "Hide sidebar";
+"sidebar.show" = "Show Sidebar";
+"sidebar.hide" = "Hide Sidebar";
 "sidebar.settings" = "Settings";
 "sidebar.empty" = "Your folders will appear here.";
 "toolbar.search" = "Search";
 "toolbar.clearSearch" = "Clear search";
 "toolbar.counts" = "%@ messages";
-"toolbar.countsUnread" = "%@ messages · %@ unread";
 "appearance.theme" = "Theme";
 "upd.autoShort" = "Check automatically (once a day)";
 "upd.downloadShort" = "Download";
@@ -137,7 +136,6 @@
 "sidebar.filters" = "Filters";
 "filter.view.ads" = "Advertising";
 "filter.view.suspects" = "Suspicious";
-"filter.counts.ads" = "%@ messages from %@ senders";
 "filter.badge.ad" = "Ad";
 "filter.badge.suspect" = "Suspicious";
 "filter.alert.title" = "Likely phishing. Do not click any link.";
@@ -301,7 +299,7 @@
 "sig.photo.panel" = "Choose an image";
 "sig.photo.unused" = "This template shows no photo.";
 "sig.logo.file" = "Choose a logo…";
-"sig.logo.hint" = "Used by the Columns, Colour footer and Campaign templates. Without a logo, MAiLS draws the company initials.";
+"sig.logo.hint" = "Used by the Columns, Colour footer, Campaign and Split header templates. Without a logo, MAiLS draws the company initials.";
 "sig.image.unreadable" = "This image cannot be read.";
 "sig.banner.enable" = "Show a banner";
 "sig.banner.title" = "Title";
@@ -309,7 +307,7 @@
 "sig.banner.button" = "Button text";
 "sig.banner.url" = "Link";
 "sig.banner.color" = "Background colour";
-"sig.banner.unused" = "The banner appears in the Showcase and Campaign templates.";
+"sig.banner.unused" = "The banner appears in the Showcase, Campaign and Booking banner templates.";
 "sig.style.color" = "Colour";
 "sig.style.font" = "Font";
 "sig.style.serif" = "Serif";
@@ -451,7 +449,7 @@
 "sig.photo.sizeGroup" = "Size and framing";
 "sig.el.name" = "Name";
 "sig.el.job" = "Job title";
-"sig.el.contact" = "Contacts";
+"sig.el.contact" = "Contact details";
 "sig.el.colors" = "Colours";
 "sig.el.font" = "Font";
 "sig.el.size" = "Size";
@@ -469,7 +467,7 @@
 "sig.el.jobNote" = "Same rule as the name.";
 "sig.el.contactNote" = "They stay as real text you can copy and click. Only fonts that nearly every recipient has are offered.";
 "sig.palette.title" = "Ready palettes";
-"sig.palette.one" = "One by one";
+"sig.palette.single" = "One by one";
 "sig.palette.model" = "Template";
 "sig.palette.ink" = "Ink";
 "sig.palette.night" = "Night";
@@ -494,7 +492,7 @@
 "agent.rights" = "What the agent can do";
 "agent.read.title" = "Read and search";
 "agent.read.detail" = "Folders, messages, attachments listed (not downloaded).";
-"agent.organize.title" = "Organize";
+"agent.organize.title" = "Organise";
 "agent.organize.detail" = "Mark read or unread, archive, move. A move can be undone for a few seconds.";
 "agent.confirm.title" = "Ask me before each action";
 "agent.confirm.detail" = "MAiLS shows what the agent wants to do, and you accept or decline.";
@@ -517,9 +515,9 @@
 "agent.outcome.hidden" = "Hidden folder";
 "agent.outcome.refused" = "Declined";
 "agent.outcome.failed" = "Failed";
-"agent.warning" = "An e-mail can contain sentences written to steer an agent. With a cloud-hosted agent, the text of the messages it reads leaves this Mac.";
+"agent.warning" = "An email can contain sentences written to steer an agent. With a cloud-hosted agent, the text of the messages it reads leaves this Mac.";
 "agent.event.listFolders" = "Folder list";
-"agent.event.listMessages" = "Message list of %@";
+"agent.event.listMessages" = "Message list for %@";
 "agent.event.search" = "Search “%@”";
 "agent.event.read" = "Reading a message from %@";
 "agent.event.markRead" = "Mark as read (%d) in %@";
@@ -598,7 +596,7 @@
 "default.nosend.title" = "“mailto:” links";
 "default.nosend.detail" = "They open a message for you to review before sending.";
 "mailto.title" = "Write a message";
-"mailto.subtitle" = "MAiLS cannot send yet. Copy the address or carry on in Mail.";
+"mailto.subtitle" = "MAiLS cannot send right now: no outgoing server is available. Copy the address or carry on in Mail.";
 "mailto.subject" = "Subject";
 "mailto.body" = "Text";
 "mailto.copy" = "Copy address";
@@ -607,7 +605,7 @@
 
 "compose.new" = "Compose";
 "compose.reply" = "Reply";
-"compose.replyAll" = "Reply all";
+"compose.replyAll" = "Reply All";
 "compose.forward" = "Forward";
 "compose.title" = "New message";
 "compose.subtitle" = "Draft saved on this Mac";
@@ -660,7 +658,7 @@
 "outbox.preset.monday" = "Monday";
 "outbox.preset.custom" = "Pick a date…";
 "outbox.scheduled" = "Scheduled for %@";
-"outbox.state.scheduled" = "Will be sent %@ if MAiLS is open";
+"outbox.state.scheduled" = "Will be sent on %@ if MAiLS is open";
 "outbox.state.soon" = "About to be sent";
 "outbox.state.missed" = "Due %@, not sent: please confirm";
 "outbox.state.interrupted" = "Sending was interrupted: the message may have been sent";
@@ -729,7 +727,7 @@
 "box.snoozed" = "Snoozed";
 "box.followUp" = "To follow up";
 "later.snooze" = "Snooze";
-"later.remind" = "Remind me";
+"later.remind" = "Remind Me";
 "later.unsnooze" = "Bring back now";
 "later.noID" = "This message has no identifier and cannot be tracked.";
 "later.failed" = "Could not save.";
@@ -783,7 +781,7 @@
 "icons.size.large" = "Large";
 "icons.size.extraLarge" = "Extra large";
 "att.box" = "Attachments";
-"att.count" = "%d file(s)";
+"att.count" = "%d files";
 "att.count.partial" = "latest %d of %d";
 "att.group.all" = "All";
 "att.group.images" = "Images";
@@ -800,13 +798,13 @@
 "att.error" = "The attachment could not be read.";
 "att.code" = "Can run code";
 "att.code.title" = "Save a file that can run code?";
-"att.code.message" = "A program or script received by e-mail can take control of your Mac. Open it only if you were expecting it.";
-"ai.summarize" = "Summarize";
+"att.code.message" = "A program or script received by email can take control of your Mac. Open it only if you were expecting it.";
+"ai.summarize" = "Summarise";
 "ai.translate" = "Translate";
 "ai.summary" = "Summary";
 "ai.local.check" = "On this Mac · check it";
 "ai.working" = "Working…";
-"ai.summary.failed" = "The model could not summarize this message.";
+"ai.summary.failed" = "The model could not summarise this message.";
 "ai.translated" = "Translated from %@, on this Mac";
 "ai.translation.failed" = "Translation failed.";
 "ai.original" = "Show original";
@@ -932,3 +930,32 @@
 "people.count.one" = "1 message";
 "people.others.count.one" = "1 new";
 "people.archived.one" = "1 message archived";
+
+/* Singuliers */
+"sidebar.footer.one" = "%@ · %d folder";
+"sidebar.unread.one" = "%@, %d unread";
+"toolbar.counts.one" = "%@ message";
+"filter.import.addresses.one" = "%d email address";
+"filter.import.rules.one" = "%d new address in your Mail rules";
+"filter.import.phones.one" = "%d phone number";
+"filter.import.known.one" = "%d address you wrote to in the last 12 months";
+"filter.import.confirm.one" = "Import %d address";
+"filter.import.done.one" = "%d address added.";
+"filter.settings.learnHelp.one" = "Trained on this Mac, %d correction";
+"filter.settings.acceptedCount.one" = "%d address";
+"agent.folders.more.one" = "%@ and %d more";
+"att.count.one" = "%d file";
+"att.saved.some.one" = "%d of %d files saved.";
+"reader.blocked.one" = "%d remote image blocked";
+"reader.trackers.one" = "%d tracker blocked";
+"reader.selected.one" = "%d message selected";
+"bulk.title.one" = "Move %d message?";
+"thread.count.one" = "%d message in this conversation";
+"later.followUp.in.one" = "In %d day, if nobody replies";
+"flux.progress.one" = "%d of %d done";
+"err.unsafeMove" = "This server cannot move a message safely (no MOVE or UIDPLUS).";
+"toolbar.unread" = "%@ unread";
+"toolbar.unread.one" = "%@ unread";
+"filter.counts.senders" = "from %@ senders";
+"filter.counts.senders.one" = "from %@ sender";
+"mode.undo" = "Undo";

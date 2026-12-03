@@ -43,7 +43,7 @@ public enum AttachmentFile {
             while stem.utf8.count > 170 { stem.removeLast() }
             result = suffix.isEmpty ? stem : stem + "." + suffix
         }
-        return result.isEmpty ? "pièce-jointe" : result
+        return result.isEmpty ? "attachment" : result
     }
 
     /// Un nom libre dans le dossier : « photo.jpg », puis « photo 2.jpg »…

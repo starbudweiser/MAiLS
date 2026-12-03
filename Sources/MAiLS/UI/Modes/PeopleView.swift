@@ -1,9 +1,6 @@
 import MAiLSCore
 import SwiftUI
 
-/// « 1 message », « 3 messages ».
-func counted(_ key: String, _ count: Int) -> String { count == 1 ? L(key + ".one") : L(key, count) }
-
 struct PeopleActions: View {
     @Environment(AppModel.self) private var model
 
@@ -74,7 +71,7 @@ struct PeopleView: View {
                 Avatar(name: L("people.others"), email: ModesState.others)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(L("people.others")).font(Theme.font(13, .bold)).lineLimit(1)
-                    Text(counted("people.others.count", model.modes.people.othersUnread)).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted)
+                    Text(L("people.others.count", model.modes.people.othersUnread)).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted)
                 }
                 Spacer(minLength: 0)
             }
@@ -187,7 +184,7 @@ private struct Conversation: View {
                 Avatar(name: person.displayName, email: person.email)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(person.displayName).font(Theme.font(13, .bold)).lineLimit(1).help(person.email)
-                    Text(counted("people.count", modes.exchange.count)).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted)
+                    Text(L("people.count", modes.exchange.count)).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted)
                 }
                 Spacer(minLength: 8)
                 ModeButton(title: L("flux.later"), symbol: "clock") { model.snoozePerson() }
@@ -195,10 +192,12 @@ private struct Conversation: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             Rectangle().fill(Theme.separator).frame(height: 0.5)
+            // Copie figée : en changeant de personne, la liste se vide pendant que ses lignes se redessinent.
+            let exchange = modes.exchange
             ScrollView {
                 VStack(spacing: 10) {
-                    ForEach(Array(modes.exchange.enumerated()), id: \.element.id) { index, message in
-                        if index == 0 || topic(modes.exchange[index - 1].subject) != topic(message.subject) {
+                    ForEach(Array(exchange.enumerated()), id: \.element.id) { index, message in
+                        if index == 0 || topic(exchange[index - 1].subject) != topic(message.subject) {
                             Text(topic(message.subject)).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted)
                                 .lineLimit(1)
                                 .padding(.horizontal, 10).padding(.vertical, 3)

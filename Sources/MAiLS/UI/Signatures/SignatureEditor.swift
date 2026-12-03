@@ -176,7 +176,6 @@ struct SignatureEditor: View {
                 .frame(maxWidth: .infinity).frame(height: 120)
                 .overlay(RoundedRectangle(cornerRadius: Theme.R.row).strokeBorder(Theme.textSubtle, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
         }
-        if model.draft?.content.recipe.layout.usesPhoto == false { note("sig.photo.unused") }
         HStack(spacing: 8) {
             Button(L("sig.photo.file")) { pickImage { model.setPhoto($0) } }.buttonStyle(FlatButtonStyle())
             PhotosPicker(L("sig.photo.library"), selection: $photoItem, matching: .images).buttonStyle(FlatButtonStyle())
@@ -280,7 +279,7 @@ struct SignatureEditor: View {
         case .colors:
             FieldLabel(L("sig.palette.title"))
             Chips(options: Palette.all.map(\.key), selection: nil, label: { L("sig.palette.\($0)") }) { apply($0) }
-            FieldLabel(L("sig.palette.one"))
+            FieldLabel(L("sig.palette.single"))
             accentColor("sig.palette.accent")
             color("sig.palette.text", \.recipe.ink, fallback: content.recipe.layout.palette.ink)
             color("sig.palette.paper", \.recipe.paper, fallback: content.recipe.layout.palette.paper)
