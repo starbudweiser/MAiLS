@@ -1,0 +1,79 @@
+import Foundation
+
+/// Un brouillon, tel que saisi : les destinataires restent du texte jusqu'à l'envoi.
+public struct Draft: Sendable, Equatable, Codable {
+    public var to = ""
+    public var cc = ""
+    public var subject = ""
+    public var body = ""
+    /// Signature choisie, `nil` : aucune.
+    public var signatureID: Int64?
+    public var attachments: [OutgoingAttachment] = []
+    public var inReplyTo: String?
+    public var references: [String] = []
+
+    public init() {}
+
+    /// Rien à garder : ni destinataire, ni objet, ni texte propre, ni pièce jointe.
+    public func isEmpty(comparedTo initial: Draft) -> Bool {
+        var same = self
+        same.signatureID = initial.signatureID
+        return same == initial
+    }
+
+    public enum Kind: Sendable { case reply, replyAll, forward }
+
+    /// Brouillon de réponse ou de transfert. `quoteHeader` est la ligne qui introduit le texte repris, déjà traduite.
+    public static func answering(_ headers: ParsedHeaders, text: String, kind: Kind, ownAddress: String, quoteHeader: String) -> Draft {
+        var draft = Draft()
+        let own = ownAddress.lowercased()
+        let quoted = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+        switch kind {
+        case .forward:
+            draft.subject = prefixed("Fwd:", headers.subject, known: ["fwd:", "fw:", "tr:"])
+            draft.body = "\n\n\(quoteHeader)\n\(quoted.joined(separator: "\n"))"
+        case .reply, .replyAll:
+            draft.subject = prefixed("Re:", headers.subject, known: ["re:"])
+            draft.body = "\n\n\(quoteHeader)\n" + quoted.map { $0.hasPrefix(">") ? ">\($0)" : "> \($0)" }.joined(separator: "\n")
+            // Répondre à son propre message : on écrit à ses destinataires, pas à soi.
+            let mine = headers.from?.email.lowercased() == own
+            let first = mine ? headers.to : [headers.replyTo ?? headers.from].compactMap { $0 }
+            draft.to = list(first)
+            if kind == .replyAll {
+                var seen = Set(first.map { $0.email.lowercased() } + [own])
+                let others = (mine ? headers.cc : headers.to + headers.cc).filter { seen.insert($0.email.lowercased()).inserted }
+                draft.cc = list(others)
+            }
+            draft.inReplyTo = headers.messageID.map(bracketed)
+            draft.references = (headers.references + [headers.messageID].compactMap { $0 }).map(bracketed)
+        }
+        return draft
+    }
+
+    /// Adresses d'un champ saisi ; `invalid` reprend ce qui n'est pas une adresse.
+    public static func addresses(_ field: String) -> (valid: [MailAddress], invalid: [String]) {
+        guard !field.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ([], []) }
+        let parsed = HeaderParser.parseAddresses(field.replacingOccurrences(of: ";", with: ","))
+        let valid = parsed.filter { OutgoingMessage.isValid($0.email) }
+        var invalid = parsed.filter { !OutgoingMessage.isValid($0.email) }.map { $0.email.isEmpty ? ($0.name ?? "") : $0.email }
+        if parsed.isEmpty { invalid = [field] }
+        return (valid, invalid)
+    }
+
+    private static func list(_ addresses: [MailAddress]) -> String {
+        addresses.map { address in
+            guard let name = address.name, !name.isEmpty else { return address.email }
+            let quoted = name.contains(where: { ",;<>@\"".contains($0) })
+            return quoted ? "\"\(name.replacingOccurrences(of: "\"", with: ""))\" <\(address.email)>" : "\(name) <\(address.email)>"
+        }.joined(separator: ", ")
+    }
+
+    private static func prefixed(_ prefix: String, _ subject: String, known: [String]) -> String {
+        let lower = subject.lowercased()
+        return known.contains(where: lower.hasPrefix) ? subject : "\(prefix) \(subject)"
+    }
+
+    private static func bracketed(_ id: String) -> String { id.hasPrefix("<") ? id : "<\(id)>" }
+}
