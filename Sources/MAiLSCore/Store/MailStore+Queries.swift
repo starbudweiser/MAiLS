@@ -116,9 +116,10 @@ extension MailStore {
     // MARK: Liste paginée
 
     public func count(_ query: MessageQuery) async throws -> Int {
-        let (inner, args) = Self.listSQL(query, select: Self.groups(query) ? "1" : "COUNT(*)",
-                                         tail: Self.groups(query) ? Self.groupBy : "")
-        let sql = Self.groups(query) ? "SELECT COUNT(*) FROM (\(inner))" : inner
+        let wrapped = Self.groups(query) || query.box != nil
+        let (inner, args) = Self.listSQL(query, select: wrapped ? "1" : "COUNT(*)",
+                                         tail: Self.groups(query) ? Self.groupBy : query.box != nil ? " GROUP BY m.message_id" : "")
+        let sql = wrapped ? "SELECT COUNT(*) FROM (\(inner))" : inner
         return try await pool.read { db in try Int.fetchOne(db, sql: sql, arguments: args) ?? 0 }
     }
 
@@ -128,7 +129,8 @@ extension MailStore {
         let columns = "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.flags, "
             + "COALESCE(m.user_verdict, m.verdict, 0) AS verdict, m.thread_id, "
             + (grouped ? "MAX(m.sent_at) AS sent_at, COUNT(*) AS thread_count, SUM(m.flags & 1 = 0) AS thread_unread" : "m.sent_at")
-        let tail = (grouped ? Self.groupBy + " ORDER BY sent_at DESC, m.folder_id, m.uid DESC" : " ORDER BY m.sent_at DESC, m.id DESC")
+        let tail = (grouped ? Self.groupBy + " ORDER BY sent_at DESC, m.folder_id, m.uid DESC"
+                    : (query.box != nil ? " GROUP BY m.message_id" : "") + " ORDER BY m.sent_at DESC, m.id DESC")
             + " LIMIT ? OFFSET ?"
         let (sql, args) = Self.listSQL(query, select: columns, tail: tail, extra: [limit, offset])
         return try await pool.read { db in try Row.fetchAll(db, sql: sql, arguments: args).map(Self.summary) }
@@ -137,7 +139,7 @@ extension MailStore {
     private static let groupBy = " GROUP BY m.folder_id, COALESCE(m.thread_id, m.id)"
 
     private static func groups(_ query: MessageQuery) -> Bool {
-        query.grouped && query.filter == nil && (query.search?.isEmpty ?? true)
+        query.grouped && query.box == nil && query.filter == nil && (query.search?.isEmpty ?? true)
     }
 
     private static func listSQL(
@@ -159,6 +161,13 @@ extension MailStore {
             args += ids
         }
         sql += " AND m.hidden = 0"
+        switch query.box {
+        case .snoozed: sql += " AND \(snoozedClause)"
+        case .followUp: sql += " AND \(followUpClause)"
+        case nil:
+            // Un message reporté quitte les listes jusqu'à son heure ; la recherche, elle, le trouve.
+            if search == nil { sql += " AND (m.message_id IS NULL OR NOT \(snoozedClause))" }
+        }
         if let filter = query.filter { sql += " AND COALESCE(m.user_verdict, m.verdict) = ?"; args.append(filter.rawValue) }
         if search?.unreadOnly == true { sql += " AND m.flags & 1 = 0" }
         sql += tail

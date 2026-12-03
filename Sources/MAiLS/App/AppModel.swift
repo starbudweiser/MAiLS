@@ -29,6 +29,16 @@ final class AppModel {
     private(set) var foldersByAccount: [Int64: [FolderSummary]] = [:]
     /// Boîte commune ouverte (`inbox` ou `sent`), à la place d'un dossier.
     private(set) var unified: FolderRole?
+    /// « Reportés » ou « À relancer », à la place d'un dossier.
+    private(set) var box: MessageQuery.Box?
+    var snoozedCount = 0
+    var followUpCount = 0
+    @ObservationIgnored var laterWatch: Task<Void, Never>?
+    /// Palette ⌘K et son texte de départ.
+    var showPalette = false
+    var paletteQuery = ""
+    /// Fenêtre « Reporter jusqu'au… ».
+    var pickingSnooze = false
     var session: AccountSession? { account?.id.flatMap { sessions[$0] } }
     var syncState: AccountSession.State { account?.id.flatMap { states[$0] } ?? .stopped }
     private(set) var folders: [FolderSummary] = []
@@ -211,6 +221,7 @@ final class AppModel {
         agent.attach(self)
         loadOutbox()
         observeStore()
+        watchLater()
     }
 
     /// Essais seulement : `MAILS_DEV_ACCOUNT` et `MAILS_DEV_ACCOUNT2` (`hôte:port:utilisateur:mot-de-passe`), honorés
@@ -355,6 +366,8 @@ final class AppModel {
         tree = FolderTree.build(folders) { [self] in displayName(for: $0) }
         if let unified {
             if query?.folderIDs != unifiedFolderIDs(unified) { rebuildQuery() }
+        } else if box != nil {
+            return
         } else if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
             selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
         }
@@ -370,6 +383,7 @@ final class AppModel {
 
     /// Réception ou Envoyés de tous les comptes.
     func selectUnified(_ role: FolderRole) {
+        box = nil
         compose.outboxShown = false
         smartFilter = nil
         jumpText = ""
@@ -445,10 +459,38 @@ final class AppModel {
         persistExpanded()
     }
 
+    /// Ouvre « Reportés » ou « À relancer » (tous les comptes).
+    func selectBox(_ next: MessageQuery.Box) {
+        compose.outboxShown = false
+        smartFilter = nil
+        unified = nil
+        jumpText = ""
+        clearSelection()
+        box = next
+        selectedFolderID = nil
+        rebuildQuery()
+    }
+
+    func reloadList() { listRevision += 1 }
+
+    /// Le message choisi quitte la liste affichée : celui qui prend sa place s'ouvre.
+    func advanceAndReload() {
+        advanceSelection = true
+        clearSelection()
+        reloadList()
+    }
+
+    func openPalette(_ text: String = "") {
+        guard !showSignatures, !compose.isOpen, !accounts.isEmpty else { return }
+        paletteQuery = text
+        showPalette = true
+    }
+
     func selectFolder(_ id: Int64) {
         compose.outboxShown = false
         activate(folderID: id)
-        let leavingUnified = unified != nil
+        let leavingUnified = unified != nil || box != nil
+        box = nil
         unified = nil
         let leavingFilter = smartFilter != nil
         smartFilter = nil
@@ -461,6 +503,7 @@ final class AppModel {
         guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
         compose.outboxShown = false
         unified = nil
+        box = nil
         smartFilter = verdict
         if selectedFolderID != inbox { selectedFolderID = inbox } else { clearSelection(); rebuildQuery() }
         jumpText = ""
@@ -564,6 +607,13 @@ final class AppModel {
 
     private func rebuildQuery() {
         let parsed = SearchQuery.parse(searchText)
+        if let box {
+            var next = MessageQuery(box: box)
+            next.search = parsed.isEmpty ? nil : parsed
+            query = next
+            listRevision += 1
+            return
+        }
         if let unified {
             var next = MessageQuery(folderIDs: unifiedFolderIDs(unified), search: parsed.isEmpty ? nil : parsed)
             next.grouped = groupThreads
@@ -611,6 +661,7 @@ final class AppModel {
             attach(saved)
             activate(saved)
             unified = nil
+            box = nil
             selectedFolderID = nil
             await refreshAllFolders()
             observeStore()
@@ -649,6 +700,7 @@ final class AppModel {
         selectedMessage = nil
         undoableMoves = []
         unified = nil
+        box = nil
         selectedFolderID = nil
         smartFilter = nil
         filterDetail = nil
@@ -789,7 +841,7 @@ final class AppModel {
     // MARK: Conversations
 
     /// Une ligne regroupée vaut pour tous les messages de la conversation dans son dossier.
-    private func rowUIDs(_ row: MessageSummary?, folderID: Int64, uid: UInt32) async -> [UInt32] {
+    func rowUIDs(_ row: MessageSummary?, folderID: Int64, uid: UInt32) async -> [UInt32] {
         guard query?.grouped == true, query?.filter == nil, query?.search == nil,
               let row, row.threadCount > 1, let thread = row.threadID,
               let uids = try? await store.threadUIDs(thread, folderID: folderID), !uids.isEmpty else { return [uid] }

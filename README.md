@@ -65,6 +65,10 @@ Add several accounts: iCloud, Gmail, Yahoo, Orange, Free, Fastmail, Infomaniak, 
 
 Replies are grouped into one line with the number of messages; earlier ones are folded above the message you are reading. Grouping follows the reply headers, never the subject. Archiving or deleting a grouped line moves every message of that conversation in the folder, and can be undone. You can turn grouping off in Settings.
 
+## Later and follow-up
+
+Snooze a message until this evening (6 pm), tomorrow morning, Monday or a date you pick: it leaves the list and comes back at that time. You can also ask for a reminder after 2 or 7 days if nobody replies, and the message then appears under To follow up. Both stay on your Mac; nothing moves on the server. They are checked while MAiLS is open. ⌘K opens a palette to run an action, jump to a folder or write to someone.
+
 ## Colours
 
 Three colour sets in Settings (soft, matte, plain), for the whole window or separately for the sidebar, the message list and the rest.
@@ -77,6 +81,8 @@ Write, reply, reply to all and forward, with attachments and your signature. MAi
 
 | Keys | Action |
 | --- | --- |
+| `⌘K` | Command palette |
+| `H` | Snooze |
 | `J` / `K` | Next / previous message |
 | `C` or `⌘N` | New message |
 | `R` / `A` / `F` | Reply / reply all / forward |

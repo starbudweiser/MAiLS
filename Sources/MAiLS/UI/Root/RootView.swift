@@ -50,6 +50,8 @@ struct RootView: View {
             .animation(reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.38), value: model.compose.isOpen)
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
+            if model.showPalette { PaletteView() }
+            if model.pickingSnooze { SnoozeSheet() }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
@@ -99,10 +101,22 @@ private struct ToolbarRow: View {
         @Bindable var model = model
         HStack(spacing: 10) {
             if model.sidebarHidden {
+                AppName()
                 IconButton(symbol: "sidebar.left", label: L("sidebar.show")) { model.toggleSidebar() }
             }
             if let folder = model.selectedFolder {
                 FolderCapsule(folder: folder).layoutPriority(1)
+            } else if let box = model.box {
+                HStack(spacing: 10) {
+                    Tile(symbol: box.symbol, color: box.color, size: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(box.title).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize()
+                        Text(L("sidebar.allAccounts")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                    }
+                }
+                .padding(.leading, 8).padding(.trailing, 16)
+                .frame(height: Theme.M.toolbarHeight)
+                .surface(Theme.panel, radius: Theme.R.capsule)
             } else if let role = model.unified {
                 HStack(spacing: 10) {
                     Tile(symbol: role == .inbox ? "tray.2" : "paperplane", color: role == .inbox ? Theme.blue : Theme.green, size: 28)
@@ -166,6 +180,14 @@ private struct ToolbarRow: View {
             IconButton(symbol: "arrow.clockwise", label: L("menu.refresh")) { model.refresh() }
         }
         .frame(height: Theme.M.toolbarHeight)
+    }
+}
+
+/// « MAiLS » en haut de la fenêtre : dans le panneau, ou en tête de la barre d'outils quand il est masqué.
+struct AppName: View {
+    var body: some View {
+        Text(branded: Brand.name).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong).fixedSize()
+            .allowsHitTesting(false)
     }
 }
 

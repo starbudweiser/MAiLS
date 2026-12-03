@@ -38,6 +38,7 @@ struct MAiLSApp: App {
                 Button(L("compose.new")) { model.writeMessage() }.keyboardShortcut("n").disabled(!model.canCompose)
             }
             CommandGroup(after: .textEditing) {
+                Button(L("menu.palette")) { model.openPalette() }.keyboardShortcut("k")
                 Button(L("menu.search")) { model.focusSearch() }.keyboardShortcut("f")
                 Button(L("menu.jump")) { model.focusJump() }.keyboardShortcut("j")
             }
@@ -59,6 +60,9 @@ struct MAiLSApp: App {
                 Divider()
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
                     .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
+                Divider()
+                Menu(L("later.snooze")) { SnoozeItems(model: model) }.disabled(!model.canSnooze)
+                Menu(L("later.remind")) { FollowUpItems(model: model) }.disabled(!model.canSnooze)
                 Divider()
                 Button(L("pdf.menu")) { model.exporting = true }
                     .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)

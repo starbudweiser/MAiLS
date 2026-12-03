@@ -723,3 +723,23 @@
 "colors.style.soft" = "A · Doux";
 "colors.style.matte" = "B · Mat";
 "colors.style.neutral" = "C · Sobre";
+
+/* Reporter, suivi, palette */
+"menu.palette" = "Palette de commandes";
+"box.snoozed" = "Reportés";
+"box.followUp" = "À relancer";
+"later.snooze" = "Reporter";
+"later.remind" = "Me le rappeler";
+"later.unsnooze" = "Remettre maintenant";
+"later.noID" = "Ce message n’a pas d’identifiant : il ne peut pas être suivi.";
+"later.failed" = "L’enregistrement a échoué.";
+"later.snoozed" = "Reporté au %@";
+"later.back" = "Des messages reportés sont revenus.";
+"later.followUp.set" = "Rappel le %@ si personne ne répond";
+"later.followUp.in" = "Dans %d jours, si personne ne répond";
+"later.followUp.done" = "Annuler le rappel";
+"palette.prompt" = "Action, dossier ou correspondant…";
+"palette.empty" = "Aucun résultat";
+"palette.snooze" = "Reporter : %@";
+"palette.goTo" = "Aller à %@";
+"palette.writeTo" = "Écrire à %@";

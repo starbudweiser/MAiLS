@@ -230,6 +230,14 @@ public final class MailStore: Sendable {
                 CREATE INDEX messages_folder_thread ON messages(folder_id, thread_id, sent_at);
                 """)
         }
+        m.registerMigration("v10") { db in
+            // Reporter et suivre : par Message-ID, qui survit à une resynchronisation.
+            try db.execute(sql: """
+                CREATE TABLE snoozes (message_id TEXT PRIMARY KEY, until INTEGER NOT NULL);
+                CREATE TABLE followups (message_id TEXT PRIMARY KEY, due INTEGER NOT NULL);
+                CREATE INDEX messages_reply ON messages(in_reply_to) WHERE in_reply_to IS NOT NULL;
+                """)
+        }
         return m
     }
 

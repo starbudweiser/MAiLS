@@ -62,6 +62,10 @@ public struct MessageQuery: Sendable, Equatable {
     public var folderIDs: [Int64]?
     /// Une ligne par conversation (sans effet pendant une recherche ou dans une vue filtrée).
     public var grouped = false
+    /// Vue « Reportés » ou « À relancer », sur tous les comptes.
+    public var box: Box?
+
+    public enum Box: Sendable, Equatable { case snoozed, followUp }
     public var search: SearchQuery?
 
     /// Vue « Publicités » ou « Suspects ».
@@ -71,6 +75,10 @@ public struct MessageQuery: Sendable, Equatable {
         self.folderID = folderID
         self.search = search
         self.filter = filter
+    }
+
+    public init(box: Box) {
+        self.box = box
     }
 
     public init(folderIDs: [Int64], search: SearchQuery? = nil) {

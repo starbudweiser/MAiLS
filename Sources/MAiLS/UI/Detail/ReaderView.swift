@@ -70,7 +70,8 @@ private struct MessageContent: View {
                 Button(L("compose.forward")) { model.answer(.forward) }.buttonStyle(FlatButtonStyle(compact: true))
             }
             .disabled(!model.canAnswer)
-            .padding(.bottom, 10)
+            .padding(.bottom, 8)
+            LaterButtons().padding(.bottom, 10)
             ConversationList(current: summary.uid)
             VStack(alignment: .leading, spacing: 4) {
                 if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
@@ -188,6 +189,65 @@ private struct MessageContent: View {
                 }
                 .buttonStyle(.plain)
                 }
+            }
+        }
+    }
+}
+
+/// « Reporter » et « Me le rappeler » (maquette `maquettes/idees.html`, écran C).
+private struct LaterButtons: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 8) {
+            menu(L("later.snooze"), "moon.zzz") { SnoozeItems() }
+            menu(L("later.remind"), "bell") { FollowUpItems() }
+        }
+    }
+
+    private func menu<Items: View>(_ title: String, _ symbol: String, @ViewBuilder items: () -> Items) -> some View {
+        Menu(content: items) { Label(title, systemImage: symbol) }
+            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true)).menuIndicator(.visible).fixedSize()
+    }
+}
+
+/// Les échéances proposées, communes au bouton et au menu « Message ».
+struct SnoozeItems: View {
+    let model: AppModel?
+    @Environment(AppModel.self) private var shared: AppModel?
+
+    init(model: AppModel? = nil) { self.model = model }
+
+    var body: some View {
+        if let model = model ?? shared {
+            ForEach(model.snoozeChoices, id: \.date) { choice in
+                Button(L("outbox.preset.\(choice.preset)") + " · " + choice.date.formatted(.dateTime.weekday(.abbreviated).hour().minute())) {
+                    model.snoozeSelected(until: choice.date)
+                }
+            }
+            Button(L("outbox.preset.custom")) { model.pickingSnooze = true }
+            if model.selectedIsSnoozed {
+                Divider()
+                Button(L("later.unsnooze")) { model.unsnoozeSelected() }
+            }
+        }
+    }
+}
+
+struct FollowUpItems: View {
+    let model: AppModel?
+    @Environment(AppModel.self) private var shared: AppModel?
+
+    init(model: AppModel? = nil) { self.model = model }
+
+    var body: some View {
+        if let model = model ?? shared {
+            ForEach([2, 7], id: \.self) { days in
+                Button(L("later.followUp.in", days)) { model.followUpSelected(days: days) }
+            }
+            if model.selectedNeedsFollowUp {
+                Divider()
+                Button(L("later.followUp.done")) { model.cancelFollowUpSelected() }
             }
         }
     }

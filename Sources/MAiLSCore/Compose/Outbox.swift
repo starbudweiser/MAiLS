@@ -92,12 +92,12 @@ public struct OutboxStore: Sendable {
 public enum SendSchedule {
     public enum Preset: Sendable, Equatable { case tonight, tomorrow, monday }
 
-    public static func presets(now: Date, calendar: Calendar) -> [(preset: Preset, date: Date)] {
+    public static func presets(now: Date, calendar: Calendar, tonightHour: Int = 21) -> [(preset: Preset, date: Date)] {
         func at(_ hour: Int, daysAhead: Int) -> Date? {
             calendar.date(byAdding: .day, value: daysAhead, to: now).flatMap { calendar.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }
         }
         var list: [(Preset, Date)] = []
-        if let tonight = at(21, daysAhead: 0), tonight > now.addingTimeInterval(300) { list.append((.tonight, tonight)) }
+        if let tonight = at(tonightHour, daysAhead: 0), tonight > now.addingTimeInterval(300) { list.append((.tonight, tonight)) }
         if let tomorrow = at(8, daysAhead: 1) { list.append((.tomorrow, tomorrow)) }
         // Prochain lundi, jamais le même jour que « demain ».
         let weekday = calendar.component(.weekday, from: now)

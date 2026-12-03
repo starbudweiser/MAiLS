@@ -723,3 +723,23 @@
 "colors.style.soft" = "A · Soft";
 "colors.style.matte" = "B · Matte";
 "colors.style.neutral" = "C · Plain";
+
+/* Reporter, suivi, palette */
+"menu.palette" = "Command Palette";
+"box.snoozed" = "Snoozed";
+"box.followUp" = "To follow up";
+"later.snooze" = "Snooze";
+"later.remind" = "Remind me";
+"later.unsnooze" = "Bring back now";
+"later.noID" = "This message has no identifier and cannot be tracked.";
+"later.failed" = "Could not save.";
+"later.snoozed" = "Snoozed until %@";
+"later.back" = "Snoozed messages are back.";
+"later.followUp.set" = "Reminder on %@ if nobody replies";
+"later.followUp.in" = "In %d days, if nobody replies";
+"later.followUp.done" = "Cancel the reminder";
+"palette.prompt" = "Action, folder or person…";
+"palette.empty" = "No results";
+"palette.snooze" = "Snooze: %@";
+"palette.goTo" = "Go to %@";
+"palette.writeTo" = "Write to %@";

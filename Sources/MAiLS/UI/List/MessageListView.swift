@@ -166,6 +166,7 @@ struct MessageListView: NSViewRepresentable {
                 entry.target = self
                 menu.addItem(entry)
             }
+            addLater(menu)
             addMoveTo(menu)
             if model.canMove(toRole: "archive") { item(L("action.archive"), #selector(archive)) }
             if model.canMove(toRole: "trash") { item(L("action.trash"), #selector(trash)) }
@@ -177,6 +178,44 @@ struct MessageListView: NSViewRepresentable {
             if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
             item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
         }
+
+        private func addLater(_ menu: NSMenu) {
+            func submenu(_ title: String, _ entries: [NSMenuItem]) {
+                let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                let child = NSMenu()
+                entries.forEach { $0.target = self; child.addItem($0) }
+                parent.submenu = child
+                menu.addItem(parent)
+            }
+            let custom = NSMenuItem(title: L("outbox.preset.custom"), action: #selector(pickSnooze), keyEquivalent: "")
+            submenu(L("later.snooze"), model.snoozeChoices.map { choice in
+                let entry = NSMenuItem(title: L("outbox.preset.\(choice.preset)"), action: #selector(snooze(_:)), keyEquivalent: "")
+                entry.representedObject = choice.date
+                return entry
+            } + [custom])
+            submenu(L("later.remind"), [2, 7].map { days in
+                let entry = NSMenuItem(title: L("later.followUp.in", days), action: #selector(followUp(_:)), keyEquivalent: "")
+                entry.tag = days
+                return entry
+            })
+            if model.selectedIsSnoozed {
+                let entry = menu.addItem(withTitle: L("later.unsnooze"), action: #selector(unsnooze), keyEquivalent: "")
+                entry.target = self
+            }
+            if model.selectedNeedsFollowUp {
+                let entry = menu.addItem(withTitle: L("later.followUp.done"), action: #selector(followUpDone), keyEquivalent: "")
+                entry.target = self
+            }
+            menu.addItem(.separator())
+        }
+
+        @objc private func snooze(_ sender: NSMenuItem) {
+            if let date = sender.representedObject as? Date { model.snoozeSelected(until: date) }
+        }
+        @objc private func pickSnooze() { model.pickingSnooze = true }
+        @objc private func followUp(_ sender: NSMenuItem) { model.followUpSelected(days: sender.tag) }
+        @objc private func unsnooze() { model.unsnoozeSelected() }
+        @objc private func followUpDone() { model.cancelFollowUpSelected() }
 
         /// Les dossiers proposés d'après le classement de l'utilisateur, puis « Autre dossier… ».
         private func addMoveTo(_ menu: NSMenu) {
@@ -298,6 +337,7 @@ private final class ListTableView: NSTableView {
         case "r": if !event.isARepeat { model?.answer(.reply) }
         case "a": if !event.isARepeat { model?.answer(.replyAll) }
         case "f": if !event.isARepeat { model?.answer(.forward) }
+        case "h": if !event.isARepeat, model?.canSnooze == true { model?.openPalette(L("later.snooze")) }
         default:
             super.keyDown(with: event)
         }

@@ -10,6 +10,8 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
+                // Le nom sur l'axe des boutons de fenêtre (centre à 31 px du haut), 20 px après le bouton vert.
+                AppName().padding(.leading, 84)
                 Spacer()
                 IconButton(symbol: "sidebar.left", label: L("sidebar.hide"), size: 30, radius: Theme.R.button, fill: nil) { model.toggleSidebar() }
             }
@@ -37,7 +39,6 @@ struct SidebarView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text(branded: Brand.name).font(Theme.font(13)).foregroundStyle(Theme.textStrong).fixedSize()
                 if let account = model.account {
                     Text(L("sidebar.footer", account.username, model.folders.count))
                         .font(Theme.font(12))
@@ -67,6 +68,7 @@ struct SidebarView: View {
                         UnifiedRow(role: .inbox)
                         UnifiedRow(role: .sent)
                         OutboxRow()
+                        LaterRows()
                         ForEach(model.accounts, id: \.secretKey) { account in
                             AccountSection(account: account, select: select)
                         }
@@ -76,6 +78,7 @@ struct SidebarView: View {
                             MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
                         }
                         OutboxRow()
+                        LaterRows()
                     }
                     SectionTitle(L("sidebar.filters"))
                     FilterRow(verdict: .ad, count: model.filterStats.ads)
@@ -206,6 +209,45 @@ private struct OutboxRow: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(model.compose.outboxShown ? .isSelected : [])
     }
+}
+
+/// « Reportés » et « À relancer ».
+private struct LaterRows: View {
+    var body: some View {
+        BoxRow(box: .snoozed)
+        BoxRow(box: .followUp)
+    }
+}
+
+private struct BoxRow: View {
+    @Environment(AppModel.self) private var model
+    let box: MessageQuery.Box
+
+    var body: some View {
+        let selected = model.box == box && !model.compose.outboxShown
+        let count = box == .snoozed ? model.snoozedCount : model.followUpCount
+        Button { model.selectBox(box) } label: {
+            HStack(spacing: 10) {
+                Tile(symbol: box.symbol, color: box.color)
+                Text(box.title).font(Theme.font(13, selected ? .semibold : .regular)).foregroundStyle(Theme.textStrong)
+                Spacer(minLength: 0)
+                if count > 0 { Text(count.formatted()).font(Theme.font(12)).foregroundStyle(Theme.textMuted) }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Theme.M.row)
+            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension MessageQuery.Box {
+    var title: String { L(self == .snoozed ? "box.snoozed" : "box.followUp") }
+    var symbol: String { self == .snoozed ? "moon.zzz" : "bell" }
+    var color: Color { self == .snoozed ? Theme.indigo : Theme.orange }
 }
 
 private enum Layout {

@@ -723,3 +723,23 @@
 "colors.style.soft" = "A · Suave";
 "colors.style.matte" = "B · Mate";
 "colors.style.neutral" = "C · Sobrio";
+
+/* Reporter, suivi, palette */
+"menu.palette" = "Paleta de órdenes";
+"box.snoozed" = "Pospuestos";
+"box.followUp" = "Por seguir";
+"later.snooze" = "Posponer";
+"later.remind" = "Recordármelo";
+"later.unsnooze" = "Devolver ahora";
+"later.noID" = "Este mensaje no tiene identificador y no se puede seguir.";
+"later.failed" = "No se pudo guardar.";
+"later.snoozed" = "Pospuesto hasta %@";
+"later.back" = "Han vuelto mensajes pospuestos.";
+"later.followUp.set" = "Aviso el %@ si nadie responde";
+"later.followUp.in" = "En %d días, si nadie responde";
+"later.followUp.done" = "Cancelar el aviso";
+"palette.prompt" = "Acción, carpeta o contacto…";
+"palette.empty" = "Sin resultados";
+"palette.snooze" = "Posponer: %@";
+"palette.goTo" = "Ir a %@";
+"palette.writeTo" = "Escribir a %@";
