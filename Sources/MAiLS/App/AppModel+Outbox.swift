@@ -48,6 +48,17 @@ extension AppModel {
         runOutbox()
     }
 
+    /// Réponse rapide d'un mode : comme `enqueue`, sans passer par le panneau d'écriture.
+    func enqueueReply(_ draft: Draft, message: OutgoingMessage, account: AccountConfig) -> Bool {
+        let item = OutboxItem(accountKey: account.secretKey, draft: draft, draftKey: "reply:\(message.messageID)", message: message,
+                              sendAt: Date().addingTimeInterval(TimeInterval(compose.delay)), scheduled: false)
+        do { try outboxStore.save(item) } catch { return false }
+        compose.outbox.append(item)
+        compose.now = Date()
+        runOutbox()
+        return true
+    }
+
     private func runOutbox() {
         compose.ticker?.cancel()  // un nouvel envoi ne doit pas attendre la fin d'une longue pause
         compose.ticker = Task { [weak self] in

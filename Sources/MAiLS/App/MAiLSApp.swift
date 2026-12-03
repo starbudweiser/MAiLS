@@ -44,6 +44,14 @@ struct MAiLSApp: App {
             CommandGroup(replacing: .sidebar) {
                 Button(model.sidebarHidden ? L("sidebar.show") : L("sidebar.hide")) { model.toggleSidebar() }
                     .keyboardShortcut("s", modifiers: [.command, .option])
+                if !model.modes.enabled.isEmpty {
+                    Divider()
+                    ForEach(Array(model.modes.choices.enumerated()), id: \.element) { index, mode in
+                        Button(mode.title) { model.setMode(mode) }
+                            .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                            .disabled(model.showSignatures || model.compose.isOpen)
+                    }
+                }
             }
             CommandMenu(L("menu.message")) {
                 Button(L("compose.reply")) { model.answer(.reply) }.keyboardShortcut("r").disabled(!model.canAnswer)

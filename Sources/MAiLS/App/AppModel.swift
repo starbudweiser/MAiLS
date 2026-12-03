@@ -22,6 +22,7 @@ final class AppModel {
     let secrets: KeychainSecretStore
 
     let compose = ComposeState()
+    let modes = ModesState()
     private(set) var accounts: [AccountConfig] = []
     /// Compte dont la barre latérale montre l'arbre et sur lequel agissent les commandes.
     private(set) var account: AccountConfig?
@@ -305,6 +306,7 @@ final class AppModel {
             await refreshAllFolders()
             await refreshFilterState()
             if attachmentsShown { reloadAttachments() }
+            if inMode { await reloadMode() }
             if changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
         }
         changeFlush = nil
@@ -413,7 +415,8 @@ final class AppModel {
         }
         if let unified {
             if query?.folderIDs != unifiedFolderIDs(unified) { rebuildQuery() }
-        } else if box != nil || attachmentsShown {
+        } else if box != nil || attachmentsShown || inMode {
+            // Dans un mode, la sélection de la barre latérale ne doit pas refermer le message ouvert.
             return
         } else if selectedFolderID == nil || !folders.contains(where: { $0.id == selectedFolderID }) {
             selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
@@ -430,6 +433,7 @@ final class AppModel {
 
     /// Réception ou Envoyés de tous les comptes.
     func selectUnified(_ role: FolderRole) {
+        leaveMode()
         box = nil
         compose.outboxShown = false
         attachmentsShown = false
@@ -509,6 +513,7 @@ final class AppModel {
 
     /// Ouvre « Reportés » ou « À relancer » (tous les comptes).
     func selectAttachmentsBox() {
+        leaveMode()
         compose.outboxShown = false
         smartFilter = nil
         unified = nil
@@ -521,6 +526,7 @@ final class AppModel {
     }
 
     func selectBox(_ next: MessageQuery.Box) {
+        leaveMode()
         compose.outboxShown = false
         attachmentsShown = false
         smartFilter = nil
@@ -534,20 +540,36 @@ final class AppModel {
 
     func reloadList() { listRevision += 1 }
 
+    /// Retour d'un mode : la liste reprend son dossier, sans choisir un message à notre place.
+    func returnToList() {
+        advanceSelection = false
+        if unified == nil, box == nil, !attachmentsShown, !folders.contains(where: { $0.id == selectedFolderID }) {
+            selectedFolderID = folders.first(where: { $0.role == "inbox" })?.id ?? folders.first?.id
+        }
+        rebuildQuery()
+    }
+
+    func releaseKeyboard() {
+        NSApp.mainWindow?.makeFirstResponder(nil)
+    }
+
     /// Le message choisi quitte la liste affichée : celui qui prend sa place s'ouvre.
     func advanceAndReload() {
         advanceSelection = true
         clearSelection()
-        reloadList()
+        if inMode { Task { await reloadMode() } } else { reloadList() }
     }
 
     func openPalette(_ text: String = "") {
         guard !showSignatures, !compose.isOpen, !accounts.isEmpty else { return }
+        // Dans le Tableau, ⌘K filtre les cartes.
+        if modes.current == .board, text.isEmpty { modes.focusFilterTick += 1; return }
         paletteQuery = text
         showPalette = true
     }
 
     func selectFolder(_ id: Int64) {
+        leaveMode()
         compose.outboxShown = false
         attachmentsShown = false
         activate(folderID: id)
@@ -562,6 +584,7 @@ final class AppModel {
 
     /// Ouvre la vue « Publicités » ou « Suspects ».
     func selectFilter(_ verdict: Verdict) {
+        leaveMode()
         guard let inbox = folders.first(where: { $0.role == "inbox" })?.id else { return }
         compose.outboxShown = false
         attachmentsShown = false
@@ -584,6 +607,7 @@ final class AppModel {
 
     /// ⌘J montre d'abord la barre latérale si elle est masquée : le champ y vit.
     func focusJump() {
+        leaveMode()
         if sidebarHidden { toggleSidebar() }
         focusJumpTick += 1
     }
@@ -695,7 +719,7 @@ final class AppModel {
 
     func setListCount(_ n: Int) { if n != listCount { listCount = n } }
     func refresh() { for session in sessions.values { Task { await session.refresh() } } }
-    func focusSearch() { focusSearchTick += 1 }
+    func focusSearch() { leaveMode(); focusSearchTick += 1 }
 
     /// Ajoute un compte, ou met à jour celui qui a le même serveur et le même identifiant. La connexion est vérifiée avant.
     func saveAccount(_ config: AccountConfig, password: String) async {
@@ -797,6 +821,8 @@ final class AppModel {
     }
 
     func move(toRole role: String) {
+        // Dans le Flux, le menu et ses raccourcis comptent comme les boutons de la carte.
+        if modes.current == .flux, role == "archive" || role == "trash" { return fluxMove(role: role) }
         if hasBulk { return moveBulk(toRole: role) }
         guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
               let uid = selectedMessage?.uid

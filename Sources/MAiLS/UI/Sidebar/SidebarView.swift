@@ -18,6 +18,9 @@ struct SidebarView: View {
             .padding(.horizontal, 10)
             .frame(height: Theme.M.topRow)
             .background(WindowDragArea())
+            if !model.modes.enabled.isEmpty {
+                ModeSwitcher().frame(maxWidth: .infinity).padding(.bottom, 10)
+            }
             if model.account == nil {
                 Text(L("sidebar.empty"))
                     .font(Theme.font(13))

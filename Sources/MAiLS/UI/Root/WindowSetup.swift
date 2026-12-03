@@ -5,15 +5,19 @@ import SwiftUI
 /// (centre à 31 px du haut ; 30 px et départ à 20 px quand la barre latérale est masquée).
 struct WindowConfigurator: NSViewRepresentable {
     let sidebarHidden: Bool
+    /// Bandeau de 52 px des modes.
+    var modeHeader = false
 
     func makeNSView(context: Context) -> ConfigView { ConfigView() }
     func updateNSView(_ view: ConfigView, context: Context) {
         view.sidebarHidden = sidebarHidden
+        view.modeHeader = modeHeader
         view.placeButtons()
     }
 
     final class ConfigView: NSView {
         var sidebarHidden = false
+        var modeHeader = false
         private var done = false
         /// Hauteur et largeur du conteneur des boutons : étroit, pour ne pas prendre les clics de la barre d'outils.
         private static let containerSize = NSSize(width: 96, height: 52)
@@ -57,8 +61,8 @@ struct WindowConfigurator: NSViewRepresentable {
             let frame = NSRect(x: 0, y: window.frame.height - size.height, width: size.width, height: size.height)
             if container.frame != frame { container.frame = frame }
             if bar.frame != container.bounds { bar.frame = container.bounds }
-            let left: CGFloat = sidebarHidden ? 20 : 22
-            let centerFromTop: CGFloat = sidebarHidden ? 30 : 31
+            let left: CGFloat = modeHeader ? 14 : sidebarHidden ? 20 : 22
+            let centerFromTop: CGFloat = modeHeader ? 26 : sidebarHidden ? 30 : 31
             for (i, kind) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
                 guard let button = window.standardWindowButton(kind) else { continue }
                 let origin = NSPoint(x: left + CGFloat(i) * 23, y: size.height - centerFromTop - button.frame.height / 2)

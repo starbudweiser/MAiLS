@@ -34,3 +34,15 @@ cache v2).
 Restent : STARTTLS (TLS ajouté après coup, `SMTPClient.swift`) ; liste regroupée qui relit tout le dossier à chaque
 rechargement ; relecture du dossier Envoyés à chaque filtrage ; resynchro de tous les drapeaux à chaque changement IDLE ;
 Trousseau « data protection » ; port et clé de l'agent.
+
+## Trois modes (03/12/2026, maquette `maquettes/modes.html`)
+
+Fait, pas publié : Flux, Personnes, Tableau, activables dans Réglages › Modes (désactivés à l'installation).
+`MAiLSCore/Modes/ModeRules.swift`, `Store/MailStore+Modes.swift` (migration v14), `App/{ModesState,AppModel+Modes}.swift`,
+`UI/Modes/`.
+
+Écarts avec la maquette : étiquettes « Avant vendredi » et bloc « À faire » non faits (il faudrait deviner des échéances
+dans le texte) ; note du Flux « Échap » au lieu de « ⌘L » ; lien « Voir dans la liste » ajouté sur la carte, le volet et
+les messages longs ; sélecteur absent quand la barre latérale de la liste est masquée (menu et ⌘1 à ⌘4 restent).
+Essayé sur Dovecot et le faux serveur SMTP seulement. Pas essayés : glisser une carte, réponse depuis Personnes,
+« Plus tard » et « Archiver » d'une personne, thème clair, plusieurs comptes.

@@ -13,9 +13,9 @@ struct RootView: View {
         @Bindable var model = model
         ZStack(alignment: .topLeading) {
             Theme.bg
-            WindowDragArea().frame(height: Theme.M.cardTop)
+            WindowDragArea().frame(height: model.inMode ? 52 : Theme.M.cardTop)
             // Le courrier reste dessous : le module Signatures glisse par-dessus depuis la droite, puis repart.
-            content
+            Group { if model.inMode { ModeRoot() } else { content } }
                 .allowsHitTesting(!model.showSignatures)
                 .accessibilityHidden(model.showSignatures)
             ZStack {
@@ -39,12 +39,15 @@ struct RootView: View {
                     title: L("agent.ask.title"), message: event.title, confirm: L("agent.ask.allow"), cancel: L("agent.ask.deny"),
                     onConfirm: { model.agent.answer(true) }, onCancel: { model.agent.answer(false) })
             }
-            MovedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            if !model.inMode { MovedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom) }
+            ModeToastView().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             ExportedToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             if model.sorting.picking { MoveSheet() }
             if model.exporting { PDFExportSheet() }
             SentToast().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            SendBanner().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            // Dans le Flux, le bandeau passe au-dessus des boutons de la carte.
+            SendBanner().padding(.bottom, model.modes.current == .flux ? 52 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             // Le panneau d'écriture glisse depuis la droite ; le courrier reste lisible à gauche.
             ZStack {
                 if model.compose.isOpen { ComposeSheet().transition(.move(edge: .trailing)) }
@@ -53,6 +56,7 @@ struct RootView: View {
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
             if model.showPalette { PaletteView() }
+            if let mode = model.modes.explaining { ModeExplainer(mode: mode) }
             if model.pickingSnooze { SnoozeSheet() }
             if let request = model.confirmingUnsubscribe { UnsubscribeSheet(request: request) }
             if let role = model.pendingBulkRole {
@@ -67,7 +71,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
-        .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
+        .background(WindowConfigurator(sidebarHidden: model.sidebarHidden, modeHeader: model.inMode))
         .quickLookPreview($model.previewURL)
         .sheet(isPresented: $model.showSetup) {
             AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)

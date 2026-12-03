@@ -257,6 +257,10 @@ public final class MailStore: Sendable {
                 CREATE INDEX messages_arrival ON messages(folder_id, internal_at);
                 """)
         }
+        m.registerMigration("v14") { db in
+            // Tableau : la colonne choisie à la main.
+            try db.execute(sql: "CREATE TABLE board_moves (message_id TEXT PRIMARY KEY, lane TEXT NOT NULL, at INTEGER NOT NULL)")
+        }
         return m
     }
 

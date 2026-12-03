@@ -69,6 +69,16 @@ Add several accounts: iCloud, Gmail, Yahoo, Orange, Free, Fastmail, Infomaniak, 
 
 Replies are grouped into one line with the number of messages; earlier ones are folded above the message you are reading. Grouping follows the reply headers, never the subject. Archiving or deleting a grouped line moves every message of that conversation in the folder, and can be undone. You can turn grouping off in Settings.
 
+## Three modes
+
+The classic list is always there. In Settings › Modes you can turn on three other ways to look at the same mail; they are all off when you install.
+
+- Flow shows one unread Inbox message at a time. Archive it (E), snooze it until tomorrow (H), reply (R), delete it (⌫) or skip it (→), and the next one follows. Ads and suspicious messages stay out of the queue.
+- People gathers everything exchanged with one correspondent, received and sent, with quoted text and signatures left out, and a reply bar at the bottom. Newsletters and alerts are grouped apart.
+- Board sorts conversations into To reply, To read, Waiting and Done. Drag a card to correct the suggestion. The arrangement stays on your Mac; nothing moves on the server.
+
+⌘1 to ⌘4 switch between them and Esc goes back to the list. Each mode explains itself the first time, and the ? button shows the explanation again.
+
 ## Later and follow-up
 
 Snooze a message until this evening (6 pm), tomorrow morning, Monday or a date you pick: it leaves the list and comes back at that time. You can also ask for a reminder after 2 or 7 days if nobody replies, and the message then appears under To follow up. Both stay on your Mac; nothing moves on the server. They are checked while MAiLS is open. ⌘K opens a palette to run an action, jump to a folder or write to someone.

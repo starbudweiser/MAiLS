@@ -98,7 +98,7 @@ struct MailBanner: View {
 }
 
 /// Range ses éléments en ligne et passe à la suivante quand la largeur manque.
-private struct WrapLayout: Layout {
+struct WrapLayout: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
