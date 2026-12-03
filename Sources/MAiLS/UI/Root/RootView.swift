@@ -6,6 +6,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var model = model
@@ -52,13 +53,17 @@ struct RootView: View {
             if let request = model.blockRequest { BlockSheet(request: request).id(request.id) }
             if model.showPalette { PaletteView() }
             if model.pickingSnooze { SnoozeSheet() }
+            if let request = model.confirmingUnsubscribe { UnsubscribeSheet(request: request) }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden))
         .sheet(isPresented: $model.showSetup) {
             AccountSetupView().presentationBackground(Theme.floating).presentationCornerRadius(Theme.R.sheet)
         }
-        .task { await model.start() }
+        .task {
+            Notifier.shared.openMain = { openWindow(id: "main") }
+            await model.start()
+        }
         .onOpenURL { url in if let link = Mailto(url) {
                 // Avec un serveur d'envoi connu, le lien ouvre un message prêt à relire ; sinon la fiche à copier.
                 if model.canCompose, let account = model.account, model.smtpEndpoint(for: account) != nil {

@@ -4,7 +4,7 @@ import SwiftUI
 /// Réglages (⌘,) : sept onglets.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    private enum Tab: String, CaseIterable { case general, accounts, sending, filtering, blocked, sorting, agent }
+    private enum Tab: String, CaseIterable { case general, accounts, sending, filtering, blocked, sorting, notifications, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -20,6 +20,7 @@ struct SettingsView: View {
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
             case .sorting: SortingSettingsTab()
+            case .notifications: NotificationSettingsTab()
             case .agent: AgentSettingsTab()
             }
         }

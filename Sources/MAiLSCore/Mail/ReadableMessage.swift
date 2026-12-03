@@ -12,6 +12,7 @@ public struct ReadableMessage: Sendable {
     public var hasHTML: Bool
     public var blockedRemoteCount: Int
     public var trackingPixelCount: Int
+    public var trackers: [Tracker] = []
     public var attachments: [AttachmentInfo]
     public var truncated: Bool
 
@@ -36,10 +37,12 @@ public struct ReadableMessage: Sendable {
         if hasHTML { original = HTMLSanitizer.sanitize(parsed.html, inlineImages: parsed.inlineImages) }
         else { original = SanitizedHTML(html: HTMLSanitizer.wrapPlain(plain), blockedRemote: 0, trackingPixels: 0) }
 
-        return ReadableMessage(
+        var message = ReadableMessage(
             headers: parsed.headers, readingText: reading, links: links, originalHTML: original.html, hasHTML: hasHTML,
             blockedRemoteCount: original.blockedRemote, trackingPixelCount: original.trackingPixels,
             attachments: parsed.attachments.filter { !$0.isInline }, truncated: parsed.truncated)
+        message.trackers = original.trackers
+        return message
     }
 
     private static func plainLinks(in text: String, limit: Int = 30) -> [HTMLText.Link] {

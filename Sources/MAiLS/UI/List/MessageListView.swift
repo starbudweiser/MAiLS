@@ -175,6 +175,7 @@ struct MessageListView: NSViewRepresentable {
             item(model.selectedIsRead ? L("action.markUnread") : L("action.markRead"), #selector(toggleRead))
             item(L("pdf.menu"), #selector(exportPDF))
             menu.addItem(.separator())
+            if model.canUnsubscribe { item(L("filter.unsubscribe"), #selector(unsubscribe)) }
             if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
             item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
         }
@@ -257,6 +258,7 @@ struct MessageListView: NSViewRepresentable {
         @objc private func trash() { model.move(toRole: "trash") }
         @objc private func restore() { model.move(toRole: "inbox") }
         @objc private func toggleRead() { model.toggleRead() }
+        @objc private func unsubscribe() { model.unsubscribe() }
         @objc private func block() { model.requestBlock() }
         @objc private func toggleAd() { model.toggleAd() }
 
@@ -332,6 +334,7 @@ private final class ListTableView: NSTableView {
         case "e": if !event.isARepeat { model?.move(toRole: "archive") }
         case "#", "\u{7F}": if !event.isARepeat { model?.move(toRole: "trash") }
         case "m": if !event.isARepeat { model?.toggleRead() }
+        case "u": if !event.isARepeat { model?.unsubscribe() }
         case "z": if !event.isARepeat { model?.undoMove() }
         case "c": if !event.isARepeat { model?.writeMessage() }
         case "r": if !event.isARepeat { model?.answer(.reply) }

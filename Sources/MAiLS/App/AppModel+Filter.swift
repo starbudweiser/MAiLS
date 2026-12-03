@@ -31,6 +31,7 @@ extension AppModel {
         guard let folderID = messageFolderID, let uid = selectedUID else { return }
         let detail = try? await store.filterDetail(folderID: folderID, uid: uid)
         if selectedUID == uid, detail != filterDetail { filterDetail = detail }
+        await reloadUnsubscribed()
     }
 
     /// À l'ouverture : les liens et les pièces jointes complètent l'avis tiré des en-têtes.
@@ -102,12 +103,6 @@ extension AppModel {
     }
 
     func toggleAd() { judge(selectedIsAd ? .normal : .ad) }
-
-    /// Page de désabonnement annoncée par l'expéditeur (`https` seulement ; jamais ouverte sans clic).
-    var unsubscribeURL: URL? {
-        guard let text = filterDetail?.unsubscribeURL, let url = URL(string: text), url.scheme?.lowercased() == "https" else { return nil }
-        return url
-    }
 
     func saveFilterSettings(_ settings: FilterSettings) {
         filterSettings = settings

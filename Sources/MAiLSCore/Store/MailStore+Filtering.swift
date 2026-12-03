@@ -34,6 +34,7 @@ public struct FilterDetail: Sendable, Equatable {
     /// L'utilisateur a tranché lui-même : on ne le contredit plus.
     public var decidedByUser: Bool
     public var unsubscribeURL: String?
+    public var unsubscribeOneClick = false
 }
 
 public struct FilterStats: Sendable, Equatable {
@@ -410,12 +411,13 @@ extension MailStore {
     public func filterDetail(folderID: Int64, uid: UInt32) async throws -> FilterDetail? {
         try await pool.read { db in
             guard let row = try Row.fetchOne(
-                db, sql: "SELECT verdict, user_verdict, reasons, unsubscribe_url FROM messages WHERE folder_id = ? AND uid = ?",
+                db, sql: "SELECT verdict, user_verdict, reasons, unsubscribe_url, unsubscribe_one_click FROM messages WHERE folder_id = ? AND uid = ?",
                 arguments: [folderID, Int64(uid)]) else { return nil }
             let user: Int? = row["user_verdict"]
             return FilterDetail(
                 verdict: Verdict(rawValue: user ?? row["verdict"] ?? 0) ?? .normal, reasons: Self.decode(row["reasons"]),
-                decidedByUser: user != nil, unsubscribeURL: row["unsubscribe_url"])
+                decidedByUser: user != nil, unsubscribeURL: row["unsubscribe_url"],
+                unsubscribeOneClick: (row["unsubscribe_one_click"] as Int? ?? 0) != 0)
         }
     }
 

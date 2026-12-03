@@ -6,6 +6,15 @@ public struct SanitizedHTML: Sendable, Equatable {
     public var blockedRemote: Int
     /// Pixels et balises de suivi retirés (images de 1 à 2 px, masquées).
     public var trackingPixels: Int
+    /// Serveurs d'où venaient ces images, sans doublon.
+    public var trackers: [Tracker] = []
+}
+
+public struct Tracker: Sendable, Equatable, Identifiable {
+    public var host: String
+    /// Image masquée ; sinon image de un ou deux pixels.
+    public var hidden: Bool
+    public var id: String { host }
 }
 
 /// Nettoyage du HTML pour l'affichage « original » : liste blanche de balises et d'attributs, aucun script, aucun contenu distant,
@@ -37,6 +46,7 @@ public enum HTMLSanitizer {
         var out = ""
         var blocked = 0
         var trackers = 0
+        var sources: [Tracker] = []
         var skipTag: String?
         var skipDepth = 0
 
@@ -57,7 +67,18 @@ public enum HTMLSanitizer {
                     continue
                 }
                 guard allowedTags.contains(name) else { continue }  // balise inconnue : retirée, contenu gardé
-                if HTMLText.isTinyAttrs(attrs), name == "img" { trackers += 1; continue }
+                if HTMLText.isTinyAttrs(attrs), name == "img" {
+                    trackers += 1
+                    if let src = attrs["src"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+                       let url = URL(string: src.hasPrefix("//") ? "https:" + src : src),
+                       ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+                       let host = url.host(percentEncoded: false), !host.isEmpty,
+                       sources.count < 20, !sources.contains(where: { $0.host == host }) {
+                        let style = attrs["style"]?.lowercased().filter { !$0.isWhitespace } ?? ""
+                        sources.append(Tracker(host: host, hidden: style.contains("display:none")))
+                    }
+                    continue
+                }
                 var rendered = "<" + name
                 for (key, value) in attrs.sorted(by: { $0.key < $1.key }) {
                     if allowedAttributes.contains(key) { rendered += " \(key)=\"\(escapeAttribute(value))\"" }
@@ -103,7 +124,7 @@ public enum HTMLSanitizer {
             <style>:root{color-scheme:light}body{margin:16px;font:14px/1.5 -apple-system,sans-serif;color:#111;background:#fff;word-wrap:break-word}\
             img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style></head><body>\(out)</body></html>
             """
-        return SanitizedHTML(html: page, blockedRemote: blocked, trackingPixels: trackers)
+        return SanitizedHTML(html: page, blockedRemote: blocked, trackingPixels: trackers, trackers: sources)
     }
 
     /// Message sans HTML : le texte est présenté tel quel dans la même enveloppe protégée.

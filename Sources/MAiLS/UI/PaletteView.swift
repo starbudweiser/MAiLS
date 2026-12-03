@@ -113,6 +113,7 @@ struct PaletteView: View {
             add("follow\(days)", L("later.followUp.in", days), when: message) { model.followUpSelected(days: days) }
         }
         add("unfollow", L("later.followUp.done"), when: message && model.selectedNeedsFollowUp) { model.cancelFollowUpSelected() }
+        add("unsubscribe", L("filter.unsubscribe"), "U", when: model.canUnsubscribe) { model.unsubscribe() }
         add("move", L("sort.menu.move"), "⇧⌘M", when: message) { model.sorting.picking = true }
         add("pdf", L("pdf.menu"), "⇧⌘E", when: message) { model.exporting = true }
         add("new", L("compose.new"), "C", when: model.canCompose) { model.writeMessage() }

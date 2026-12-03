@@ -69,6 +69,14 @@ Replies are grouped into one line with the number of messages; earlier ones are 
 
 Snooze a message until this evening (6 pm), tomorrow morning, Monday or a date you pick: it leaves the list and comes back at that time. You can also ask for a reminder after 2 or 7 days if nobody replies, and the message then appears under To follow up. Both stay on your Mac; nothing moves on the server. They are checked while MAiLS is open. ⌘K opens a palette to run an action, jump to a folder or write to someone.
 
+## Unsubscribe, trackers and notifications
+
+When a newsletter announces one-click unsubscribe (RFC 8058), MAiLS asks you to confirm, then sends the request to the server named by the sender. No page opens, and no cookie goes with it. Otherwise it offers to open the sender's web page, or prepares an email that you send yourself. Nothing is offered on suspicious messages or in Junk. Press `U`.
+
+Tracking images are never loaded. Click the tracker count to see which servers they came from.
+
+Notifications are off by default. You can limit them to chosen people and decide what they show. Junk, ads and blocked senders never trigger one. MAiLS has to be running, though its window can be closed.
+
 ## Colours
 
 Three colour sets in Settings (soft, matte, plain), for the whole window or separately for the sidebar, the message list and the rest.
@@ -83,6 +91,7 @@ Write, reply, reply to all and forward, with attachments and your signature. MAi
 | --- | --- |
 | `⌘K` | Command palette |
 | `H` | Snooze |
+| `U` | Unsubscribe |
 | `J` / `K` | Next / previous message |
 | `C` or `⌘N` | New message |
 | `R` / `A` / `F` | Reply / reply all / forward |

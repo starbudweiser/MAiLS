@@ -67,6 +67,7 @@ struct MAiLSApp: App {
                 Button(L("pdf.menu")) { model.exporting = true }
                     .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil || model.showSignatures)
                 Divider()
+                Button(L("filter.unsubscribe")) { model.unsubscribe() }.disabled(!model.canUnsubscribe)
                 Button(L("filter.block.menu")) { model.requestBlock() }
                     .keyboardShortcut("b", modifiers: [.command, .shift]).disabled(model.senderToBlock == nil)
                 Button(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd")) { model.toggleAd() }

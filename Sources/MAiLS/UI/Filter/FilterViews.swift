@@ -13,7 +13,7 @@ extension PhishingReason {
     }
 }
 
-/// Sous l'en-tête d'un message : alerte d'hameçonnage avec ses raisons, ou actions sur une publicité.
+/// Sous l'en-tête d'un message : alerte d'hameçonnage avec ses raisons, (les publicités sont dans `MailBanner`).
 struct FilterNotice: View {
     @Environment(AppModel.self) private var model
 
@@ -21,8 +21,7 @@ struct FilterNotice: View {
         if let detail = model.filterDetail {
             switch detail.verdict {
             case .suspect: phishing(detail)
-            case .ad: advertising
-            case .normal: EmptyView()
+            case .ad, .normal: EmptyView()
             }
         }
     }
@@ -59,24 +58,6 @@ struct FilterNotice: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous).strokeBorder(Theme.destructiveFill.opacity(0.45), lineWidth: 1))
         .padding(.top, 12)
         .accessibilityElement(children: .contain)
-    }
-
-    private var advertising: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { advertisingButtons }
-            VStack(alignment: .leading, spacing: 8) { advertisingButtons }
-        }
-        .padding(.top, 12)
-    }
-
-    @ViewBuilder private var advertisingButtons: some View {
-        if let url = model.unsubscribeURL {
-            Button(L("filter.unsubscribe")) { NSWorkspace.shared.open(url) }.buttonStyle(FlatButtonStyle(compact: true)).help(url.absoluteString)
-        }
-        if model.senderToBlock != nil {
-            Button { model.requestBlock() } label: { Label(L("filter.block.sender"), systemImage: "nosign") }.buttonStyle(FlatButtonStyle(compact: true))
-        }
-        Button(L("filter.notAd")) { model.judge(.normal) }.buttonStyle(FlatButtonStyle(compact: true))
     }
 }
 

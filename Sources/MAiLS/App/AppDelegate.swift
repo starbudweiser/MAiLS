@@ -3,6 +3,7 @@ import MAiLSCore
 
 /// Fermer la fenêtre ne quitte pas l'appli : elle continue de recevoir le courrier. ⌘Q la quitte.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) { Notifier.shared.install() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 

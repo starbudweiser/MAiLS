@@ -80,6 +80,10 @@ final class AppModel {
     var trustedSenders: [String] = []
     /// Avis du filtrage sur le message ouvert.
     var filterDetail: FilterDetail?
+    /// Désabonnement (méthodes dans AppModel+Unsubscribe.swift).
+    var confirmingUnsubscribe: UnsubscribeRequest?
+    var unsubscribeStates: [String: UnsubscribeState] = [:]
+    var unsubscribedDate: Date?
     /// Feuille « Bloquer cet expéditeur » ouverte sur la fenêtre.
     var blockRequest: BlockRequest?
     var showSetup = false
@@ -219,6 +223,7 @@ final class AppModel {
         activate(first)
         await refreshAllFolders()
         agent.attach(self)
+        Notifier.shared.attach(self)
         loadOutbox()
         observeStore()
         watchLater()
@@ -311,6 +316,8 @@ final class AppModel {
     private func apply(_ state: AccountSession.State, accountID: Int64) {
         states[accountID] = state
         switch state {
+        case .online:
+            Task { await Notifier.shared.check(accountID: accountID) }
         case .needsPassword, .authFailed:
             if !showSetup {
                 editedAccount = accounts.first { $0.id == accountID }
@@ -880,6 +887,7 @@ final class AppModel {
         selectedMessage = summary
         reader = .loading
         filterDetail = nil
+        unsubscribedDate = nil
         openTask?.cancel()
         guard let session, let folderID = summary.folderID ?? selectedFolderID, let folder = folders.first(where: { $0.id == folderID }) else { return }
         let uid = summary.uid

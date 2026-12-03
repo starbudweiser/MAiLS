@@ -238,6 +238,9 @@ public final class MailStore: Sendable {
                 CREATE INDEX messages_reply ON messages(in_reply_to) WHERE in_reply_to IS NOT NULL;
                 """)
         }
+        m.registerMigration("v11") { db in
+            try db.execute(sql: "CREATE TABLE unsubscribed (sender TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+        }
         return m
     }
 

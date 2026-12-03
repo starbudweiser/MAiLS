@@ -90,7 +90,7 @@ private struct MessageContent: View {
                     onSelect: { model.readerMode = $0 })
             }
             .padding(.top, 10)
-            notices
+            MailBanner(message: message).id(summary.uid)
             FilterNotice()
         }
         .padding(.horizontal, 24)
@@ -115,19 +115,6 @@ private struct MessageContent: View {
                 .foregroundStyle(Theme.text).textSelection(.enabled).lineLimit(3)
         }
         .font(Theme.font(12))
-    }
-
-    @ViewBuilder private var notices: some View {
-        let blocked = message.blockedRemoteCount
-        let trackers = message.trackingPixelCount
-        if blocked > 0 || trackers > 0 || message.truncated {
-            HStack(spacing: 8) {
-                if blocked > 0 { Pill(text: L("reader.blocked", blocked), color: Theme.warning) }
-                if trackers > 0 { Pill(text: L("reader.trackers", trackers), color: Theme.warning) }
-                if message.truncated { Pill(text: L("reader.truncated"), color: Theme.warning) }
-            }
-            .padding(.top, 10)
-        }
     }
 
     // MARK: Mode lecture
