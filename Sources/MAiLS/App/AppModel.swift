@@ -91,7 +91,9 @@ final class AppModel {
     /// Sélection multiple (méthodes dans AppModel+Bulk.swift).
     var bulk: [MessageSummary] = []
     /// Messages glissés depuis la liste, en attente d'être déposés sur un dossier.
-    var draggedMessages: [MessageSummary] = []
+    var draggedMessages: [MessageSummary] = [] { didSet { if draggedMessages.isEmpty { dropTarget = nil } } }
+    /// Dossier (ou boîte commune) survolé par les messages glissés : son contour s'allume.
+    var dropTarget: String?
     var pendingBulkRole: String?
     var pendingDelete: DeleteRequest?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).

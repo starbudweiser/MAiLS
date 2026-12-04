@@ -496,7 +496,10 @@ private struct MessageDrop: ViewModifier {
     var role: String?
     /// Dossier replié de l'arbre : il s'ouvre si l'on s'y attarde en glissant, comme dans le Finder.
     var expand: (() -> Void)?
-    @State private var targeted = false
+
+    /// Le survol est retenu par le modèle et non par la ligne : il survit aux rafraîchissements de la barre pendant le glisser.
+    private var key: String { folder.map { "f:\($0.id)" } ?? role.map { "r:\($0)" } ?? "" }
+    private var targeted: Bool { !key.isEmpty && model.dropTarget == key }
 
     private var accepts: Bool {
         if let folder { return model.canDrop(on: folder) }
@@ -514,16 +517,34 @@ private struct MessageDrop: ViewModifier {
                         .allowsHitTesting(false)
                 }
             }
-            .onDrop(of: [.plainText], isTargeted: $targeted) { _ in
-                if let folder { return model.dropDragged(on: folder) }
-                if let role { return model.dropDragged(onRole: role) }
-                return false
-            }
+            .onDrop(of: [.plainText], delegate: Delegate(model: model, key: key, folder: folder, role: role))
             .task(id: targeted) {
                 guard targeted, let expand, !model.draggedMessages.isEmpty else { return }
                 try? await Task.sleep(for: .milliseconds(700))
                 if targeted, !Task.isCancelled { expand() }
             }
+    }
+
+    @MainActor
+    struct Delegate: DropDelegate {
+        let model: AppModel
+        let key: String
+        let folder: FolderSummary?
+        let role: String?
+
+        func dropEntered(info: DropInfo) { model.dropTarget = key }
+        // Rappelé à chaque mouvement : le contour revient même si la ligne a été redessinée entre-temps.
+        func dropUpdated(info: DropInfo) -> DropProposal? {
+            if model.dropTarget != key { model.dropTarget = key }
+            return DropProposal(operation: .move)
+        }
+        func dropExited(info: DropInfo) { if model.dropTarget == key { model.dropTarget = nil } }
+        func performDrop(info: DropInfo) -> Bool {
+            model.dropTarget = nil
+            if let folder { return model.dropDragged(on: folder) }
+            if let role { return model.dropDragged(onRole: role) }
+            return false
+        }
     }
 }
 
