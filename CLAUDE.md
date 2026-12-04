@@ -65,3 +65,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.0.5, publiée le 04/12/2026** : clic droit fiable sur le classement (`selectedVerdict` lit la ligne tant que le détail n'est pas relu) : « Ce n'est pas de la publicité » sur une pub, « C'est un message légitime » sur un suspect ; contour du dossier visé tenu par le modèle (`dropTarget`, `DropDelegate`). Clic droit validé par Stéphan le 04/12/2026. Constaté avec lui : pas de contour sur le dossier d'où vient le message (voulu, la Réception pour Publicités et Suspects).
 
 **v1.0.6, publiée le 04/12/2026** : client par défaut : macOS refuse `setDefaultApplication` aux applis du bac à sable (permErr -54) ; MAiLS l'explique et propose « Ouvrir Mail » (`UI/DefaultClient.swift`). Contour du dossier visé pendant un glisser tenu par le modèle (`dropTarget`, `DropDelegate`).
+
+**v1.0.7, publiée le 04/12/2026** : un message ouvert dans la liste est marqué comme lu (`open` dans `App/AppModel.swift`, via `toggleRead`) ; les modes gardent leur règle.
