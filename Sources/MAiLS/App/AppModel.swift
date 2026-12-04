@@ -1007,6 +1007,8 @@ final class AppModel {
                 let readable = await Task.detached(priority: .userInitiated) { ReadableMessage.make(from: bytes) }.value
                 guard let self, !Task.isCancelled, self.selectedUID == uid, self.messageFolderID == folderID else { return }
                 self.reader = .ready(readable, summary)
+                // Comme dans Apple Mail : un message ouvert est lu (M le remet en non lu).
+                if !summary.flags.contains(.seen), !self.hasBulk, self.selectedMessage?.uid == uid { self.toggleRead() }
                 self.prepareInsights(readable, uid: uid)
                 await self.examine(readable, folderID: folderID, uid: uid)
             } catch is CancellationError {
