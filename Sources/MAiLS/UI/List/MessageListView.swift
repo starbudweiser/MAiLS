@@ -202,6 +202,7 @@ struct MessageListView: NSViewRepresentable {
             menu.addItem(.separator())
             if model.canUnsubscribe { item(L("filter.unsubscribe"), #selector(unsubscribe)) }
             if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
+            if model.selectedIsSuspect { item(L("filter.alert.legit"), #selector(markSafe)) }
             item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
         }
 
@@ -287,6 +288,7 @@ struct MessageListView: NSViewRepresentable {
         @objc private func unsubscribe() { model.unsubscribe() }
         @objc private func block() { model.requestBlock() }
         @objc private func toggleAd() { model.toggleAd() }
+        @objc private func markSafe() { model.judge(.normal) }
 
         private func summary(at row: Int) -> MessageSummary? {
             pages[row / Self.pageSize]?[safe: row % Self.pageSize]

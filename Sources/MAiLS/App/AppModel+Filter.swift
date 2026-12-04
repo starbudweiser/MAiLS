@@ -46,7 +46,10 @@ extension AppModel {
 
     var isSuspectOpen: Bool { filterDetail?.verdict == .suspect }
     var linksDisabled: Bool { isSuspectOpen && filterSettings.disableLinks }
-    var selectedIsAd: Bool { filterDetail?.verdict == .ad }
+    /// Classement du message choisi : celui de la ligne tant que le détail n'est pas relu (clic droit juste après le choix).
+    var selectedVerdict: Verdict? { filterDetail?.verdict ?? selectedMessage?.verdict }
+    var selectedIsAd: Bool { selectedVerdict == .ad }
+    var selectedIsSuspect: Bool { selectedVerdict == .suspect }
 
     /// Adresse du message choisi, si elle peut être bloquée (pas la sienne).
     var senderToBlock: String? {
