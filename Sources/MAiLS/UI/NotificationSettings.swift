@@ -91,7 +91,7 @@ struct NotificationSettingsTab: View {
     }
 
     private func toggle(_ label: String, _ value: Binding<Bool>) -> some View {
-        Toggle(label, isOn: value).labelsHidden().toggleStyle(.switch).tint(Theme.green)
+        Toggle(label, isOn: value).labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
     }
 
     private func row<Content: View>(_ title: String, hint: String? = nil, @ViewBuilder content: () -> Content) -> some View {

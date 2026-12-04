@@ -52,7 +52,7 @@ struct SettingsView: View {
                     Text(L("thread.group"))
                     Spacer()
                     Toggle(L("thread.group"), isOn: Binding(get: { model.groupThreads }, set: { model.groupThreads = $0 }))
-                        .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
                 }
             }
             group(L("colors.title")) { ColorSettingsRows() }
@@ -65,7 +65,7 @@ struct SettingsView: View {
                     Toggle(L("upd.autoShort"), isOn: $auto)
                         .labelsHidden()
                         .toggleStyle(.switch)
-                        .tint(Theme.green)
+                        .tint(ColorStyle.switchTint)
                         .onChange(of: auto) { _, on in updater.autoCheck = on }
                 }
                 if case .available(let version) = updater.state {
@@ -108,7 +108,7 @@ struct SettingsView: View {
             }
             Spacer()
             Toggle(L("badge.enable"), isOn: Binding(get: { badge.enabled }, set: { badge.setEnabled($0) }))
-                .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
         }
         .onAppear { badge.refresh() }
         if badge.enabled {

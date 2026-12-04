@@ -93,7 +93,7 @@ struct FilterSettingsTab: View {
 
     private func toggle(_ key: WritableKeyPath<FilterSettings, Bool>, _ label: String) -> some View {
         Toggle(L(label), isOn: Binding(get: { model.filterSettings[keyPath: key] }, set: { value in change { $0[keyPath: key] = value } }))
-            .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+            .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
     }
 
     private var folderMenu: some View {

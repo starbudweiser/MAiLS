@@ -122,7 +122,7 @@ struct AgentSettingsTab: View {
             described(key)
             Spacer(minLength: 12)
             Toggle(L("\(key).title"), isOn: Binding(get: { agent.permissions[keyPath: path] }, set: { agent.permissions[keyPath: path] = $0 }))
-                .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
         }
     }
 

@@ -28,6 +28,16 @@ enum ColorStyle: String, CaseIterable {
         if self == .matte { return (Color(nsColor: Theme.hex(Hue.blue.pastel)), Color(nsColor: Theme.hex(0x14233A))) }
         return (Hue.blue.trait.opacity(0.18), Hue.blue.trait)
     }
+
+    /// Bouton qui détruit ou bloque : même traitement que le bouton principal, en rouge.
+    var destructive: (fill: Color, ink: Color) {
+        let red = Hue.all[4]
+        if self == .matte { return (Color(nsColor: Theme.hex(red.pastel)), Color(nsColor: Theme.hex(0x3A1614))) }
+        return (red.trait.opacity(0.18), red.trait)
+    }
+
+    /// Interrupteurs allumés : vert pastel, jamais le vert vif du système.
+    static let switchTint = Color(nsColor: Theme.hex(Hue.all[5].pastel))
 }
 
 private struct Hue {

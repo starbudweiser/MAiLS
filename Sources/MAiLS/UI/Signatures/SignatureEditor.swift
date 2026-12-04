@@ -245,7 +245,7 @@ struct SignatureEditor: View {
             Text(L("sig.anim.enable")).font(Theme.font(12.5)).foregroundStyle(Theme.text)
             Spacer()
             Toggle(L("sig.anim.enable"), isOn: Binding(get: { content.recipe.isAnimated }, set: { model.draft?.content.recipe.animated = $0 }))
-                .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
         }
         note("sig.anim.what.\(layout.rawValue)")
         note("sig.anim.note")

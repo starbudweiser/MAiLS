@@ -3,8 +3,8 @@ import SwiftUI
 import WebKit
 
 /// Affichage « original » d'un message : HTML déjà nettoyé par `HTMLSanitizer`, dans une vue web **sans JavaScript**, sans stockage,
-/// avec **tout chargement distant bloqué** (règle de contenu WebKit) en plus de la politique CSP du document. Les liens ne s'ouvrent
-/// qu'après confirmation, adresse réelle affichée.
+/// avec **tout chargement distant bloqué** (règle de contenu WebKit) en plus de la politique CSP du document. Un clic sur un lien
+/// l'ouvre dans le navigateur, sauf dans un message suspect quand le réglage les coupe.
 struct OriginalWebView: NSViewRepresentable {
     let html: String
     /// Faux pour un message suspect : un clic sur un lien reste sans effet.
@@ -82,7 +82,7 @@ struct OriginalWebView: NSViewRepresentable {
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
-                if linksEnabled { confirmAndOpen(url) }
+                if linksEnabled { open(url) }
                 return .cancel
             }
             // Seul le document injecté peut se charger.
@@ -90,14 +90,9 @@ struct OriginalWebView: NSViewRepresentable {
             return .cancel
         }
 
-        private func confirmAndOpen(_ url: URL) {
+        private func open(_ url: URL) {
             guard let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return }
-            let alert = NSAlert()
-            alert.messageText = L("reader.openLink.title")
-            alert.informativeText = url.absoluteString
-            alert.addButton(withTitle: L("reader.openLink.open"))
-            alert.addButton(withTitle: L("reader.openLink.cancel"))
-            if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
+            NSWorkspace.shared.open(url)
         }
     }
 }

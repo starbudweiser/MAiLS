@@ -25,9 +25,6 @@
 "reader.blocked" = "%d immagini remote bloccate";
 "reader.trackers" = "%d tracciatori bloccati";
 "reader.truncated" = "Messaggio troncato: struttura troppo complessa.";
-"reader.openLink.title" = "Aprire questo link nel browser?";
-"reader.openLink.cancel" = "Annulla";
-"reader.openLink.open" = "Apri";
 "reader.noText" = "Questo messaggio non contiene testo.";
 "status.needsPassword" = "Account da configurare";
 "status.connecting" = "Connessione…";

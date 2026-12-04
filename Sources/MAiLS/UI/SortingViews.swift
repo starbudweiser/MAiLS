@@ -81,7 +81,7 @@ struct SortingSettingsTab: View {
                     described("sort.enable")
                     Spacer(minLength: 12)
                     Toggle(L("sort.enable.title"), isOn: Binding(get: { sorting.enabled }, set: { sorting.enabled = $0 }))
-                        .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {

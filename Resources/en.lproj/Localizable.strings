@@ -25,9 +25,6 @@
 "reader.blocked" = "%d remote images blocked";
 "reader.trackers" = "%d trackers blocked";
 "reader.truncated" = "Message truncated: structure too complex.";
-"reader.openLink.title" = "Open this link in your browser?";
-"reader.openLink.cancel" = "Cancel";
-"reader.openLink.open" = "Open";
 "reader.noText" = "This message has no text.";
 "status.needsPassword" = "Account needs setup";
 "status.connecting" = "Connecting…";

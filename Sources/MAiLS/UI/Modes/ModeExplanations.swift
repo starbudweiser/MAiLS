@@ -108,7 +108,7 @@ struct ModeSettingsTab: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Toggle(L("modes.enable", mode.title), isOn: Binding(
                         get: { model.modes.enabled.contains(mode) }, set: { model.setModeEnabled(mode, $0) }))
-                        .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 14)
                 .surface(Theme.card, radius: Theme.R.capsule)

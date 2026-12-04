@@ -71,7 +71,7 @@ struct FlatButtonStyle: ButtonStyle {
         configuration.label
             .labelStyle(ScaledIconLabelStyle(base: compact ? 12 : 13))
             .font(Theme.font(compact ? 12 : 13, .medium))
-            .foregroundStyle(kind == .secondary ? Theme.text : kind == .primary ? ColorPrefs.shared.style(zone).primary.ink : Color.white)
+            .foregroundStyle(kind == .secondary ? Theme.text : kind == .primary ? ColorPrefs.shared.style(zone).primary.ink : ColorPrefs.shared.style(zone).destructive.ink)
             .lineLimit(1)
             .padding(.horizontal, compact ? 11 : 16)
             .frame(height: compact ? 30 : 34)
@@ -85,7 +85,7 @@ struct FlatButtonStyle: ButtonStyle {
         switch kind {
         case .secondary: Theme.floatingControl
         case .primary: ColorPrefs.shared.style(zone).primary.fill
-        case .destructive: Theme.destructiveFill
+        case .destructive: ColorPrefs.shared.style(zone).destructive.fill
         }
     }
 }

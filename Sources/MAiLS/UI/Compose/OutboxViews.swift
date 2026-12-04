@@ -173,7 +173,7 @@ struct SendingSettingsTab: View {
                     label("settings.send.reminder", "settings.send.reminder.detail")
                     Spacer(minLength: 12)
                     Toggle(L("settings.send.reminder"), isOn: Binding(get: { compose.remindAttachment }, set: { compose.remindAttachment = $0 }))
-                        .labelsHidden().toggleStyle(.switch).tint(Theme.green)
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
             }
