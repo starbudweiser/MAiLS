@@ -592,7 +592,7 @@
 "default.is" = "MAiLS apre i link «mailto:».";
 "default.today" = "Attualmente: %@. macOS chiederà conferma.";
 "default.choose" = "Scegli MAiLS…";
-"default.failed" = "macOS ha rifiutato. Scegli MAiLS in Mail › Impostazioni › Generali.";
+"default.failed" = "macOS lo consente solo da Mail: scegli MAiLS in Mail › Impostazioni › Generali.";
 "default.nosend.title" = "Link «mailto:»";
 "default.nosend.detail" = "Aprono un messaggio da rileggere prima di inviarlo.";
 "mailto.title" = "Scrivi un messaggio";
@@ -1021,3 +1021,4 @@
 "sig.export.mailSubject" = "Firma «%@»";
 "reader.images.loading" = "Caricamento immagini…";
 "reader.images.help" = "Fai clic per mostrare le immagini. Il mittente potrà sapere che hai aperto questo messaggio.";
+"default.openMail" = "Apri Mail";

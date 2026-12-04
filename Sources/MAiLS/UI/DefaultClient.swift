@@ -6,6 +6,8 @@ import SwiftUI
 struct DefaultClientRows: View {
     @State private var current: URL?
     @State private var failure: String?
+    /// Erreur exacte rendue par macOS, montrée en bulle d'aide (et dans le journal) pour comprendre un refus.
+    @State private var failureDetail: String?
 
     private var isDefault: Bool { current?.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL }
 
@@ -18,9 +20,17 @@ struct DefaultClientRows: View {
                         : L("default.today", current.map { FileManager.default.displayName(atPath: $0.path) } ?? "—")))
                         .font(Theme.font(11)).foregroundStyle(failure == nil ? Theme.textMuted : Theme.warning)
                         .fixedSize(horizontal: false, vertical: true)
+                        .help(failureDetail ?? "")
                 }
                 Spacer(minLength: 12)
                 if isDefault { Pill(text: "✓ " + Brand.name, color: Theme.success) }
+                else if failure != nil, let mail = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.mail") {
+                    // macOS refuse ce réglage aux applications du bac à sable : il se fait dans Mail.
+                    Button(L("default.openMail")) {
+                        NSWorkspace.shared.openApplication(at: mail, configuration: NSWorkspace.OpenConfiguration())
+                    }
+                    .buttonStyle(FlatButtonStyle())
+                }
                 else { Button(L("default.choose")) { choose() }.buttonStyle(FlatButtonStyle()) }
             }
             .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
@@ -45,7 +55,11 @@ struct DefaultClientRows: View {
         failure = nil
         Task {
             do { try await NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "mailto") }
-            catch { failure = L("default.failed") }
+            catch {
+                let ns = error as NSError
+                failureDetail = "\(ns.domain) \(ns.code) : \(ns.localizedDescription) \(ns.userInfo)"
+                failure = L("default.failed")
+            }
             refresh()
         }
     }
