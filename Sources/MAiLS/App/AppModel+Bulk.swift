@@ -99,6 +99,42 @@ extension AppModel {
         return true
     }
 
+    /// Boîtes communes (« Réception », « Envoyés » de tous les comptes) : chaque message va dans le dossier de ce rôle de son compte.
+    private func droppable(onRole role: String) -> [(row: MessageSummary, folder: Int64)] {
+        guard !showSignatures else { return [] }
+        return draggedMessages.compactMap { row in
+            guard let folder = folderID(of: row), let account = accountID(ofFolder: folder),
+                  let goal = foldersByAccount[account]?.first(where: { $0.role == role }), goal.id != folder
+            else { return nil }
+            return (row, folder)
+        }
+    }
+
+    func canDrop(onRole role: String) -> Bool { !droppable(onRole: role).isEmpty }
+
+    @discardableResult
+    func dropDragged(onRole role: String) -> Bool {
+        let rows = droppable(onRole: role).map(\.row)
+        guard !rows.isEmpty else { return false }
+        draggedMessages = []
+        if role == "inbox" { trustRestored(rows, from: messageFolderID) }
+        if hasBulk || rows.contains(where: { $0.uid == selectedMessage?.uid && folderID(of: $0) == messageFolderID }) {
+            advanceSelection = true
+            clearSelection()
+        }
+        Task {
+            var ids: [Int64] = []
+            for (source, uids) in await bulkUIDs(rows) {
+                guard let account = accountID(ofFolder: source), let session = sessions[account],
+                      let goal = foldersByAccount[account]?.first(where: { $0.role == role })
+                else { continue }
+                ids += (try? await session.perform(.move(to: goal.path), folderID: source, uids: uids, delay: Self.undoDelay)) ?? []
+            }
+            await keepUndoable(ids)
+        }
+        return true
+    }
+
     func toggleReadBulk() {
         let read = !bulkIsRead
         let rows = bulk

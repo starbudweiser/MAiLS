@@ -148,6 +148,7 @@ private struct UnifiedRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(MessageDrop(role: role.rawValue))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -357,6 +358,7 @@ private struct JumpResultRow: View {
         }
         .buttonStyle(.plain)
         .modifier(RowChrome(selected: highlighted, hovering: false, height: Theme.M.doubleRow))
+        .modifier(MessageDrop(folder: folder))
         .help(folder.displayPath)
     }
 }
@@ -489,13 +491,23 @@ private struct RowChrome: ViewModifier {
 /// Un dossier de la barre accepte les messages glissés depuis la liste ; il s'entoure de la couleur d'accent quand on le survole.
 private struct MessageDrop: ViewModifier {
     @Environment(AppModel.self) private var model
-    let folder: FolderSummary?
+    var folder: FolderSummary?
+    /// Boîte commune : le dossier de ce rôle dans le compte de chaque message.
+    var role: String?
+    /// Dossier replié de l'arbre : il s'ouvre si l'on s'y attarde en glissant, comme dans le Finder.
+    var expand: (() -> Void)?
     @State private var targeted = false
+
+    private var accepts: Bool {
+        if let folder { return model.canDrop(on: folder) }
+        if let role { return model.canDrop(onRole: role) }
+        return false
+    }
 
     func body(content: Content) -> some View {
         content
             .overlay {
-                if targeted, let folder, model.canDrop(on: folder) {
+                if targeted, accepts {
                     RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous)
                         .strokeBorder(Theme.accent, lineWidth: 2)
                         .padding(.horizontal, 10)
@@ -503,8 +515,14 @@ private struct MessageDrop: ViewModifier {
                 }
             }
             .onDrop(of: [.plainText], isTargeted: $targeted) { _ in
-                guard let folder else { return false }
-                return model.dropDragged(on: folder)
+                if let folder { return model.dropDragged(on: folder) }
+                if let role { return model.dropDragged(onRole: role) }
+                return false
+            }
+            .task(id: targeted) {
+                guard targeted, let expand, !model.draggedMessages.isEmpty else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                if targeted, !Task.isCancelled { expand() }
             }
     }
 }
@@ -617,7 +635,7 @@ private struct TreeRowView: View {
         .padding(.leading, CGFloat(row.depth) * Layout.indent)
         .modifier(RowChrome(selected: selected, hovering: hovering))
         .onHover { hovering = $0 }
-        .modifier(MessageDrop(folder: row.folder))
+        .modifier(MessageDrop(folder: row.folder, expand: row.hasChildren && !row.isExpanded ? { model.toggleExpanded(row.id) } : nil))
         .help(fullPath)
         .contextMenu {
             if let folder = row.folder {
