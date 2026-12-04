@@ -67,3 +67,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.0.6, publiée le 04/12/2026** : client par défaut : macOS refuse `setDefaultApplication` aux applis du bac à sable (permErr -54) ; MAiLS l'explique et propose « Ouvrir Mail » (`UI/DefaultClient.swift`). Contour du dossier visé pendant un glisser tenu par le modèle (`dropTarget`, `DropDelegate`).
 
 **v1.0.7, publiée le 04/12/2026** : un message ouvert dans la liste est marqué comme lu (`open` dans `App/AppModel.swift`, via `toggleRead`) ; les modes gardent leur règle.
+
+**v1.0.8, publiée le 04/12/2026** : les liens `mailto` s'ouvrent toujours dans le panneau d'écriture (`receive` dans `App/AppModel+Compose.swift`) ; un brouillon ouvert est enregistré, un lien reçu au lancement attend `pendingMailto`. La fiche de secours (compte sans serveur d'envoi) est élargie et son texte corrigé.
