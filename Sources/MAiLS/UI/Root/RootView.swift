@@ -87,14 +87,7 @@ struct RootView: View {
             KeyMonitor.install(model)
             await model.start()
         }
-        .onOpenURL { url in if let link = Mailto(url) {
-                // Avec un serveur d'envoi connu, le lien ouvre un message prêt à relire ; sinon la fiche à copier.
-                if model.canCompose, let account = model.account, model.smtpEndpoint(for: account) != nil {
-                    model.writeMessage(to: (link.to + link.cc).joined(separator: ", "), subject: link.subject, body: link.body)
-                } else {
-                    model.mailto = (link, url)
-                }
-            } }
+        .onOpenURL { url in if let link = Mailto(url) { model.receive(link, url: url) } }
     }
 
     private var content: some View {

@@ -596,7 +596,7 @@
 "default.nosend.title" = "Link «mailto:»";
 "default.nosend.detail" = "Aprono un messaggio da rileggere prima di inviarlo.";
 "mailto.title" = "Scrivi un messaggio";
-"mailto.subtitle" = "MAiLS non può inviare per ora: nessun server di invio è disponibile. Copia l’indirizzo o continua in Mail.";
+"mailto.subtitle" = "Nessun server in uscita è configurato per questo account. Copia l’indirizzo o continua in Mail.";
 "mailto.subject" = "Oggetto";
 "mailto.body" = "Testo";
 "mailto.copy" = "Copia indirizzo";

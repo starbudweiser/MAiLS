@@ -596,7 +596,7 @@
 "default.nosend.title" = "“mailto:” links";
 "default.nosend.detail" = "They open a message for you to review before sending.";
 "mailto.title" = "Write a message";
-"mailto.subtitle" = "MAiLS cannot send right now: no outgoing server is available. Copy the address or carry on in Mail.";
+"mailto.subtitle" = "No outgoing server is set up for this account. Copy the address or continue in Mail.";
 "mailto.subject" = "Subject";
 "mailto.body" = "Text";
 "mailto.copy" = "Copy address";

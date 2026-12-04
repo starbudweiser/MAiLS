@@ -596,7 +596,7 @@
 "default.nosend.title" = "Enlaces «mailto:»";
 "default.nosend.detail" = "Abren un mensaje para revisarlo antes de enviarlo.";
 "mailto.title" = "Escribir un mensaje";
-"mailto.subtitle" = "MAiLS no puede enviar por ahora: no hay ningún servidor de salida disponible. Copie la dirección o continúe en Mail.";
+"mailto.subtitle" = "No hay ningún servidor de salida configurado para esta cuenta. Copia la dirección o continúa en Mail.";
 "mailto.subject" = "Asunto";
 "mailto.body" = "Texto";
 "mailto.copy" = "Copiar dirección";

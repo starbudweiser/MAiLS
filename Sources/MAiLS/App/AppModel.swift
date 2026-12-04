@@ -72,6 +72,8 @@ final class AppModel {
     var exporting = false
     /// Lien « mailto: » reçu, montré dans une fiche.
     var mailto: (link: Mailto, url: URL)?
+    /// Lien « mailto: » reçu avant que les comptes soient chargés (MAiLS lancée par le lien).
+    var pendingMailto: (link: Mailto, url: URL)?
     var exported: URL?
     var readerIsReady: Bool { if case .ready = reader { true } else { false } }
     @ObservationIgnored private(set) lazy var agent = AgentModel(secrets: secrets)
@@ -169,7 +171,7 @@ final class AppModel {
     private var openTask: Task<Void, Never>?
     private var openFolderTask: Task<Void, Never>?
     private var deferFolderOpen = false
-    private var started = false
+    var started = false
 
     init(store: MailStore, bodyCache: BodyCache, secrets: KeychainSecretStore) {
         self.store = store
@@ -253,6 +255,10 @@ final class AppModel {
         loadOutbox()
         observeStore()
         watchLater()
+        if let pending = pendingMailto {
+            pendingMailto = nil
+            receive(pending.link, url: pending.url)
+        }
     }
 
     /// Essais seulement : `MAILS_DEV_ACCOUNT` et `MAILS_DEV_ACCOUNT2` (`hôte:port:utilisateur:mot-de-passe`), honorés

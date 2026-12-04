@@ -596,7 +596,7 @@
 "default.nosend.title" = "Liens « mailto: »";
 "default.nosend.detail" = "Ils ouvrent un message à relire avant de l’envoyer.";
 "mailto.title" = "Écrire un message";
-"mailto.subtitle" = "MAiLS ne peut pas envoyer pour l’instant : aucun serveur d’envoi n’est disponible. Copiez l’adresse ou continuez dans Mail.";
+"mailto.subtitle" = "Aucun serveur d’envoi n’est réglé pour ce compte. Copie l’adresse ou continue dans Mail.";
 "mailto.subject" = "Objet";
 "mailto.body" = "Texte";
 "mailto.copy" = "Copier l’adresse";

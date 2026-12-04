@@ -72,12 +72,12 @@ struct MailtoSheet: View {
     let url: URL
 
     var body: some View {
-        SignatureSheet(title: L("mailto.title"), subtitle: L("mailto.subtitle"), width: 520, onClose: close) {
+        SignatureSheet(title: L("mailto.title"), subtitle: L("mailto.subtitle"), width: 640, onClose: close) {
             VStack(spacing: 5) {
                 line(L("reader.to"), link.to.joined(separator: ", "))
                 if !link.cc.isEmpty { line(L("reader.cc"), link.cc.joined(separator: ", ")) }
                 if !link.subject.isEmpty { line(L("mailto.subject"), link.subject) }
-                if !link.body.isEmpty { line(L("mailto.body"), String(link.body.prefix(600))) }
+                if !link.body.isEmpty { line(L("mailto.body"), String(link.body.prefix(2000))) }
             }
             HStack(spacing: 8) {
                 Button(L("mailto.copy")) {
@@ -102,7 +102,7 @@ struct MailtoSheet: View {
     private func line(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label).font(Theme.font(11)).foregroundStyle(Theme.textMuted).frame(width: 60, alignment: .leading)
-            Text(value).font(Theme.font(12.5)).foregroundStyle(Theme.textStrong).textSelection(.enabled).lineLimit(6)
+            Text(value).font(Theme.font(12.5)).foregroundStyle(Theme.textStrong).textSelection(.enabled).lineLimit(14)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10).padding(.vertical, 7)

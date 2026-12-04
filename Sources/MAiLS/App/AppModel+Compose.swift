@@ -85,6 +85,20 @@ extension AppModel {
     /// Compte d'envoi du message en cours d'écriture.
     var composeAccount: AccountConfig? { accounts.first { $0.secretKey == compose.draft?.accountKey } ?? account }
 
+    /// Un lien « mailto: » ouvre un message prêt à relire dans le panneau d'écriture. Un brouillon déjà ouvert est
+    /// enregistré sur ce Mac et revient au prochain « Écrire ». La fiche à copier ne sert que sans serveur d’envoi.
+    func receive(_ link: Mailto, url: URL) {
+        guard started, !accounts.isEmpty else { pendingMailto = (link, url); return }
+        if showSignatures { closeSignatures() }
+        if compose.isOpen { closeCompose() }
+        let sender = account ?? accounts.first
+        if let sender, smtpEndpoint(for: sender) != nil {
+            writeMessage(to: (link.to + link.cc).joined(separator: ", "), subject: link.subject, body: link.body)
+        } else {
+            mailto = (link, url)
+        }
+    }
+
     func writeMessage(to recipients: String = "", subject: String = "", body: String = "", signature: Int64? = nil) {
         guard canCompose else { return }
         var draft = Draft()
