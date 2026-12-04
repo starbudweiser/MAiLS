@@ -87,4 +87,21 @@ private struct EchoMailbox: AgentMailbox {
         #expect(await mail(rights).call("archive_messages", arguments: ["folder": .string("INBOX"), "uids": .numbers([1])]).isError)
         #expect(await mail(rights).tools().contains { $0.name.contains("delete") || $0.name.contains("send") } == false)
     }
+
+    @Test func theRawSourceIsReadOnlyInVisibleFolders() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("agent-\(UUID().uuidString).db").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let store = try MailStore(path: path)
+        let account = try await store.ensureAccount(label: "a", host: "h", port: 993, username: "u")
+        _ = try await store.ensureFolder(accountID: account, path: "INBOX", role: "inbox")
+        _ = try await store.ensureFolder(accountID: account, path: "Private", role: nil)
+        let raw = Array("From: alerte@linkedin.com\r\nSubject: Offres\r\n\r\n<a href=\"https://x\">Poste</a>".utf8)
+        let rights: AgentPermissions = { var r = AgentPermissions(); r.enabled = true; return r }()
+        let mail = AgentMail(store: store, accountID: account, host: .init(
+            permissions: { rights }, bytes: { _, _ in raw }, perform: { _, _, _ in 0 }, confirm: { _ in false }, log: { _ in }))
+        #expect(await mail.tools().map(\.name).contains("read_message_source"))
+        let reply = await mail.call("read_message_source", arguments: ["folder": .string("INBOX"), "uid": .number(7)])
+        #expect(!reply.isError && reply.text.contains(Data(raw).base64EncodedString()))
+        #expect(await mail.call("read_message_source", arguments: ["folder": .string("Private"), "uid": .number(7)]).isError)
+    }
 }
