@@ -8,6 +8,8 @@ public struct SanitizedHTML: Sendable, Equatable {
     public var trackingPixels: Int
     /// Serveurs d'où venaient ces images, sans doublon.
     public var trackers: [Tracker] = []
+    /// Adresses des images distantes retirées, pour les afficher sur demande (sans doublon, 100 au plus).
+    public var remoteImages: [String] = []
 }
 
 public struct Tracker: Sendable, Equatable, Identifiable {
@@ -42,9 +44,13 @@ public enum HTMLSanitizer {
         return nil
     }
 
-    public static func sanitize(_ html: String, inlineImages: [String: InlineImage] = [:]) -> SanitizedHTML {
+    /// `remoteImages` : images distantes déjà téléchargées à la demande de l'utilisateur, par adresse (voir `remoteURL`).
+    public static func sanitize(
+        _ html: String, inlineImages: [String: InlineImage] = [:], remoteImages: [String: InlineImage] = [:]
+    ) -> SanitizedHTML {
         var out = ""
         var blocked = 0
+        var remote: [String] = []
         var trackers = 0
         var sources: [Tracker] = []
         var skipTag: String?
@@ -104,8 +110,11 @@ public enum HTMLSanitizer {
                         } else { continue }
                     } else if lower.hasPrefix("data:image/"), isSafeRaster(String(lower.dropFirst(5).prefix { $0 != ";" && $0 != "," })) {
                         rendered += " src=\"\(escapeAttribute(src))\""
+                    } else if let url = remoteURL(src), let image = remoteImages[url], isSafeRaster(image.mime) {
+                        rendered += " src=\"data:\(image.mime);base64,\(Data(image.data).base64EncodedString())\""
                     } else {
                         blocked += 1
+                        if let url = remoteURL(src), remote.count < 100, !remote.contains(url) { remote.append(url) }
                         continue
                     }
                 }
@@ -124,7 +133,18 @@ public enum HTMLSanitizer {
             <style>:root{color-scheme:light}body{margin:16px;font:14px/1.5 -apple-system,sans-serif;color:#111;background:#fff;word-wrap:break-word}\
             img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style></head><body>\(out)</body></html>
             """
-        return SanitizedHTML(html: page, blockedRemote: blocked, trackingPixels: trackers, trackers: sources)
+        return SanitizedHTML(html: page, blockedRemote: blocked, trackingPixels: trackers, trackers: sources, remoteImages: remote)
+    }
+
+    /// Adresse d'une image distante qu'on accepte de télécharger : https seulement (http et `//` passent en https).
+    public static func remoteURL(_ src: String) -> String? {
+        var text = src.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("//") { text = "https:" + text }
+        guard var parts = URLComponents(string: text), let scheme = parts.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = parts.host, !host.isEmpty
+        else { return nil }
+        parts.scheme = "https"
+        return parts.url?.absoluteString
     }
 
     /// Message sans HTML : le texte est présenté tel quel dans la même enveloppe protégée.

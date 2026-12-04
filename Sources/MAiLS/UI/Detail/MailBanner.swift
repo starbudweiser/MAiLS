@@ -72,7 +72,17 @@ struct MailBanner: View {
             .buttonStyle(.plain)
             .disabled(message.trackers.isEmpty)
         }
-        if message.blockedRemoteCount > 0 { Pill(text: L("reader.blocked", message.blockedRemoteCount), color: Theme.warning) }
+        if message.blockedRemoteCount > 0 {
+            // Un clic télécharge les images ; l'expéditeur peut alors savoir que le message a été ouvert.
+            Button { model.showRemoteImages() } label: {
+                Pill(text: model.loadingRemoteImages ? L("reader.images.loading") : L("reader.blocked", message.blockedRemoteCount),
+                     color: Theme.warning)
+            }
+            .buttonStyle(.plain)
+            .disabled(message.remoteImages.isEmpty || model.loadingRemoteImages)
+            .help(L("reader.images.help"))
+            .accessibilityHint(L("reader.images.help"))
+        }
         if message.truncated { Pill(text: L("reader.truncated"), color: Theme.warning) }
     }
 

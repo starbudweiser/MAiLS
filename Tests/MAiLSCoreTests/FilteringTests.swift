@@ -181,6 +181,15 @@ struct FilterStoreTests {
         #expect(Set(existing[rig.inbox] ?? []) == [4, 5])  // rien n'a encore été mis en file
     }
 
+    @Test func adresseDeConfiancePasseOutreLeBlocageDuDomaine() async throws {
+        let rig = try await makeRig()
+        try await rig.store.block([BlockedSender(pattern: "@autre.example", action: .trash)], now: 10)
+        try await rig.store.trust("zoe@autre.example")  // sortie des Indésirables à la main
+        try await rig.store.upsert([message(5, from: "zoe@autre.example", subject: "Encore", at: 20),
+                                    message(6, from: "max@autre.example", subject: "Lui", at: 21)], folderID: rig.inbox)
+        #expect(try await rig.store.runFilter(accountID: rig.account) == [FilterMove(folderID: rig.inbox, target: "Trash", uids: [6])])
+    }
+
     @Test func onNeSeBloquePasSoiMeme() async throws {
         let rig = try await makeRig()
         #expect(try await rig.store.block([BlockedSender(pattern: "moi@icloud.com"), BlockedSender(pattern: "x@y.example")]) == 1)

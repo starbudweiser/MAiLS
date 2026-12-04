@@ -51,6 +51,9 @@ struct MessageListView: NSViewRepresentable {
         table.backgroundColor = .clear
         table.allowsEmptySelection = true
         table.allowsMultipleSelection = true
+        // Glisser des messages vers un dossier de la barre latérale ; hors de MAiLS, on n'emporte que leur sujet.
+        table.setDraggingSourceOperationMask(.move, forLocal: true)
+        table.setDraggingSourceOperationMask(.copy, forLocal: false)
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
         table.setAccessibilityLabel(L("folder.inbox"))
@@ -341,6 +344,26 @@ struct MessageListView: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { MessageRowView() }
+
+        // MARK: Glisser-déposer
+
+        func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+            guard let s = summary(at: row) else { return nil }
+            let item = NSPasteboardItem()
+            item.setString(s.subject, forType: .string)
+            return item
+        }
+
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint,
+                       forRowIndexes rowIndexes: IndexSet) {
+            model.draggedMessages = rowIndexes.compactMap { summary(at: $0) }
+        }
+
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint,
+                       operation: NSDragOperation) {
+            // Le dépôt sur un dossier est traité juste avant ; on oublie ensuite les messages glissés.
+            DispatchQueue.main.async { [model] in model.draggedMessages = [] }
+        }
 
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !suppressSelection, let table else { return }

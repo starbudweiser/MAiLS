@@ -32,12 +32,16 @@ struct WindowConfigurator: NSViewRepresentable {
             window.titlebarSeparatorStyle = .none
             window.isMovableByWindowBackground = false
             window.minSize = NSSize(width: 1100, height: 640)
-            window.setContentSize(NSSize(width: 1180, height: 760))
+            window.setContentSize(Self.savedSize(fitting: window))
             window.centerOnPointerScreen()
             let center = NotificationCenter.default
             for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
                          NSWindow.didExitFullScreenNotification] {
                 center.addObserver(self, selector: #selector(windowChanged), name: name, object: window)
+            }
+            // Fin d'un redimensionnement à la souris, ou changement d'un coup (bouton vert, menu Fenêtre).
+            for name in [NSWindow.didEndLiveResizeNotification, NSWindow.didResizeNotification] {
+                center.addObserver(self, selector: #selector(saveSize), name: name, object: window)
             }
             // macOS remet parfois la barre à sa hauteur sans prévenir : on surveille son cadre.
             if let container = window.standardWindowButton(.closeButton)?.superview?.superview {
@@ -48,6 +52,24 @@ struct WindowConfigurator: NSViewRepresentable {
                 self?.placeButtons()
                 self?.window?.makeFirstResponder(nil)  // aucun champ n'a le clavier à l'ouverture
             }
+        }
+
+        /// Seule la taille est retenue d'une ouverture à l'autre ; la fenêtre s'ouvre toujours centrée.
+        private static let sizeKey = "windowContentSize"
+
+        static func savedSize(fitting window: NSWindow) -> NSSize {
+            let fallback = NSSize(width: 1180, height: 760)
+            guard let text = UserDefaults.standard.string(forKey: sizeKey) else { return fallback }
+            let saved = NSSizeFromString(text)
+            guard saved.width > 0, saved.height > 0 else { return fallback }
+            let area = (NSScreen.main ?? window.screen)?.visibleFrame.size ?? saved
+            return NSSize(width: min(max(saved.width, window.minSize.width), area.width),
+                          height: min(max(saved.height, window.minSize.height), area.height - 28))
+        }
+
+        @objc private func saveSize() {
+            guard let window, !window.inLiveResize, !window.styleMask.contains(.fullScreen) else { return }
+            UserDefaults.standard.set(NSStringFromSize(window.contentRect(forFrameRect: window.frame).size), forKey: Self.sizeKey)
         }
 
         @objc private func windowChanged() {

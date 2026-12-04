@@ -1019,3 +1019,5 @@
 "sig.export.saved" = "File saved.";
 "sig.export.failed" = "Could not save: %@";
 "sig.export.mailSubject" = "Signature “%@”";
+"reader.images.loading" = "Loading images…";
+"reader.images.help" = "Click to show the images. The sender may be able to tell you opened this message.";

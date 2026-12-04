@@ -54,6 +54,7 @@ extension AppModel {
         }
         pendingBulkRole = nil
         let rows = bulk
+        if role == "inbox" { trustRestored(rows, from: messageFolderID) }
         Task {
             let found = await bulkUIDs(rows)
             clearSelection()
@@ -64,6 +65,38 @@ extension AppModel {
             }
             await keepUndoable(ids)
         }
+    }
+
+    /// Messages glissés qui peuvent aller dans ce dossier : même compte, autre dossier.
+    private func droppable(on folder: FolderSummary) -> [MessageSummary] {
+        guard !showSignatures, let account = accountID(ofFolder: folder.id) else { return [] }
+        return draggedMessages.filter { row in
+            folderID(of: row).map { $0 != folder.id && accountID(ofFolder: $0) == account } ?? false
+        }
+    }
+
+    func canDrop(on folder: FolderSummary) -> Bool { !droppable(on: folder).isEmpty }
+
+    /// Dépose les messages glissés dans un dossier ; annulable avec Z comme les autres déplacements.
+    @discardableResult
+    func dropDragged(on folder: FolderSummary) -> Bool {
+        let rows = droppable(on: folder)
+        guard !rows.isEmpty, let account = accountID(ofFolder: folder.id), let session = sessions[account] else { return false }
+        draggedMessages = []
+        if folder.role == "inbox" { trustRestored(rows, from: messageFolderID) }
+        // Le message ouvert part avec les autres : la liste passe au suivant, comme après un archivage.
+        if hasBulk || rows.contains(where: { $0.uid == selectedMessage?.uid && folderID(of: $0) == messageFolderID }) {
+            advanceSelection = true
+            clearSelection()
+        }
+        Task {
+            var ids: [Int64] = []
+            for (source, uids) in await bulkUIDs(rows) {
+                ids += (try? await session.perform(.move(to: folder.path), folderID: source, uids: uids, delay: Self.undoDelay)) ?? []
+            }
+            await keepUndoable(ids)
+        }
+        return true
     }
 
     func toggleReadBulk() {

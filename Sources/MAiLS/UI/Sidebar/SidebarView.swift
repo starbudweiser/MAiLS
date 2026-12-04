@@ -486,6 +486,29 @@ private struct RowChrome: ViewModifier {
     }
 }
 
+/// Un dossier de la barre accepte les messages glissés depuis la liste ; il s'entoure de la couleur d'accent quand on le survole.
+private struct MessageDrop: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let folder: FolderSummary?
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if targeted, let folder, model.canDrop(on: folder) {
+                    RoundedRectangle(cornerRadius: Theme.R.row, style: .continuous)
+                        .strokeBorder(Theme.accent, lineWidth: 2)
+                        .padding(.horizontal, 10)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onDrop(of: [.plainText], isTargeted: $targeted) { _ in
+                guard let folder else { return false }
+                return model.dropDragged(on: folder)
+            }
+    }
+}
+
 private struct MainFolderRow: View {
     @Environment(AppModel.self) private var model
     let folder: FolderSummary
@@ -502,6 +525,7 @@ private struct MainFolderRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .modifier(MessageDrop(folder: folder))
         .accessibilityLabel(folder.unreadCount > 0 ? L("sidebar.unread", name, folder.unreadCount) : name)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .contextMenu {
@@ -562,6 +586,7 @@ private struct PinnedRow: View {
         }
         .modifier(RowChrome(selected: selected, hovering: hovering, height: Theme.M.doubleRow))
         .onHover { hovering = $0 }
+        .modifier(MessageDrop(folder: folder))
         .help(folder.displayPath)
     }
 }
@@ -592,6 +617,7 @@ private struct TreeRowView: View {
         .padding(.leading, CGFloat(row.depth) * Layout.indent)
         .modifier(RowChrome(selected: selected, hovering: hovering))
         .onHover { hovering = $0 }
+        .modifier(MessageDrop(folder: row.folder))
         .help(fullPath)
         .contextMenu {
             if let folder = row.folder {

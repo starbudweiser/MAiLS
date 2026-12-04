@@ -129,8 +129,14 @@ private struct ToolbarRow: View {
         @Bindable var model = model
         HStack(spacing: 10) {
             if model.sidebarHidden {
-                AppName()
-                IconButton(symbol: "sidebar.left", label: L("sidebar.show")) { model.toggleSidebar() }
+                // Même nom et même bouton sans cadre que dans le panneau, groupés, un peu à l'écart des capsules.
+                HStack(spacing: 6) {
+                    AppName()
+                    IconButton(symbol: "sidebar.left", label: L("sidebar.show"), size: 30, radius: Theme.R.button, fill: nil) {
+                        model.toggleSidebar()
+                    }
+                }
+                .padding(.trailing, 6)
             }
             if let folder = model.selectedFolder {
                 FolderCapsule(folder: folder).layoutPriority(1)

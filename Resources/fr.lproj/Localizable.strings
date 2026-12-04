@@ -1019,3 +1019,5 @@
 "sig.export.saved" = "Fichier enregistré.";
 "sig.export.failed" = "Enregistrement impossible : %@";
 "sig.export.mailSubject" = "Signature « %@ »";
+"reader.images.loading" = "Chargement des images…";
+"reader.images.help" = "Cliquer pour afficher les images. L'expéditeur pourra savoir que tu as ouvert ce message.";

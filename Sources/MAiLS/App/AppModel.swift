@@ -50,6 +50,8 @@ final class AppModel {
     /// Nombre de lignes de la liste (renseigné par la liste), pour afficher « aucun message ».
     private(set) var listCount = 0
     private(set) var reader: ReaderState = .none
+    /// Images distantes du message ouvert en cours de téléchargement (à la demande de l'utilisateur).
+    private(set) var loadingRemoteImages = false
     private(set) var selectedUID: UInt32?
     private(set) var selectedMessage: MessageSummary?
     /// Déplacements encore annulables (le plus récent en dernier).
@@ -57,7 +59,7 @@ final class AppModel {
     /// Ce qu'un déplacement encore annulable a appris à MAiLS.
     @ObservationIgnored private var lessons: [[Int64]: (sample: SortSample, folder: String)] = [:]
     /// Après un déplacement, la liste choisit le message qui prend la place.
-    private var advanceSelection = false
+    var advanceSelection = false
     /// Temps laissé pour annuler un déplacement avant qu'il parte au serveur.
     static let undoDelay: Duration = .seconds(8)
     var readerMode: ReaderMode = .reading
@@ -88,6 +90,8 @@ final class AppModel {
     var unsubscribedDate: Date?
     /// Sélection multiple (méthodes dans AppModel+Bulk.swift).
     var bulk: [MessageSummary] = []
+    /// Messages glissés depuis la liste, en attente d'être déposés sur un dossier.
+    var draggedMessages: [MessageSummary] = []
     var pendingBulkRole: String?
     var pendingDelete: DeleteRequest?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
@@ -833,6 +837,7 @@ final class AppModel {
               let uid = selectedMessage?.uid
         else { return }
         let row = selectedMessage
+        if role == "inbox", let row { trustRestored([row], from: folderID) }
         advanceSelection = true
         clearSelection()
         Task {
@@ -985,6 +990,7 @@ final class AppModel {
         selectedUID = summary.uid
         selectedMessage = summary
         reader = .loading
+        loadingRemoteImages = false
         filterDetail = nil
         resetInsights()
         unsubscribedDate = nil
@@ -1007,6 +1013,25 @@ final class AppModel {
                 guard let self, self.selectedUID == uid else { return }
                 self.reader = .failed(AccountSession.describeForUser(error))
             }
+        }
+    }
+
+    /// Affiche les images distantes du message ouvert : MAiLS les télécharge, puis refait la page avec elles intégrées.
+    func showRemoteImages() {
+        guard case .ready(let message, let summary) = reader, !message.remoteImages.isEmpty, !loadingRemoteImages,
+              let session, let folderID = summary.folderID ?? messageFolderID, let folder = folders.first(where: { $0.id == folderID })
+        else { return }
+        loadingRemoteImages = true
+        let uid = summary.uid
+        Task { [weak self] in
+            defer { self?.loadingRemoteImages = false }
+            guard let bytes = try? await session.messageBytes(
+                folderID: folderID, folderPath: folder.path, uidValidity: folder.uidValidity ?? 0, uid: uid)
+            else { return }
+            let images = await RemoteImages.load(message.remoteImages)
+            let readable = await Task.detached(priority: .userInitiated) { ReadableMessage.make(from: bytes, remoteImages: images) }.value
+            guard let self, self.selectedUID == uid, self.messageFolderID == folderID, case .ready = self.reader else { return }
+            self.reader = .ready(readable, summary)
         }
     }
 

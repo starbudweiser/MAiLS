@@ -130,6 +130,21 @@ extension AppModel {
         return true
     }
 
+    /// Sortir un message des Indésirables vers la Réception veut dire « ce n'est pas indésirable » :
+    /// l'expéditeur devient de confiance, sinon le filtre le renverrait aussitôt arrivé.
+    func trustRestored(_ rows: [MessageSummary], from folderID: Int64?) {
+        let junkIDs = Set(folders.filter { $0.role == "junk" }.map(\.id))
+        let senders = Set(rows.compactMap { row -> String? in
+            guard let folder = row.folderID ?? folderID, junkIDs.contains(folder) else { return nil }
+            return row.fromEmail?.lowercased()
+        })
+        guard !senders.isEmpty else { return }
+        Task {
+            for sender in senders { try? await store.trust(sender) }
+            await refreshFilterState()
+        }
+    }
+
     func removeTrusted(_ pattern: String) {
         Task { try? await store.distrust(pattern); await session?.refilter(); await refreshFilterState() }
     }

@@ -13,10 +13,12 @@ public struct ReadableMessage: Sendable {
     public var blockedRemoteCount: Int
     public var trackingPixelCount: Int
     public var trackers: [Tracker] = []
+    /// Images distantes bloquées, à télécharger si l'utilisateur le demande.
+    public var remoteImages: [String] = []
     public var attachments: [AttachmentInfo]
     public var truncated: Bool
 
-    public static func make(from raw: [UInt8]) -> ReadableMessage {
+    public static func make(from raw: [UInt8], remoteImages: [String: InlineImage] = [:]) -> ReadableMessage {
         let parsed = MIMEParser.parse(raw)
         let hasHTML = !parsed.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let plain = HTMLText.tidyPlain(parsed.plainText)
@@ -34,7 +36,7 @@ public struct ReadableMessage: Sendable {
         if links.isEmpty { links = plainLinks(in: reading) }
 
         let original: SanitizedHTML
-        if hasHTML { original = HTMLSanitizer.sanitize(parsed.html, inlineImages: parsed.inlineImages) }
+        if hasHTML { original = HTMLSanitizer.sanitize(parsed.html, inlineImages: parsed.inlineImages, remoteImages: remoteImages) }
         else { original = SanitizedHTML(html: HTMLSanitizer.wrapPlain(plain), blockedRemote: 0, trackingPixels: 0) }
 
         var message = ReadableMessage(
@@ -42,6 +44,7 @@ public struct ReadableMessage: Sendable {
             blockedRemoteCount: original.blockedRemote, trackingPixelCount: original.trackingPixels,
             attachments: parsed.attachments.filter { !$0.isInline }, truncated: parsed.truncated)
         message.trackers = original.trackers
+        message.remoteImages = original.remoteImages
         return message
     }
 

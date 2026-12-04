@@ -301,12 +301,15 @@ extension MailStore {
 
             // 1. Expéditeurs bloqués : les messages arrivés depuis le blocage.
             let blocked = Dictionary(try Self.blocked(db).map { ($0.pattern, $0) }, uniquingKeysWith: { a, _ in a })
+            // Une adresse de confiance (par exemple sortie des Indésirables à la main) passe outre le blocage de son domaine.
+            let trustedAddresses = Set(try String.fetchAll(db, sql: "SELECT pattern FROM trusted_senders WHERE pattern NOT LIKE '@%'"))
             if let since = blocked.values.map(\.createdAt).min() {
                 for row in try Row.fetchAll(db, sql: """
                     SELECT uid, from_email, internal_at FROM messages
                     WHERE folder_id = ? AND hidden = 0 AND internal_at >= ? AND from_email IS NOT NULL
                     """, arguments: [inbox, since]) {
-                    guard let found = BlockedSender.match(row["from_email"], in: blocked), (row["internal_at"] as Int64) >= found.createdAt
+                    guard !trustedAddresses.contains((row["from_email"] as String? ?? "").lowercased()),
+                          let found = BlockedSender.match(row["from_email"], in: blocked), (row["internal_at"] as Int64) >= found.createdAt
                     else { continue }
                     move(UInt32(truncatingIfNeeded: row["uid"] as Int64), to: found.action == .trash ? trash : junk)
                 }

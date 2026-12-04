@@ -1019,3 +1019,5 @@
 "sig.export.saved" = "Archivo guardado.";
 "sig.export.failed" = "No se pudo guardar: %@";
 "sig.export.mailSubject" = "Firma «%@»";
+"reader.images.loading" = "Cargando imágenes…";
+"reader.images.help" = "Haz clic para mostrar las imágenes. El remitente podrá saber que abriste este mensaje.";

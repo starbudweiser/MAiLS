@@ -200,6 +200,25 @@ struct SanitizerTests {
         #expect(!s.html.contains("cdn.example") && !s.html.contains("t.example"))
     }
 
+    @Test func imagesDistantesAfficheesSurDemande() {
+        let html = "<img src=\"http://cdn.example/a.png\"><img src=\"//cdn.example/b.png\"><img src=\"https://t.example/p.gif\" width=\"1\" height=\"1\">"
+        let blocked = HTMLSanitizer.sanitize(html)
+        #expect(blocked.remoteImages == ["https://cdn.example/a.png", "https://cdn.example/b.png"])  // pixels de suivi exclus
+        let png = InlineImage(mime: "image/png", data: [0x89, 0x50, 0x4E, 0x47])
+        let shown = HTMLSanitizer.sanitize(html, remoteImages: ["https://cdn.example/a.png": png])
+        #expect(shown.blockedRemote == 1 && shown.remoteImages == ["https://cdn.example/b.png"])
+        #expect(shown.html.contains("data:image/png;base64,") && !shown.html.contains("cdn.example"))
+        #expect(!shown.html.contains("t.example"))
+    }
+
+    @Test func formatDesImagesDistantesLuDansLesOctets() {
+        #expect(RemoteImages.sniff([0xFF, 0xD8, 0xFF, 0xE0]) == "image/jpeg")
+        #expect(RemoteImages.sniff(Array("GIF89a".utf8)) == "image/gif")
+        #expect(RemoteImages.sniff(Array("<svg onload=x()>".utf8)) == nil)
+        #expect(HTMLSanitizer.remoteURL("javascript:alert(1)") == nil)
+        #expect(HTMLSanitizer.remoteURL("ftp://x.example/a.png") == nil)
+    }
+
     @Test func imageIntegreeCidDevientDataURI() {
         let image = InlineImage(mime: "image/png", data: [1, 2, 3])
         let s = HTMLSanitizer.sanitize("<img src=\"cid:a@b\"><img src=\"cid:inconnu\">", inlineImages: ["a@b": image])
