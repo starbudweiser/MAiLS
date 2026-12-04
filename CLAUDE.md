@@ -69,3 +69,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.0.7, publiée le 04/12/2026** : un message ouvert dans la liste est marqué comme lu (`open` dans `App/AppModel.swift`, via `toggleRead`) ; les modes gardent leur règle.
 
 **v1.0.8, publiée le 04/12/2026** : les liens `mailto` s'ouvrent toujours dans le panneau d'écriture (`receive` dans `App/AppModel+Compose.swift`) ; un brouillon ouvert est enregistré, un lien reçu au lancement attend `pendingMailto`. La fiche de secours (compte sans serveur d'envoi) est élargie et son texte corrigé.
+
+**v1.0.9, publiée le 05/12/2026** : un lien d'un message s'ouvre dans le navigateur sans confirmation (`OriginalWebView`, sauf message suspect aux liens coupés) ; boutons destructifs (`ColorStyle.destructive`) et interrupteurs (`ColorStyle.switchTint`) en pastel. Reste une alerte système : refus d'une action par le serveur (`showActionFailure`).
