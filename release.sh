@@ -3,13 +3,13 @@
 # Usage : ./release.sh [--notes "texte"] [--replace]   — la version vient de MAILS_VERSION (défaut : celle de build_app.sh).
 #   --replace   remplace les fichiers d'une release qui existe déjà pour cette version
 # DRY=1 : montre les étapes sans notariser ni publier.
-# Prérequis : dépôt propre et poussé sur main (le tag vise main), gh connecté, _tools/notarize_app.sh opérationnel.
+# Prérequis : dépôt propre et poussé sur main (le tag vise main), gh connecté, DEV/_TOOLS/notarize_app.sh opérationnel.
 # Ma version locale (signature locale) est reconstruite ; la notarisation travaille sur une copie.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 OWNER="starbudweiser"; REPO="MAiLS"; NAME="MAiLS"
-TOOLS="/Volumes/SKYRIM/TOOLS/MAC/_tools"
+TOOLS="/Volumes/OWC 6To/TAF/DEV/_TOOLS"
 APP="$HOME/Applications/Applications Personnelles/$NAME.app"
 REPLACE=0; NOTES=""
 while [ $# -gt 0 ]; do

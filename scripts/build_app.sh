@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Construit l'appli MAiLS (SwiftPM → .app), la signe (certificat stable, voir _tools/sign_app.sh) et NE LA LANCE PAS.
+# Construit l'appli MAiLS (SwiftPM → .app), la signe (certificat stable, voir DEV/_TOOLS/sign_app.sh) et NE LA LANCE PAS.
 #   scripts/build_app.sh dev     → build/MAiLS Dev.app          (identifiant fr.stephan.mails.dev : données et Trousseau à part)
 #   scripts/build_app.sh local   → ~/Applications/Applications Personnelles/MAiLS.app   (ma version locale, signature locale)
 # Pas de notarisation, pas de GitHub : voir « compile, notarise et pousse ».
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MODE="${1:-dev}"
-SIGN="/Volumes/SKYRIM/TOOLS/MAC/_tools/sign_app.sh"
+SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
 VERSION="${MAILS_VERSION:-1.0.8}"
 
 case "$MODE" in
