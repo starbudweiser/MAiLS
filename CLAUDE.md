@@ -70,4 +70,6 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 
 **v1.0.8, publiée le 04/12/2026** : les liens `mailto` s'ouvrent toujours dans le panneau d'écriture (`receive` dans `App/AppModel+Compose.swift`) ; un brouillon ouvert est enregistré, un lien reçu au lancement attend `pendingMailto`. La fiche de secours (compte sans serveur d'envoi) est élargie et son texte corrigé.
 
-**v1.0.9, publiée le 05/12/2026** : un lien d'un message s'ouvre dans le navigateur sans confirmation (`OriginalWebView`, sauf message suspect aux liens coupés) ; boutons destructifs (`ColorStyle.destructive`) et interrupteurs (`ColorStyle.switchTint`) en pastel. Reste une alerte système : refus d'une action par le serveur (`showActionFailure`).
+**v1.0.9, publiée le 05/12/2026** : un lien d'un message s'ouvre dans le navigateur sans confirmation (`OriginalWebView`, sauf message suspect aux liens coupés) ; boutons destructifs (`ColorStyle.destructive`) et interrupteurs (`ColorStyle.switchTint`) en pastel.
+
+**v1.0.10, publiée le 05/12/2026** : couleur du message sélectionné au choix (Réglages › Couleurs, 9 pastels, pêche par défaut, `SelectionTint` dans `UI/ColorStyle.swift`, maquette `maquettes/selection_pastel.html`) ; refus du serveur dans une fenêtre Socle (`actionFailure`), plus aucune alerte système.
