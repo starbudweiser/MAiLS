@@ -109,7 +109,11 @@ final class AppModel {
     var actionFailure: String?
     /// Résumé et traduction du message ouvert (méthodes dans AppModel+Intelligence.swift).
     var summaryText = Insight.none
-    var translation = Insight.none
+    var translation = Insight.none {
+        didSet { if case .done = translation {} else { translatedHTML = nil } }
+    }
+    /// Version mise en page traduite, montrée tant que la traduction est affichée.
+    var translatedHTML: String?
     var foreignLanguage: Locale.Language?
     var translationRequest: TranslationSession.Configuration?
     /// Feuille « Bloquer cet expéditeur » ouverte sur la fenêtre.

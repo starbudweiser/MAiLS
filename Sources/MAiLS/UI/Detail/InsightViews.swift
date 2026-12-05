@@ -79,22 +79,37 @@ struct InsightCards: View {
 struct TranslationRunner: ViewModifier {
     @Environment(AppModel.self) private var model
     let text: String
+    let html: String
 
-    /// Ligne par ligne : les paragraphes restent à leur place.
-    private nonisolated(nonsending) static func translated(_ text: String, with session: TranslationSession) async throws -> String {
-        var lines = text.components(separatedBy: "\n")
-        for index in lines.indices where !lines[index].trimmingCharacters(in: .whitespaces).isEmpty {
-            lines[index] = try await session.translate(lines[index]).targetText
+    /// Texte simplifié ligne par ligne et textes de la mise en page, en une seule demande : chaque texte n'est traduit qu'une fois.
+    private nonisolated(nonsending) static func translated(_ text: String, html: String, with session: TranslationSession) async throws -> (text: String, html: String) {
+        let lines = text.components(separatedBy: "\n")
+        var sources: [String] = []
+        var index: [String: Int] = [:]
+        func add(_ s: String) { if index[s] == nil { index[s] = sources.count; sources.append(s) } }
+        lines.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.forEach(add)
+        HTMLTranslation.texts(in: html).forEach(add)
+        let requests = sources.enumerated().map { TranslationSession.Request(sourceText: $1, clientIdentifier: String($0)) }
+        var result: [String: String] = [:]
+        for response in try await session.translations(from: requests) {
+            if let id = response.clientIdentifier.flatMap(Int.init), sources.indices.contains(id) { result[sources[id]] = response.targetText }
         }
-        return lines.joined(separator: "\n")
+        let translatedText = lines.map { line in
+            let key = line.trimmingCharacters(in: .whitespaces)
+            return key.isEmpty ? line : result[key] ?? line
+        }.joined(separator: "\n")
+        return (translatedText, HTMLTranslation.apply(result, to: html))
     }
 
     func body(content: Content) -> some View {
         content.translationTask(model.translationRequest) { session in
             let uid = model.selectedUID
             do {
-                let translated = try await Self.translated(text, with: session)
-                if model.selectedUID == uid, model.translation == .working { model.translation = .done(translated) }
+                let translated = try await Self.translated(text, html: html, with: session)
+                if model.selectedUID == uid, model.translation == .working {
+                    model.translation = .done(translated.text)
+                    model.translatedHTML = translated.html
+                }
             } catch {
                 if model.selectedUID == uid, model.translation == .working { model.translation = .failed }
             }

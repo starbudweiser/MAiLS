@@ -92,7 +92,6 @@ extension AppModel {
         guard foreignLanguage != nil, translation != .working else { return }
         if case .done = translation { translation = .none; return }
         translation = .working
-        readerMode = .reading
         // La vue lance la traduction : le système peut alors proposer de télécharger la langue.
         translationRequest = TranslationSession.Configuration(source: foreignLanguage, target: nil)
     }

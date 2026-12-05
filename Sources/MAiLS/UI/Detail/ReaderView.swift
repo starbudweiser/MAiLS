@@ -41,8 +41,10 @@ private struct MessageContent: View {
                     Text(L("reader.error", failure)).font(Theme.font(13)).foregroundStyle(Theme.danger).padding(24)
                     Spacer()
                 } else {
+                    // Le bandeau de traduction reste visible au-dessus de la mise en page traduite.
+                    if model.translation != .none { InsightCards().padding(.horizontal, 12).padding(.top, 12) }
                     // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
-                    OriginalWebView(html: message.originalHTML, linksEnabled: !model.linksDisabled) { webFailure = $0 }
+                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled) { webFailure = $0 }
                         .background(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
                         .padding(12)
@@ -51,7 +53,7 @@ private struct MessageContent: View {
                 readingBody
             }
         }
-        .modifier(TranslationRunner(text: message.readingText))
+        .modifier(TranslationRunner(text: message.readingText, html: message.originalHTML))
     }
 
     // MARK: En-tête
