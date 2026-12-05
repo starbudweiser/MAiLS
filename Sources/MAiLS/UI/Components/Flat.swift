@@ -177,9 +177,11 @@ struct ConfirmDialog: View {
     let title: String
     let message: String
     let confirm: String
-    let cancel: String
+    /// Sans bouton d'annulation : simple avis à fermer.
+    let cancel: String?
     let onConfirm: () -> Void
     let onCancel: () -> Void
+    var kind: FlatButtonStyle.Kind = .destructive
 
     var body: some View {
         ZStack {
@@ -190,8 +192,8 @@ struct ConfirmDialog: View {
                 Text(branded: message).font(Theme.font(12.5)).foregroundStyle(Theme.textMuted).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(cancel, action: onCancel).buttonStyle(FlatButtonStyle()).keyboardShortcut(.cancelAction)
-                    Button(confirm, action: onConfirm).buttonStyle(FlatButtonStyle(kind: .destructive))
+                    if let cancel { Button(cancel, action: onCancel).buttonStyle(FlatButtonStyle()).keyboardShortcut(.cancelAction) }
+                    Button(confirm, action: onConfirm).buttonStyle(FlatButtonStyle(kind: kind)).keyboardShortcut(.defaultAction)
                 }
                 .padding(.top, 12)
             }

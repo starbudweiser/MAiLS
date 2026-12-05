@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sélection pastel</title>
+<style>
+:root{--bg:#131316;--card:#1c1c1f;--ctl:#2c2c31;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff}
+body.light{--bg:#ece3d0;--card:#f7f1e3;--ctl:#e1d6bd;--text:#2b2619;--muted:#5c533d;--accent:#2f5f8f}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+header{max-width:1300px;margin:0 auto 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;flex:1}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1300px;margin:auto}
+label.opt{display:block;cursor:pointer;border-radius:10px;padding:10px;border:2px solid transparent}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600}
+.head input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.head small{color:var(--muted);font-weight:400;margin-left:auto;font-family:ui-monospace,monospace}
+.list{background:var(--card);border-radius:8px;padding:6px}
+.r{display:flex;gap:12px;align-items:center;height:62px;padding:0 10px;border-radius:8px;color:var(--text)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.tx{flex:1;min-width:0}
+.l{display:flex;justify-content:space-between;font-weight:600}
+.l span:last-child{color:var(--muted);font-weight:400;font-size:12px}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;color:var(--muted)}
+.sel{background:var(--sel);color:var(--ink)}
+.sel .l span:last-child,.sel .s{color:var(--ink);opacity:.75}
+.sel .av{background:rgba(0,0,0,.12);color:var(--ink)}
+.light .sel{background:var(--selL)}
+footer{max-width:1300px;margin:16px auto 0;color:var(--muted)}
+footer b{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Message sélectionné : quelle couleur pastel ?</h1>
+  <div class="seg"><button class="on" onclick="theme(0,this)">Sombre</button><button onclick="theme(1,this)">Clair sable</button></div>
+</header>
+<div class="grid" id="g"></div>
+<footer>Choix : <b id="choice">aucun</b>. Le texte de la ligne choisie passe en sombre sur le pastel, comme les pastilles du jeu « B · Mat ».</footer>
+<script>
+const M=[["Lucie Martin","LM","#9CC3F0","Hier","Re: Planning du tournage de jeudi"],
+["Atelier Bois & Co","AB","#E8C996","Hier","Votre devis pour l'étagère sur mesure"],
+["Koray Güler","KG","#D6B6E8","Hier","Re: [demo/openapps] content: add 11 desktop apps"],
+["Banque Exemple","BE","#ACD6B4","mar.","Votre relevé de novembre est disponible"]];
+const O=[["A","Bleu ciel","#9CC3F0","#B9D3F0","#14233A"],
+["B","Lagon","#9FD3DC","#B3DDE3","#12302F"],
+["C","Menthe","#ACD6B4","#BFE0C5","#15301B"],
+["D","Lavande","#BCB9EC","#CFCDF0","#201E42"],
+["E","Lilas","#D6B6E8","#E2CBEF","#2E1A3A"],
+["F","Rose poudré","#EEB0AD","#F1C6C4","#3A1614"],
+["G","Pêche (orange MAiLS adouci)","#EFBFA2","#F2CFB9","#3A1C0C"],
+["H","Abricot","#E8C996","#EED7AF","#33240C"],
+["I","Gris perle","#C3C3CA","#D3CFC3","#1C1C1F"]];
+g.innerHTML=O.map(([k,n,dark,light,ink])=>
+ `<label class="opt"><div class="head"><input type="radio" name="sel" value="${k}" onchange="choice.textContent='${k} : ${n}'">${k} : ${n}<small>${dark}</small></div>
+ <div class="list">${M.map((m,i)=>`<div class="r${i==2?' sel':''}" style="--c:${m[2]};--sel:${dark};--selL:${light};--ink:${ink}"><div class="av">${m[1]}</div><div class="tx"><div class="l"><span>${m[0]}</span><span>${m[3]}</span></div><div class="s">${m[4]}</div></div></div>`).join('')}</div></label>`).join('');
+function theme(l,b){document.body.classList.toggle('light',!!l);document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x==b))}
+</script>
+</body>
+</html>

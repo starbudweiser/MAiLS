@@ -105,6 +105,8 @@ final class AppModel {
     var attachmentTotal = 0
     var previewURL: URL?
     var pendingCodeSave: [AttachmentRef]?
+    /// Détail d'une action refusée par le serveur, affiché dans une fenêtre Socle.
+    var actionFailure: String?
     /// Résumé et traduction du message ouvert (méthodes dans AppModel+Intelligence.swift).
     var summaryText = Insight.none
     var translation = Insight.none
@@ -945,15 +947,7 @@ final class AppModel {
 
     /// Le serveur a refusé : l'action est déjà défaite, on le dit sur la fenêtre.
     private func showActionFailure(_ detail: String) {
-        let alert = NSAlert()
-        alert.messageText = L("action.failed.title")
-        alert.informativeText = L("action.failed.message", detail)
-        alert.addButton(withTitle: L("action.failed.ok"))
-        if let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
-            alert.beginSheetModal(for: window)
-        } else {
-            alert.runModal()
-        }
+        actionFailure = detail
     }
 
     // MARK: Conversations

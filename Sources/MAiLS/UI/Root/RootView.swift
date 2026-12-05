@@ -75,6 +75,11 @@ struct RootView: View {
                     title: L("att.code.title"), message: L("att.code.message"), confirm: L("att.save"), cancel: L("remove.cancel"),
                     onConfirm: { model.save(refs, confirmed: true) }, onCancel: { model.pendingCodeSave = nil })
             }
+            if let detail = model.actionFailure {
+                ConfirmDialog(
+                    title: L("action.failed.title"), message: L("action.failed.message", detail), confirm: L("action.failed.ok"), cancel: nil,
+                    onConfirm: { model.actionFailure = nil }, onCancel: { model.actionFailure = nil }, kind: .primary)
+            }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden, modeHeader: model.inMode))
