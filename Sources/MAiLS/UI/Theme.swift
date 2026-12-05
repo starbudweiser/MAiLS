@@ -32,10 +32,6 @@ enum Theme {
         isDark(a) ? NSColor.white.withAlphaComponent(0.10) : hex(0xE1D6BD)
     })
 
-    /// Message choisi dans la liste : orange du logo, discret (maquette `maquettes/surbrillance.html`, D).
-    static let selectedMail = Color(nsColor: NSColor(name: nil) { a in
-        isDark(a) ? hex(0xFF6B2B, alpha: 0.22) : hex(0xB04814, alpha: 0.16)
-    })
     /// Pastilles colorées (dossiers, avatars).
     static let palette: [Color] = [0xBF5AF2, 0x248A3D, 0x5E5CE6, 0x30B0C7, 0xFF9F0A, 0x0A84FF, 0xFF453A].map { Color(nsColor: hex($0)) }
     static let blue = Color(nsColor: hex(0x0A84FF))

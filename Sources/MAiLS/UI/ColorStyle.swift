@@ -77,6 +77,33 @@ private struct Hue {
     }
 }
 
+/// Couleur du message choisi dans la liste (maquette `maquettes/selection_pastel.html`) : pastel plein, texte sombre.
+enum SelectionTint: String, CaseIterable {
+    case sky, lagoon, mint, lavender, lilac, rose, peach, apricot, pearl
+
+    private var codes: (dark: Int, light: Int, ink: Int) {
+        switch self {
+        case .sky: (0x9CC3F0, 0xB9D3F0, 0x14233A)
+        case .lagoon: (0x9FD3DC, 0xB3DDE3, 0x12302F)
+        case .mint: (0xACD6B4, 0xBFE0C5, 0x15301B)
+        case .lavender: (0xBCB9EC, 0xCFCDF0, 0x201E42)
+        case .lilac: (0xD6B6E8, 0xE2CBEF, 0x2E1A3A)
+        case .rose: (0xEEB0AD, 0xF1C6C4, 0x3A1614)
+        case .peach: (0xEFBFA2, 0xF2CFB9, 0x3A1C0C)
+        case .apricot: (0xE8C996, 0xEED7AF, 0x33240C)
+        case .pearl: (0xC3C3CA, 0xD3CFC3, 0x1C1C1F)
+        }
+    }
+
+    /// Fond de la ligne : un peu plus clair sur le thème sable.
+    var fill: NSColor {
+        let c = codes
+        return NSColor(name: nil) { a in Theme.hex(a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c.dark : c.light) }
+    }
+    var ink: NSColor { Theme.hex(codes.ink) }
+    var label: String { L("colors.selection.\(rawValue)") }
+}
+
 enum ColorZone: String, CaseIterable {
     case sidebar, list, interface
 }
@@ -104,8 +131,13 @@ final class ColorPrefs {
         UserDefaults.standard.set(style.rawValue, forKey: "colors.\(zone.rawValue)")
     }
 
+    /// Message choisi : pêche par défaut.
+    var selection = UserDefaults.standard.string(forKey: "colors.selection").flatMap(SelectionTint.init) ?? .peach {
+        didSet { UserDefaults.standard.set(selection.rawValue, forKey: "colors.selection") }
+    }
+
     /// Change à chaque réglage : la liste (AppKit) se redessine.
-    var signature: String { ColorZone.allCases.map { style($0).rawValue }.joined(separator: "-") }
+    var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
 }
 
 extension EnvironmentValues {
@@ -130,6 +162,27 @@ struct ColorSettingsRows: View {
             } else {
                 separator
                 line(L("colors.style")) { picker(.interface) }
+            }
+            separator
+            line(L("colors.selection")) { selectionPicker }
+        }
+    }
+
+    private var selectionPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(SelectionTint.allCases, id: \.self) { tint in
+                let on = prefs.selection == tint
+                Button { prefs.selection = tint } label: {
+                    Circle().fill(Color(nsColor: tint.fill))
+                        .frame(width: 18, height: 18)
+                        .padding(3)
+                        .overlay(Circle().strokeBorder(on ? Theme.accent : .clear, lineWidth: 2))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(tint.label)
+                .accessibilityLabel(tint.label)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }

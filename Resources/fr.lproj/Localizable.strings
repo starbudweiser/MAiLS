@@ -1019,3 +1019,14 @@
 "reader.images.loading" = "Chargement des images…";
 "reader.images.help" = "Cliquer pour afficher les images. L'expéditeur pourra savoir que tu as ouvert ce message.";
 "default.openMail" = "Ouvrir Mail";
+
+"colors.selection" = "Message sélectionné";
+"colors.selection.sky" = "Bleu ciel";
+"colors.selection.lagoon" = "Lagon";
+"colors.selection.mint" = "Menthe";
+"colors.selection.lavender" = "Lavande";
+"colors.selection.lilac" = "Lilas";
+"colors.selection.rose" = "Rose poudré";
+"colors.selection.peach" = "Pêche";
+"colors.selection.apricot" = "Abricot";
+"colors.selection.pearl" = "Gris perle";

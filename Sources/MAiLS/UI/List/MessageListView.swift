@@ -72,8 +72,15 @@ struct MessageListView: NSViewRepresentable {
         context.coordinator.sync(query: query, revision: revision, role: role)
         if context.coordinator.colors != colors {
             context.coordinator.colors = colors
-            context.coordinator.table?.rowHeight = MessageCellView.height
-            context.coordinator.table?.reloadData()
+            guard let table = context.coordinator.table else { return }
+            // Nouvelle couleur ou taille : la ligne choisie le reste, sans rouvrir le message.
+            let selected = table.selectedRowIndexes
+            context.coordinator.suppressSelection = true
+            table.rowHeight = MessageCellView.height
+            table.reloadData()
+            table.selectRowIndexes(selected, byExtendingSelection: false)
+            table.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
+            context.coordinator.suppressSelection = false
         }
     }
 
@@ -90,7 +97,7 @@ struct MessageListView: NSViewRepresentable {
         private var pages: [Int: [MessageSummary]] = [:]
         private var inFlight: Set<Int> = []
         private var generation = 0
-        private var suppressSelection = false
+        var suppressSelection = false
 
         init(model: AppModel) { self.model = model }
 
@@ -412,12 +419,12 @@ private final class ListTableView: NSTableView {
     }
 }
 
-/// Ligne choisie : forme arrondie `selectedMail` ; jamais de surbrillance système.
+/// Ligne choisie : forme arrondie au pastel réglé (`ColorPrefs.selection`) ; jamais de surbrillance système.
 private final class MessageRowView: NSTableRowView {
     override var isEmphasized: Bool { get { false } set {} }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        NSColor(Theme.selectedMail).setFill()
+        ColorPrefs.shared.selection.fill.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Theme.R.row, yRadius: Theme.R.row).fill()
     }
 
@@ -447,10 +454,21 @@ final class MessageCellView: NSTableCellView {
     private let badge = BadgeView()
     private let stripe = NSBox()
     private var unread = false
-    /// Sur la ligne choisie, l'objet reste lisible même une fois lu.
-    var chosen = false { didSet { tintSubject() } }
+    /// Sur la ligne choisie, le texte passe en sombre sur le pastel.
+    var chosen = false { didSet { tint() } }
 
-    private func tintSubject() { subjectField.textColor = NSColor(unread || chosen ? Theme.text : Theme.textSubtle) }
+    private func tint() {
+        if chosen {
+            let ink = ColorPrefs.shared.selection.ink
+            fromField.textColor = ink
+            subjectField.textColor = ink.withAlphaComponent(0.85)
+            dateField.textColor = ink.withAlphaComponent(0.7)
+        } else {
+            fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
+            subjectField.textColor = NSColor(unread ? Theme.text : Theme.textSubtle)
+            dateField.textColor = NSColor(Theme.textSubtle)
+        }
+    }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -509,9 +527,7 @@ final class MessageCellView: NSTableCellView {
         fromField.font = .systemFont(ofSize: 13, weight: unread ? .bold : .medium)
         subjectField.font = .systemFont(ofSize: 13)
         dateField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
-        tintSubject()
-        dateField.textColor = NSColor(Theme.textSubtle)
+        tint()
         let person = showRecipient ? (recipient ?? sender) : sender
         avatar.isHidden = false
         avatar.show(
