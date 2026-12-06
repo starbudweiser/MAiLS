@@ -15,6 +15,8 @@ struct ComposeSheet: View {
     @State private var previewSize = CGSize(width: 0, height: 150)
     @State private var pickingDate = false
     @State private var date = Date().addingTimeInterval(3600)
+    /// Des fichiers survolent le panneau : il s'encadre pour dire qu'on peut les déposer.
+    @State private var dropping = false
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -31,11 +33,36 @@ struct ComposeSheet: View {
                 }
                 footer
             }
+            // Pendant un dépôt, le contenu se floute derrière l'invitation (demandé par Stéphan le 06/12/2026).
+            .blur(radius: dropping ? 3 : 0)
+            .animation(.easeOut(duration: 0.15), value: dropping)
             .padding(12)
             .frame(width: 640)
             .frame(maxHeight: .infinity)
             .background(UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
                 .fill(Theme.floating))
+            .overlay {
+                if dropping {
+                    UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
+                        .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                        .overlay {
+                            Label(L("compose.drop"), systemImage: "paperclip")
+                                .font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong)
+                                .padding(.horizontal, 16).frame(height: 38)
+                                .rounded(Theme.floatingControl, radius: Theme.R.button)
+                        }
+                        .allowsHitTesting(false)
+                }
+            }
+            .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
+                for provider in providers {
+                    _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                        guard let url else { return }
+                        Task { @MainActor in model.attach([url]) }
+                    }
+                }
+                return true
+            }
             .shadow(color: .black.opacity(0.35), radius: 24, x: -6)
             if let asked = state.askingAttachment {
                 ConfirmDialog(title: L("outbox.attachment.title"), message: L("outbox.attachment.message"), confirm: L("outbox.attachment.confirm"),

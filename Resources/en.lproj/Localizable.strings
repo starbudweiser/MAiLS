@@ -502,7 +502,6 @@
 "agent.connect" = "Connect the agent";
 "agent.copy" = "Copy";
 "agent.key.title" = "Access key";
-"agent.key.detail" = "Kept in the Keychain.";
 "agent.key.new" = "New key";
 "agent.revoke" = "Revoke all";
 "agent.journal" = "Recent requests";
@@ -1030,3 +1029,14 @@
 "colors.selection.peach" = "Peach";
 "colors.selection.apricot" = "Apricot";
 "colors.selection.pearl" = "Pearl grey";
+"compose.drop" = "Drop to attach";
+"agent.key.none" = "No key yet: one is created when you allow an agent.";
+"agent.key.some" = "Starts with %@…, kept in the Keychain. Paste the key or the command into the app that connects.";
+"agent.key.copy" = "Copy Key";
+"agent.key.renewed" = "New key created and copied. The old one no longer works: paste this one into every connected app.";
+"agent.key.copied" = "Key copied. Paste it into the app that connects to MAiLS.";
+"agent.command.copied" = "Command copied, key included.";
+"agent.revoke.confirm" = "Cut Everything";
+"agent.revoke.done" = "Access cut: key erased, permissions reset, log cleared.";
+"agent.event.connect" = "Connection with a wrong key";
+"agent.outcome.badKey" = "Key refused";

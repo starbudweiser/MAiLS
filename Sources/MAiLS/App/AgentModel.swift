@@ -22,6 +22,9 @@ final class AgentModel {
     private(set) var pending: AgentEvent?
     private(set) var error: String?
     private(set) var token = ""
+    /// Ce qui vient d'être fait sur la clé, affiché quelques secondes sous ses boutons.
+    private(set) var notice: String?
+    @ObservationIgnored private var lastBadKey = Date.distantPast
     @ObservationIgnored private var continuation: CheckedContinuation<Bool, Never>?
     @ObservationIgnored private var server: AgentServer?
     @ObservationIgnored private weak var app: AppModel?
@@ -33,8 +36,11 @@ final class AgentModel {
             .flatMap { try? JSONDecoder().decode(AgentPermissions.self, from: $0) } ?? AgentPermissions()
     }
 
+    /// La version de développement écoute à côté : la version installée garde son port pendant les essais.
+    static let port: UInt16 = Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true ? AgentServer.defaultPort + 1 : AgentServer.defaultPort
+
     var command: String {
-        "claude mcp add --transport http mails http://127.0.0.1:\(AgentServer.defaultPort)/mcp --header \"Authorization: Bearer \(token)\""
+        "claude mcp add --transport http mails http://127.0.0.1:\(Self.port)/mcp --header \"Authorization: Bearer \(token)\""
     }
 
     func attach(_ app: AppModel) {
@@ -53,15 +59,21 @@ final class AgentModel {
         server?.stop()
         server = nil
         error = nil
-        guard permissions.enabled, let app, let accountID = app.agentAccountID else {
+        guard permissions.enabled else {
+            answer(false)
+            return
+        }
+        // La clé existe dès que l'accès est permis, même avant qu'un compte soit prêt : on peut déjà la coller ailleurs.
+        do { token = try secrets.password(for: Self.tokenKey) ?? newToken() } catch { self.error = error.localizedDescription; return }
+        guard let app, let accountID = app.agentAccountID else {
             answer(false)
             return
         }
         do {
-            token = try secrets.password(for: Self.tokenKey) ?? newToken()
             let mailbox = AgentMail(store: app.store, accountID: accountID, host: host(for: app))
-            let new = AgentServer(token: token, mailbox: mailbox)
-            try new.start { [weak self] reason in Task { @MainActor in self?.error = reason } }
+            let new = AgentServer(port: Self.port, token: token, mailbox: mailbox)
+            try new.start(failed: { [weak self] reason in Task { @MainActor in self?.error = reason } },
+                          badKey: { [weak self] in Task { @MainActor in self?.recordBadKey() } })
             server = new
         } catch {
             self.error = error.localizedDescription
@@ -80,8 +92,10 @@ final class AgentModel {
     /// L'ancienne clé cesse aussitôt de fonctionner.
     func renewKey() {
         do {
-            _ = try newToken()
+            token = try newToken()
             restart()
+            copy(token)
+            show(L("agent.key.renewed"))
         } catch {
             self.error = error.localizedDescription
         }
@@ -92,11 +106,40 @@ final class AgentModel {
         try? secrets.deletePassword(for: Self.tokenKey)
         token = ""
         journal = []
+        show(L("agent.revoke.done"))
     }
 
     func copyCommand() {
+        copy(command)
+        show(L("agent.command.copied"))
+    }
+
+    func copyKey() {
+        guard !token.isEmpty else { return }
+        copy(token)
+        show(L("agent.key.copied"))
+    }
+
+    private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    private func show(_ text: String) {
+        notice = text
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            if notice == text { notice = nil }
+        }
+    }
+
+    /// Un logiciel s'est présenté avec une autre clé : on le note (une fois toutes les dix secondes au plus).
+    private func recordBadKey() {
+        guard Date().timeIntervalSince(lastBadKey) > 10 else { return }
+        lastBadKey = Date()
+        var event = AgentEvent(kind: .connect)
+        event.outcome = .badKey
+        record(event)
     }
 
     private func host(for app: AppModel) -> AgentMail.Host {
@@ -152,6 +195,7 @@ extension AgentEvent {
         case .markUnread: L("agent.event.markUnread", count, detail)
         case .archive: L("agent.event.archive", count, detail)
         case .move: L("agent.event.move", count, detail)
+        case .connect: L("agent.event.connect")
         }
     }
 }

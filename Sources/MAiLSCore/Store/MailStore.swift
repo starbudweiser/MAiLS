@@ -469,6 +469,31 @@ public final class MailStore: Sendable {
         return try await page(MessageQuery(folderID: folderID, search: parsed), offset: 0, limit: limit)
     }
 
+    /// Adresses déjà échangées, pour compléter la saisie d'un destinataire : expéditeurs reçus et destinataires des envois récents.
+    public func exchangedAddresses(limit: Int = 3000) async throws -> [ContactCandidate] {
+        try await pool.read { db in
+            var found: [ContactCandidate] = []
+            let senders = try Row.fetchAll(db, sql: """
+                SELECT m.from_name AS name, m.from_email AS email FROM messages m JOIN folders f ON f.id = m.folder_id
+                WHERE m.from_email IS NOT NULL AND COALESCE(f.role, '') NOT IN ('sent', 'drafts', 'junk', 'trash')
+                  AND COALESCE(m.user_verdict, m.verdict, 0) = 0
+                GROUP BY lower(m.from_email) ORDER BY max(m.sent_at) DESC LIMIT ?
+                """, arguments: [limit])
+            for row in senders {
+                guard let email: String = row["email"], email.contains("@") else { continue }
+                found.append(ContactCandidate(name: row["name"], email: email, source: .exchanged))
+            }
+            let sent = try String.fetchAll(db, sql: """
+                SELECT m.to_text FROM messages m JOIN folders f ON f.id = m.folder_id
+                WHERE f.role = 'sent' AND m.to_text IS NOT NULL ORDER BY m.sent_at DESC LIMIT ?
+                """, arguments: [limit])
+            for text in sent {
+                for address in Draft.addresses(text).valid { found.append(ContactCandidate(name: address.name, email: address.email, source: .exchanged)) }
+            }
+            return found
+        }
+    }
+
     public func localUIDs(folderID: Int64) async throws -> Set<UInt32> {
         try await pool.read { db in
             var set = Set<UInt32>()

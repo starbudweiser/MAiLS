@@ -6,6 +6,8 @@ struct AgentSettingsTab: View {
     @Environment(AppModel.self) private var app
     @State private var choosingFolders = false
     @State private var filter = ""
+    /// « Tout révoquer » demande une seconde pression.
+    @State private var confirmingRevoke = false
     private var agent: AgentModel { app.agent }
 
     var body: some View {
@@ -50,10 +52,28 @@ struct AgentSettingsTab: View {
                     }
                     divider
                     row {
-                        described("agent.key")
-                        Spacer()
-                        Button(L("agent.key.new")) { agent.renewKey() }.buttonStyle(FlatButtonStyle())
-                        Button(L("agent.revoke")) { agent.revoke() }.buttonStyle(FlatButtonStyle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L("agent.key.title"))
+                            Text(agent.token.isEmpty ? L("agent.key.none") : L("agent.key.some", String(agent.token.prefix(6))))
+                                .font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 12)
+                        if confirmingRevoke {
+                            Button(L("remove.cancel")) { confirmingRevoke = false }.buttonStyle(FlatButtonStyle())
+                            Button(L("agent.revoke.confirm")) { confirmingRevoke = false; agent.revoke() }.buttonStyle(FlatButtonStyle(kind: .destructive))
+                        } else {
+                            Button(L("agent.key.copy")) { agent.copyKey() }.buttonStyle(FlatButtonStyle()).disabled(agent.token.isEmpty)
+                            Button(L("agent.key.new")) { agent.renewKey() }.buttonStyle(FlatButtonStyle())
+                            Button(L("agent.revoke")) { confirmingRevoke = true }.buttonStyle(FlatButtonStyle())
+                        }
+                    }
+                    if let notice = agent.notice {
+                        divider
+                        row {
+                            Label(notice, systemImage: "checkmark.circle").font(Theme.font(12)).foregroundStyle(Theme.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
                     }
                 }
                 group(L("agent.journal")) {

@@ -502,7 +502,6 @@
 "agent.connect" = "Collegare l’agente";
 "agent.copy" = "Copia";
 "agent.key.title" = "Chiave di accesso";
-"agent.key.detail" = "Conservata nel Portachiavi.";
 "agent.key.new" = "Nuova chiave";
 "agent.revoke" = "Revoca tutto";
 "agent.journal" = "Ultime richieste";
@@ -1030,3 +1029,14 @@
 "colors.selection.peach" = "Pesca";
 "colors.selection.apricot" = "Albicocca";
 "colors.selection.pearl" = "Grigio perla";
+"compose.drop" = "Rilascia per allegare";
+"agent.key.none" = "Nessuna chiave per ora: si crea quando autorizzi un agente.";
+"agent.key.some" = "Inizia con %@…, conservata nel Portachiavi. Incolla la chiave o il comando nell’app che si collega.";
+"agent.key.copy" = "Copia chiave";
+"agent.key.renewed" = "Nuova chiave creata e copiata. La vecchia non funziona più: incolla questa in ogni app collegata.";
+"agent.key.copied" = "Chiave copiata. Incollala nell’app che si collega a MAiLS.";
+"agent.command.copied" = "Comando copiato, chiave inclusa.";
+"agent.revoke.confirm" = "Taglia tutto";
+"agent.revoke.done" = "Accesso tagliato: chiave cancellata, permessi azzerati, registro svuotato.";
+"agent.event.connect" = "Connessione con una chiave errata";
+"agent.outcome.badKey" = "Chiave rifiutata";

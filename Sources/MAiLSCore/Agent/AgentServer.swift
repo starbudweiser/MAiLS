@@ -60,6 +60,7 @@ public final class AgentServer: Sendable {
     private let queue = DispatchQueue(label: "mails.agent")
     private let listener = Mutex<NWListener?>(nil)
     private let open = Mutex(0)
+    private let rejected = Mutex<(@Sendable () -> Void)?>(nil)
 
     public init(port: UInt16 = AgentServer.defaultPort, token: String, mailbox: any AgentMailbox) {
         self.port = port
@@ -67,8 +68,9 @@ public final class AgentServer: Sendable {
         rpc = AgentRPC(mailbox: mailbox)
     }
 
-    /// `failed` est appelé si le port ne peut pas être ouvert.
-    public func start(failed: @escaping @Sendable (String) -> Void) throws {
+    /// `failed` est appelé si le port ne peut pas être ouvert ; `badKey` quand un logiciel se présente avec une mauvaise clé.
+    public func start(failed: @escaping @Sendable (String) -> Void, badKey: (@Sendable () -> Void)? = nil) throws {
+        rejected.withLock { $0 = badKey }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port) ?? .any)
         parameters.acceptLocalOnly = true
@@ -133,7 +135,10 @@ public final class AgentServer: Sendable {
     }
 
     private func answer(_ connection: NWConnection, _ request: AgentHTTPRequest) {
-        if let code = request.rejection(port: port, token: token) { return send(connection, code) }
+        if let code = request.rejection(port: port, token: token) {
+            if code == 401 { rejected.withLock { $0 }?() }
+            return send(connection, code)
+        }
         let rpc = rpc
         Task {
             if let body = await rpc.handle(request.body) { self.send(connection, 200, body) } else { self.send(connection, 202) }

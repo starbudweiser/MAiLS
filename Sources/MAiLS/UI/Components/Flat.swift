@@ -29,9 +29,12 @@ struct Tile: View {
     var body: some View {
         let look = ColorPrefs.shared.style(zone).tile(color)
         let size = size * IconPrefs.shared.size.scale
+        // Le dessin tient dans une boîte de 56 % : les pictogrammes larges (paraphe, bac) gardent une marge.
         Image(systemName: symbol)
-            .font(Theme.font(size * 0.46, .medium))
+            .resizable().scaledToFit()
+            .fontWeight(.medium)
             .foregroundStyle(look.ink)
+            .frame(width: size * 0.56, height: size * 0.56)
             .frame(width: size, height: size)
             .rounded(look.fill, radius: Theme.R.tile)
             .accessibilityHidden(true)

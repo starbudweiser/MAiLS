@@ -17,8 +17,8 @@ public struct AgentPermissions: Codable, Sendable, Equatable {
 
 /// Une demande de l'agent, pour le journal et la confirmation.
 public struct AgentEvent: Sendable, Equatable, Identifiable {
-    public enum Kind: String, Sendable { case listFolders, listMessages, search, readMessage, markRead, markUnread, archive, move }
-    public enum Outcome: String, Sendable { case allowed, disabled, hidden, refused, failed }
+    public enum Kind: String, Sendable { case listFolders, listMessages, search, readMessage, markRead, markUnread, archive, move, connect }
+    public enum Outcome: String, Sendable { case allowed, disabled, hidden, refused, failed, badKey }
     public let id = UUID()
     public var date = Date()
     public var kind: Kind

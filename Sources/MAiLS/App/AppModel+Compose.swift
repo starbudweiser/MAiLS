@@ -162,8 +162,13 @@ extension AppModel {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK else { return }
+        attach(panel.urls)
+    }
+
+    /// Fichiers choisis ou déposés sur le panneau d'écriture ; les dossiers sont ignorés.
+    func attach(_ urls: [URL]) {
         var total = compose.draft?.attachments.reduce(0) { $0 + $1.data.count } ?? 0
-        for url in panel.urls {
+        for url in urls where !url.hasDirectoryPath {
             guard let data = try? Data(contentsOf: url) else {
                 compose.error = L("compose.error.file", url.lastPathComponent)
                 continue

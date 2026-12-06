@@ -17,6 +17,8 @@ public struct Draft: Sendable, Equatable, Codable {
     public var quoteHeader: String?
     public var inReplyTo: String?
     public var references: [String] = []
+    /// Message-ID de la dernière version rangée dans « Brouillons » sur le serveur : remplacée au prochain enregistrement, effacée à l'envoi.
+    public var serverMessageID: String?
 
     public init() {}
 

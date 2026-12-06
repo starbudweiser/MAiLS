@@ -60,15 +60,34 @@ extension IMAPSession {
         try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
     }
 
-    /// Dépose un message déjà lu dans `path` (la copie d'un envoi dans « Envoyés »).
-    public func append(_ data: Data, to path: String) async throws {
-        let message = AppendMessage(options: AppendOptions(flagList: [.seen]), data: AppendData(byteCount: data.count))
+    /// Dépose un message déjà lu dans `path` (la copie d'un envoi dans « Envoyés », ou un brouillon avec `draft`).
+    public func append(_ data: Data, to path: String, draft: Bool = false) async throws {
+        let flags: [Flag] = draft ? [.seen, .draft] : [.seen]
+        let message = AppendMessage(options: AppendOptions(flagList: flags), data: AppendData(byteCount: data.count))
         let tagged = try await connection.append(to: MailboxName(Array(path.utf8))) { _, responses, writer in
             try await writer.write(message: message) { try await $0.write(messageBytes: ByteBuffer(bytes: data)) }
             try await writer.finish()
             return try await responses.waitForCompletion()
         }
         do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("APPEND : \(tagged.state)") }
+    }
+
+    /// UID des messages du dossier ouvert qui portent ce Message-ID (un brouillon et ses versions).
+    public func uids(withMessageID id: String) async throws -> [UInt32] {
+        let bare = id.trimmingCharacters(in: CharacterSet(charactersIn: "<> "))
+        guard !bare.isEmpty else { return [] }
+        return try await connection.send(.uidSearch(key: .header("Message-ID", ByteBuffer(string: bare)))) { _, responses in
+            var found: [UInt32] = []
+            for try await response in responses {
+                switch response {
+                case .untagged(.mailboxData(.search(let ids, _))): found += ids.map(\.rawValue)
+                case .tagged(let tagged):
+                    do { _ = try tagged.getOK() } catch { throw MoteurError.commandFailed("UID SEARCH : \(tagged.state)") }
+                default: break
+                }
+            }
+            return found
+        }
     }
 
     private func run(_ command: Command, _ name: String) async throws {

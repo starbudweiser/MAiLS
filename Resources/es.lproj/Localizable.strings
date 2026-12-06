@@ -502,7 +502,6 @@
 "agent.connect" = "Conectar el agente";
 "agent.copy" = "Copiar";
 "agent.key.title" = "Clave de acceso";
-"agent.key.detail" = "Guardada en el Llavero.";
 "agent.key.new" = "Nueva clave";
 "agent.revoke" = "Revocar todo";
 "agent.journal" = "Últimas solicitudes";
@@ -1030,3 +1029,14 @@
 "colors.selection.peach" = "Melocotón";
 "colors.selection.apricot" = "Albaricoque";
 "colors.selection.pearl" = "Gris perla";
+"compose.drop" = "Suelta para adjuntar";
+"agent.key.none" = "Todavía no hay clave: se crea al autorizar un agente.";
+"agent.key.some" = "Empieza por %@…, guardada en el Llavero. Pega la clave o el comando en la aplicación que se conecta.";
+"agent.key.copy" = "Copiar clave";
+"agent.key.renewed" = "Nueva clave creada y copiada. La anterior ya no funciona: pega esta en cada aplicación conectada.";
+"agent.key.copied" = "Clave copiada. Pégala en la aplicación que se conecta a MAiLS.";
+"agent.command.copied" = "Comando copiado, con la clave.";
+"agent.revoke.confirm" = "Cortar todo";
+"agent.revoke.done" = "Acceso cortado: clave borrada, permisos restablecidos, registro vaciado.";
+"agent.event.connect" = "Conexión con una clave incorrecta";
+"agent.outcome.badKey" = "Clave rechazada";

@@ -502,7 +502,6 @@
 "agent.connect" = "Brancher l’agent";
 "agent.copy" = "Copier";
 "agent.key.title" = "Clé d’accès";
-"agent.key.detail" = "Gardée dans le Trousseau.";
 "agent.key.new" = "Nouvelle clé";
 "agent.revoke" = "Tout révoquer";
 "agent.journal" = "Dernières demandes";
@@ -1030,3 +1029,14 @@
 "colors.selection.peach" = "Pêche";
 "colors.selection.apricot" = "Abricot";
 "colors.selection.pearl" = "Gris perle";
+"compose.drop" = "Déposez pour joindre";
+"agent.key.none" = "Aucune clé pour l’instant : elle se crée quand vous autorisez un agent.";
+"agent.key.some" = "Commence par %@…, gardée dans le Trousseau. Collez la clé ou la commande dans le logiciel qui se connecte.";
+"agent.key.copy" = "Copier la clé";
+"agent.key.renewed" = "Nouvelle clé créée et copiée. L’ancienne ne marche plus : collez celle-ci dans chaque logiciel connecté.";
+"agent.key.copied" = "Clé copiée. Collez-la dans le logiciel qui se connecte à MAiLS.";
+"agent.command.copied" = "Commande copiée, avec la clé.";
+"agent.revoke.confirm" = "Tout couper";
+"agent.revoke.done" = "Accès coupé : clé effacée, droits remis à zéro, journal vidé.";
+"agent.event.connect" = "Connexion avec une mauvaise clé";
+"agent.outcome.badKey" = "Clé refusée";

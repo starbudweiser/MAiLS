@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outils de rédaction</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--card:#1c1c1f;--float:#2c2c31;--field:#1c1c1f;--ctl:#ffffff17;--sep:#ffffff17;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0a84ff;--accSoft:#9CC3F02e;--accInk:#9CC3F0;--peach:#EFBFA2;--peachInk:#3A1C0C;--hit:#E8C99666;--hitCur:#E8C996}
+body.clair{--bg:#ece3d0;--card:#f7f1e3;--float:#f7f1e3;--field:#fffaf0;--ctl:#e1d6bd;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#2f5f8f;--accSoft:#2f5f8f22;--accInk:#2f5f8f;--peach:#F2CFB9;--hit:#E8C99688;--hitCur:#E3B96F}
+body{background:var(--bg);color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+.top{max-width:1500px;margin:0 auto 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--mut);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--t)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:18px;max-width:1500px;margin:auto}
+h2{font-size:13px;color:var(--strong);margin-bottom:4px}
+p.note{color:var(--mut);font-size:12px;margin-bottom:10px;line-height:1.5}
+.panel{position:relative;background:var(--float);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;height:560px;box-shadow:0 18px 50px #0006}
+.panel header{display:flex;align-items:center;gap:10px;padding:0 0 0 8px;height:34px}
+.panel header b{font-size:15px;color:var(--strong)}.panel header small{color:var(--mut);font-size:11px;margin-right:auto}
+.x{color:var(--mut);font-size:14px;width:34px;text-align:center}
+.champs{background:var(--field);border-radius:8px;position:relative}
+.ligne{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px}
+.ligne+.ligne{border-top:1px solid var(--sep)}
+.ligne label{width:46px;color:var(--mut);font-size:12px;flex:none}
+.jeton{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 3px;border-radius:12px;background:var(--ctl);font-size:12px}
+.jeton i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;background:#BCB9EC2e;color:#BCB9EC}
+.caret{display:inline-block;width:1px;height:15px;background:var(--strong);vertical-align:middle;animation:none}
+.typed{color:var(--strong)}
+.corps{flex:1;min-height:0;background:var(--field);border-radius:8px;padding:16px;line-height:1.6;font-size:13.5px;white-space:pre-line;overflow:hidden}
+.foot{display:flex;gap:8px;align-items:center}
+.btn{height:34px;padding:0 14px;white-space:nowrap;flex:none;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:var(--t)}
+.btn.pri{background:var(--accSoft);color:var(--accInk);margin-left:auto}
+/* Suggestions */
+.sugg{position:absolute;left:66px;top:84px;width:360px;background:var(--float);border-radius:10px;box-shadow:0 14px 40px #0008;padding:5px;z-index:2;border:1px solid var(--sep)}
+.s{display:flex;align-items:center;gap:10px;height:44px;padding:0 8px;border-radius:7px}
+.s .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.s .n{font-weight:600;color:var(--strong)}.s .e{color:var(--mut);font-size:11.5px}
+.s mark{background:none;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.s.on{background:var(--peach);color:var(--peachInk)}
+.s.on .n,.s.on .e{color:var(--peachInk)}.s.on .av{background:#0000001f;color:var(--peachInk)}
+.s .tag{margin-left:auto;font-size:10.5px;color:var(--mut)}
+.s.on .tag{color:var(--peachInk);opacity:.7}
+.hint{display:flex;gap:12px;padding:6px 8px 3px;color:var(--mut);font-size:11px;border-top:1px solid var(--sep);margin-top:4px}
+kbd{font:inherit;background:var(--ctl);border-radius:4px;padding:0 5px}
+/* Dépôt */
+.drop{position:absolute;inset:0;border-radius:18px;border:2px dashed var(--acc);display:grid;place-items:center;pointer-events:none}
+.drop span{height:38px;padding:0 16px;border-radius:6px;background:var(--ctl);display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--strong);backdrop-filter:none}
+.voile{position:absolute;inset:0;border-radius:18px;background:#00000026}
+.panel.depot>:not(.drop):not(.voile){filter:blur(3px)}
+.pj{display:inline-flex;gap:10px;align-items:center;padding:7px 12px 7px 8px;border-radius:8px;background:var(--ctl);font-size:12px}
+.pj small{display:block;color:var(--mut);font-size:11px}
+.pj b{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:#EEB0AD2e;color:#EEB0AD;font-size:10px}
+/* Chercher / remplacer */
+.find{background:var(--field);border-radius:8px;padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center}
+.find .in{height:30px;border-radius:6px;background:var(--ctl);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;color:var(--strong)}
+.find .in .ph{color:var(--mut)}
+.find .in .cnt{margin-left:auto;color:var(--mut);font-size:11.5px}
+.find .acts{display:flex;gap:6px}
+.find .sb{height:30px;padding:0 10px;border-radius:6px;background:var(--ctl);font-size:12px;display:inline-flex;align-items:center;color:var(--t)}
+.find .sb.ic{width:30px;padding:0;justify-content:center}
+.find .opts{grid-column:1/3;display:flex;gap:14px;color:var(--mut);font-size:11.5px}
+.find .opts span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--ctl);margin-right:5px;vertical-align:-1px}
+.find .opts span.on::before{background:var(--accInk)}
+.hl{background:var(--hit);border-radius:3px}
+.hl.cur{background:var(--hitCur);color:#2b2619}
+.toast{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);height:34px;padding:0 14px;border-radius:8px;background:var(--card);border:1px solid var(--sep);display:flex;align-items:center;gap:8px;font-size:12.5px;box-shadow:0 10px 30px #0006}
+.toast b{color:#ACD6B4}
+.reader{background:var(--card);border-radius:18px;height:560px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:#E8C99624}
+.banner .dot{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:#E8C99633;color:#E8C996;font-size:12px}
+body.clair .banner .dot{color:#8A6220}
+.banner span{flex:1;font-size:12.5px}
+.banner .btn.pri{margin-left:0}
+footer.choix{max-width:1500px;margin:18px auto 0;color:var(--mut);font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Rédaction : contacts, pièces jointes déposées, chercher et remplacer, brouillons</h1>
+  <div class="seg"><button class="on" onclick="th(0,this)">Sombre</button><button onclick="th(1,this)">Clair sable</button></div>
+</div>
+<div class="grid">
+
+<section>
+  <h2>1 · Auto-complétion des contacts</h2>
+  <p class="note">Dès la 2ᵉ lettre, MAiLS cherche dans Contacts du Mac (nom, prénom, société, adresses) et dans les adresses déjà échangées. 6 suggestions au plus, ↑ ↓ pour choisir, ↩ ou Tab pour valider. Un contact à plusieurs adresses a une ligne par adresse.</p>
+  <div class="panel">
+    <header><b>Nouveau message</b><small>Brouillon enregistré</small><span class="x">✕</span></header>
+    <div class="champs">
+      <div class="ligne"><label>De</label><span>moi@exemple.fr</span></div>
+      <div class="ligne"><label>À</label><span class="jeton"><i>LM</i>Lucie Martin</span><span class="typed">jul</span><span class="caret"></span></div>
+      <div class="ligne"><label>Objet</label><span style="color:var(--mut)">Objet</span></div>
+    </div>
+    <div class="sugg">
+      <div class="s on" style="--c:#9FD3DC"><span class="av">JR</span><span><div class="n"><mark>Jul</mark>ie Roux</div><div class="e">julie.roux@exemple.fr</div></span><span class="tag">Contacts</span></div>
+      <div class="s" style="--c:#9FD3DC"><span class="av">JR</span><span><div class="n"><mark>Jul</mark>ie Roux</div><div class="e">j.roux@atelier-exemple.com</div></span><span class="tag">Travail</span></div>
+      <div class="s" style="--c:#ACD6B4"><span class="av">JB</span><span><div class="n"><mark>Jul</mark>ien Bernard</div><div class="e">julien.bernard@exemple.org</div></span><span class="tag">Contacts</span></div>
+      <div class="s" style="--c:#E8C996"><span class="av">AJ</span><span><div class="n">Agence <mark>Jul</mark>es</div><div class="e">contact@agence-jules.fr</div></span><span class="tag">Échangé</span></div>
+      <div class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> choisir</span><span><kbd>↩</kbd> ajouter</span><span><kbd>esc</kbd> fermer</span></div>
+    </div>
+    <div class="corps" style="color:var(--mut)">Écrivez votre message…</div>
+    <div class="foot"><span class="btn">📎 Joindre</span><span class="btn">Signature</span><span class="btn pri">Envoyer</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Glisser-déposer de pièces jointes</h2>
+  <p class="note">Des fichiers glissés du Finder sur le panneau : son contenu se floute, il s'encadre de pointillés bleus avec « Déposez pour joindre ». Au lâcher, les fichiers rejoignent les pièces jointes, comme avec le bouton « Joindre » (20 Mo au total).</p>
+  <div class="panel depot">
+    <header><b>Nouveau message</b><small>Brouillon enregistré</small><span class="x">✕</span></header>
+    <div class="champs">
+      <div class="ligne"><label>De</label><span>moi@exemple.fr</span></div>
+      <div class="ligne"><label>À</label><span class="jeton"><i>JR</i>Julie Roux</span></div>
+      <div class="ligne"><label>Objet</label><span class="typed">Devis de l'étagère</span></div>
+    </div>
+    <div class="corps">Bonjour Julie,
+
+Voici le devis et les plans de l'étagère.
+
+Bonne journée</div>
+    <div><span class="pj"><b>PDF</b><span>Devis-etagere.pdf<small>184 Ko</small></span></span></div>
+    <div class="foot"><span class="btn">📎 Joindre</span><span class="btn">Signature</span><span class="btn pri">Envoyer</span></div>
+    <div class="voile"></div>
+    <div class="drop"><span>📎 Déposez pour joindre</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Chercher et remplacer</h2>
+  <p class="note">⌘F dans le panneau d'écriture ouvre cette barre au-dessus du texte (la recherche des messages garde ⌘F hors du panneau). ⌥⌘F l'ouvre avec le champ « Remplacer ». ↩ / ⇧↩ : suivant / précédent ; esc ferme. Les résultats sont surlignés en abricot pâle, le courant plus soutenu.</p>
+  <div class="panel">
+    <header><b>Nouveau message</b><small>Brouillon enregistré</small><span class="x">✕</span></header>
+    <div class="champs">
+      <div class="ligne"><label>À</label><span class="jeton"><i>JR</i>Julie Roux</span></div>
+      <div class="ligne"><label>Objet</label><span class="typed">Planning du tournage</span></div>
+    </div>
+    <div class="find">
+      <div class="in"><span>⌕</span>jeudi<span class="cnt">2 sur 3</span></div>
+      <div class="acts"><span class="sb ic">‹</span><span class="sb ic">›</span><span class="sb ic">✕</span></div>
+      <div class="in"><span>↻</span>vendredi</div>
+      <div class="acts"><span class="sb">Remplacer</span><span class="sb">Tout remplacer</span></div>
+      <div class="opts"><span>Respecter la casse</span><span>Mot entier</span></div>
+    </div>
+    <div class="corps">Bonjour Julie,
+
+Le tournage commence <span class="hl">jeudi</span> à 9 h. Le matériel arrive <span class="hl cur">jeudi</span> matin au studio, puis on part en extérieur l'après-midi.
+
+Si <span class="hl">jeudi</span> ne te convient pas, dis-le-moi vite.</div>
+    <div class="foot"><span class="btn">📎 Joindre</span><span class="btn">Signature</span><span class="btn pri">Envoyer</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Brouillons sur le serveur</h2>
+  <p class="note">« Brouillon » (⌘S) range le message dans le dossier Brouillons du compte, sur le serveur : il se retrouve sur l'iPhone et dans les autres logiciels, et le panneau se ferme. Un nouvel enregistrement du même message remplace l'ancien brouillon. Dans Brouillons, un bandeau propose « Continuer la rédaction » ; à l'envoi, le brouillon est retiré.</p>
+  <div class="panel">
+    <header><b>Nouveau message</b><small>Brouillon enregistré</small><span class="x">✕</span></header>
+    <div class="champs">
+      <div class="ligne"><label>À</label><span class="jeton"><i>JR</i>Julie Roux</span></div>
+      <div class="ligne"><label>Objet</label><span class="typed">Planning du tournage</span></div>
+    </div>
+    <div class="corps">Bonjour Julie,
+
+Je te confirme le planning dès que j'ai la réponse du studio.</div>
+    <div class="foot"><span class="btn">📎 Joindre</span><span class="btn">Signature</span><span class="btn pri" style="margin-left:auto;background:var(--ctl);color:var(--t)">Brouillon <span style="color:var(--mut);font-weight:400">⌘S</span></span><span class="btn pri" style="margin-left:0">Envoyer</span></div>
+    <div class="toast"><b>✓</b> Rangé dans Brouillons</div>
+  </div>
+  <div style="height:14px"></div>
+  <div class="reader">
+    <div class="banner"><span class="dot">✎</span><span>Brouillon · 10:42</span><span class="btn pri">Continuer la rédaction</span></div>
+    <div><b style="font-size:15px;color:var(--strong)">Planning du tournage</b><div style="color:var(--mut);font-size:12px;margin-top:4px">À : Julie Roux</div></div>
+    <div style="line-height:1.6">Bonjour Julie,<br><br>Je te confirme le planning dès que j'ai la réponse du studio.</div>
+  </div>
+</section>
+
+</div>
+<footer class="choix">Données fictives. Couleurs Socle (pastels Flat Round) ; la suggestion choisie reprend ta couleur de sélection (pêche ici).</footer>
+<script>function th(l,b){document.body.classList.toggle('clair',!!l);document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x==b))}</script>
+</body>
+</html>
