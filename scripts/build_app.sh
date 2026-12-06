@@ -76,7 +76,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSDockTilePlugIn</key><string>MAiLSDockTile.docktileplugin</string>
-<key>NSContactsUsageDescription</key><string>MAiLS reads your contacts to show the names of the blocked senders you import.</string>
+<key>NSContactsUsageDescription</key><string>MAiLS reads your contacts to suggest addresses as you type a recipient, and to show the names of the blocked senders you import.</string>
 $ICON_KEY
 </dict></plist>
 PLIST

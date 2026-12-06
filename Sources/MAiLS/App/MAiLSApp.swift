@@ -38,7 +38,11 @@ struct MAiLSApp: App {
             }
             CommandGroup(after: .textEditing) {
                 Button(L("menu.palette")) { model.openPalette() }.keyboardShortcut("k")
-                Button(L("menu.search")) { model.focusSearch() }.keyboardShortcut("f")
+                // Dans le panneau d'écriture, ⌘F cherche dans le texte du message.
+                Button(L("menu.search")) { if model.compose.isOpen { model.compose.openFind(replace: false) } else { model.focusSearch() } }
+                    .keyboardShortcut("f")
+                Button(L("menu.findReplace")) { model.compose.openFind(replace: true) }
+                    .keyboardShortcut("f", modifiers: [.command, .option]).disabled(!model.compose.isOpen)
                 Button(L("menu.jump")) { model.focusJump() }.keyboardShortcut("j")
             }
             CommandGroup(replacing: .sidebar) {

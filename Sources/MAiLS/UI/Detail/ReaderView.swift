@@ -36,6 +36,7 @@ private struct MessageContent: View {
         VStack(spacing: 0) {
             header
             Rectangle().fill(Theme.separator).frame(height: 0.5)
+            if model.isDraftOpen { draftBanner }
             if model.readerMode == .original {
                 if let failure = webFailure {
                     Text(L("reader.error", failure)).font(Theme.font(13)).foregroundStyle(Theme.danger).padding(24)
@@ -54,6 +55,23 @@ private struct MessageContent: View {
             }
         }
         .modifier(TranslationRunner(text: message.readingText, html: message.originalHTML))
+    }
+
+    /// Message du dossier Brouillons : on le reprend dans le panneau d'écriture (maquette `redaction_outils.html`, 4).
+    private var draftBanner: some View {
+        let when = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? summary.sentAt))
+        let look = ColorPrefs.shared.style(.interface).tile(Theme.orange)
+        return HStack(spacing: 10) {
+            Image(systemName: "pencil.line").font(Theme.font(12)).foregroundStyle(look.ink)
+                .frame(width: 26, height: 26).rounded(look.fill, radius: Theme.R.tile).accessibilityHidden(true)
+            Text(L("draft.banner", when.formatted(date: Calendar.current.isDateInToday(when) ? .omitted : .abbreviated, time: .shortened)))
+                .font(Theme.font(12.5)).foregroundStyle(Theme.text).lineLimit(1)
+            Spacer(minLength: 8)
+            Button(L("draft.continue")) { model.continueDraft() }.buttonStyle(FlatButtonStyle(kind: .primary, compact: true))
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .rounded(look.fill.opacity(0.6), radius: Theme.R.row)
+        .padding(.horizontal, 12).padding(.top, 12)
     }
 
     // MARK: En-tête

@@ -1,1 +1,1 @@
-"NSContactsUsageDescription" = "MAiLS reads your contacts to show the names of the blocked senders you import.";
+"NSContactsUsageDescription" = "MAiLS reads your contacts to suggest addresses as you type a recipient, and to show the names of the blocked senders you import.";

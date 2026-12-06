@@ -22,6 +22,10 @@ enum Theme {
     static let accent = pair(0x0A84FF, 0x0369A1)
     static let success = pair(0x30D158, 0x276038)
     static let warning = pair(0xFF9F0A, 0x764B06)
+    /// Chercher dans le texte : résultats en abricot pâle, le courant plus soutenu avec un texte sombre (maquette `redaction_outils.html`, 3).
+    static let findHit = hex(0xE8C996, alpha: 0.4)
+    static let findCurrent = hex(0xE8C996)
+    static let findCurrentInk = hex(0x2B2619)
     static let danger = pair(0xFF453A, 0x9E2C1B)
     static let destructiveFill = pair(0xD70015, 0xD70015)
     static let scrim = Color(nsColor: NSColor(name: nil) { a in

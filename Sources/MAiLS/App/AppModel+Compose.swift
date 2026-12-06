@@ -30,6 +30,19 @@ final class ComposeState {
     var signatures: [MailSignature] = []
     /// Message de fin d'envoi, affiché quelques secondes.
     var toast: String?
+    /// Une liste de suggestions ou la barre de recherche est ouverte : « esc » la ferme sans fermer le panneau.
+    var suggesting = false
+    /// Barre « Chercher » du panneau d'écriture : ouverte, et avec le champ « Remplacer » ou non.
+    var findOpen = false
+    var findWithReplace = false
+    /// Avancé à chaque ⌘F / ⌥⌘F : le champ de recherche reprend le focus.
+    var findTick = 0
+
+    func openFind(replace: Bool) {
+        findWithReplace = replace || (findOpen && findWithReplace)
+        findOpen = true
+        findTick += 1
+    }
 
     @ObservationIgnored var key = ""
     @ObservationIgnored var initial = Draft()
@@ -145,11 +158,81 @@ extension AppModel {
     }
 
     private func prepare(key: String) {
+        ContactDirectory.shared.refresh(store: store)
+        compose.suggesting = false
+        compose.findOpen = false
         compose.store = DraftStore(folder: dataFolder.appendingPathComponent("Brouillons", isDirectory: true))
         compose.key = key
         compose.error = nil
         compose.toast = nil
         compose.askingAttachment = nil
+    }
+
+    /// « Brouillon » (⌘S) : le message part dans le dossier Brouillons du compte, sur le serveur, et le panneau se ferme.
+    /// La copie gardée sur ce Mac n'est effacée qu'une fois le serveur d'accord : une panne ne fait rien perdre.
+    func saveDraftToServer() {
+        guard var draft = compose.draft else { return }
+        guard let sender = composeAccount, let accountID = sender.id,
+              let path = foldersByAccount[accountID]?.first(where: { $0.role == "drafts" })?.path else {
+            compose.error = L("compose.draft.noFolder")
+            return
+        }
+        guard let password = try? secrets.password(for: sender.secretKey) else {
+            compose.error = L("compose.error.password")
+            return
+        }
+        // Sans la signature : elle s'ajoute à l'envoi, et reprendre le brouillon ne la double pas.
+        let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
+        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: nil)
+        let previous = draft.serverMessageID
+        draft.serverMessageID = message.messageID
+        compose.draft = draft
+        compose.saveNow()
+        let key = compose.key, local = compose.store
+        compose.draft = nil
+        Task {
+            do {
+                try await DraftUploader.save(message, account: sender, password: password, path: path, replacing: previous)
+                local?.delete(key)
+                showSendToast(L("compose.draft.saved"))
+                refresh()
+            } catch {
+                showSendToast(L("compose.draft.failed"))
+            }
+        }
+    }
+
+    /// Le message est parti : sa version rangée dans Brouillons n'a plus lieu d'être.
+    func removeServerDraft(_ messageID: String, account: AccountConfig) {
+        guard let accountID = account.id, let path = foldersByAccount[accountID]?.first(where: { $0.role == "drafts" })?.path,
+              let password = try? secrets.password(for: account.secretKey) else { return }
+        Task {
+            try? await DraftUploader.remove(messageID, account: account, password: password, path: path)
+            refresh()
+        }
+    }
+
+    var isDraftOpen: Bool {
+        guard !showSignatures, case .ready = reader, let folderID = messageFolderID else { return false }
+        return folderAnywhere(folderID)?.role == "drafts"
+    }
+
+    /// « Continuer la rédaction » : le brouillon du serveur revient dans le panneau d'écriture.
+    func continueDraft() {
+        guard isDraftOpen, case .ready(let message, _) = reader else { return }
+        func list(_ addresses: [MailAddress]) -> String {
+            addresses.map { ContactCandidate(name: $0.name, email: $0.email, source: .exchanged).formatted }.joined(separator: ", ")
+        }
+        var draft = Draft()
+        draft.to = list(message.headers.to)
+        draft.cc = list(message.headers.cc)
+        draft.subject = message.headers.subject
+        draft.body = message.readingText
+        draft.inReplyTo = message.headers.inReplyTo
+        draft.references = message.headers.references
+        draft.serverMessageID = message.headers.messageID
+        draft.accountKey = account?.secretKey
+        open(draft, key: "draft:\(message.headers.messageID ?? UUID().uuidString)")
     }
 
     func closeCompose() {

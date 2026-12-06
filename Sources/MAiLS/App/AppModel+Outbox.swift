@@ -120,6 +120,7 @@ extension AppModel {
             do {
                 let outcome = try await MailSender.send(message, account: account, password: password, smtp: smtp, sentPath: sentPath)
                 remove(id)
+                if let draftID = item.draft.serverMessageID { removeServerDraft(draftID, account: account) }
                 showSendToast(outcome == .sent ? L("compose.sent") : L("compose.sentNoCopy"))
                 refresh()
             } catch SMTPError.uncertain {

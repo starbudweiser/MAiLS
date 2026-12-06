@@ -2,6 +2,37 @@ import MAiLSCore
 import SwiftUI
 
 enum ComposeField { case to, cc, bcc, subject, body }
+enum FindField { case query, replacement }
+
+/// La vue de texte AppKit sous l'éditeur du message, pour surligner les résultats de la recherche.
+@MainActor
+final class TextViewHandle {
+    weak var anchor: NSView?
+    private weak var found: NSTextView?
+
+    /// La vue qui montre ce texte ; recherchée de nouveau si SwiftUI l'a remplacée.
+    func view(showing text: String?) -> NSTextView? {
+        if let found, found.window != nil, text == nil || found.string == text { return found }
+        guard let anchor, let root = anchor.window?.contentView else { return nil }
+        let frame = anchor.convert(anchor.bounds, to: nil)
+        found = Self.textViews(in: root).first { candidate in
+            let box = candidate.enclosingScrollView ?? candidate
+            return candidate.isEditable && !candidate.isFieldEditor && box.convert(box.bounds, to: nil).intersects(frame)
+        }
+        return found
+    }
+
+    private static func textViews(in view: NSView) -> [NSTextView] {
+        (view as? NSTextView).map { [$0] } ?? view.subviews.flatMap(textViews)
+    }
+}
+
+/// Posé derrière l'éditeur : sert de repère pour retrouver la vue de texte qui occupe la même place.
+private struct TextViewLocator: NSViewRepresentable {
+    let handle: TextViewHandle
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ view: NSView, context: Context) { handle.anchor = view }
+}
 
 /// Écrire, répondre, transférer (maquette `maquettes/redaction.html`, disposition A « Cartes »).
 struct ComposeSheet: View {
@@ -17,13 +48,21 @@ struct ComposeSheet: View {
     @State private var date = Date().addingTimeInterval(3600)
     /// Des fichiers survolent le panneau : il s'encadre pour dire qu'on peut les déposer.
     @State private var dropping = false
+    // Chercher et remplacer dans le texte.
+    @State private var findQuery = ""
+    @State private var replacement = ""
+    @State private var findOptions = TextSearch.Options()
+    @State private var findIndex = 0
+    @State private var bodyView = TextViewHandle()
+    @FocusState private var findFocus: FindField?
 
     var body: some View {
         ZStack(alignment: .trailing) {
             Color.black.opacity(0.18).contentShape(Rectangle()).ignoresSafeArea()
             VStack(spacing: 8) {
                 header
-                fields
+                fields.zIndex(1)
+                if state.findOpen { findBar }
                 textCard
                 attachments
                 if let error = state.error {
@@ -87,6 +126,147 @@ struct ComposeSheet: View {
             preview = model.rendered(id)?.selfContainedHTML
         }
         .accessibilityAddTraits(.isModal)
+        .onChange(of: state.findTick) { findFocus = .query; repaint() }
+        .onChange(of: findQuery) { findIndex = 0; repaint(scroll: true) }
+        .onChange(of: findOptions) { findIndex = 0; repaint(scroll: true) }
+        // La vue de texte reçoit le nouveau texte un tour plus tard : on surligne après elle.
+        .onChange(of: state.draft?.body) { Task { try? await Task.sleep(for: .milliseconds(80)); repaint() } }
+        .onChange(of: state.findOpen) { _, open in if !open { paint([], current: nil) } }
+    }
+
+    // MARK: Chercher et remplacer
+
+    private var hits: [NSRange] {
+        guard state.findOpen else { return [] }
+        return TextSearch.ranges(of: findQuery, in: state.draft?.body ?? "", options: findOptions)
+    }
+
+    private var findBar: some View {
+        let found = hits
+        let current = found.isEmpty ? 0 : min(findIndex, found.count - 1)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                findField("magnifyingglass", text: $findQuery, prompt: L("compose.find.prompt"), field: .query,
+                          trailing: findQuery.isEmpty ? "" : found.isEmpty ? L("compose.find.none") : L("compose.find.count", current + 1, found.count))
+                IconButton(symbol: "chevron.left", label: L("compose.find.previous"), size: 30, radius: Theme.R.button, fill: Theme.floatingControl, stroked: false) { step(-1) }
+                    .disabled(found.isEmpty)
+                IconButton(symbol: "chevron.right", label: L("compose.find.next"), size: 30, radius: Theme.R.button, fill: Theme.floatingControl, stroked: false) { step(1) }
+                    .disabled(found.isEmpty)
+                IconButton(symbol: "xmark", label: L("compose.find.close"), size: 30, radius: Theme.R.button, fill: Theme.floatingControl, stroked: false) { closeFind() }
+            }
+            if state.findWithReplace {
+                HStack(spacing: 8) {
+                    findField("arrow.triangle.2.circlepath", text: $replacement, prompt: L("compose.replace.prompt"), field: .replacement, trailing: "")
+                    Button(L("compose.replace.current")) { replaceCurrent() }.buttonStyle(FlatButtonStyle(compact: true)).disabled(found.isEmpty)
+                    Button(L("compose.replace.all")) { replaceAll() }.buttonStyle(FlatButtonStyle(compact: true)).disabled(found.isEmpty)
+                }
+            }
+            HStack(spacing: 14) {
+                check(L("compose.find.case"), on: findOptions.caseSensitive) { findOptions.caseSensitive.toggle() }
+                check(L("compose.find.word"), on: findOptions.wholeWord) { findOptions.wholeWord.toggle() }
+            }
+            .padding(.leading, 2)
+        }
+        .padding(8)
+        .rounded(Theme.field, radius: Theme.R.row)
+    }
+
+    private func findField(_ symbol: String, text: Binding<String>, prompt: String, field: FindField, trailing: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).font(Theme.font(12)).foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+            TextField("", text: text, prompt: Text(prompt))
+                .textFieldStyle(.plain).font(Theme.font(12.5)).foregroundStyle(Theme.textStrong)
+                .focused($findFocus, equals: field)
+                .accessibilityLabel(prompt)
+                .onKeyPress(.return, phases: .down) { press in
+                    if field == .replacement { replaceCurrent() } else { step(press.modifiers.contains(.shift) ? -1 : 1) }
+                    return .handled
+                }
+                .onKeyPress(.escape) { closeFind(); return .handled }
+            if !trailing.isEmpty { Text(trailing).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted).fixedSize() }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .frame(maxWidth: .infinity)
+        .rounded(Theme.floatingControl, radius: Theme.R.button)
+    }
+
+    private func check(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark").font(Theme.font(8, .bold)).foregroundStyle(on ? Theme.textStrong : .clear)
+                    .frame(width: 13, height: 13)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(on ? ColorStyle.switchTint : Theme.floatingControl))
+                Text(title).font(Theme.font(11.5)).foregroundStyle(Theme.textMuted)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func step(_ delta: Int) {
+        let count = hits.count
+        guard count > 0 else { return }
+        findIndex = ((min(findIndex, count - 1) + delta) % count + count) % count
+        repaint(scroll: true)
+    }
+
+    private func replaceCurrent() {
+        let found = hits
+        guard !found.isEmpty, let body = state.draft?.body else { return }
+        let index = min(findIndex, found.count - 1)
+        state.draft?.body = TextSearch.replacing(found[index], with: replacement, in: body)
+        // Le suivant prend la place du remplacé.
+        findIndex = index
+    }
+
+    private func replaceAll() {
+        guard let body = state.draft?.body else { return }
+        let done = TextSearch.replacingAll(findQuery, with: replacement, in: body, options: findOptions)
+        state.draft?.body = done.text
+        model.showSendToast(L("compose.replace.done", done.count))
+    }
+
+    private func closeFind() {
+        state.findOpen = false
+        findFocus = nil
+        focus = .body
+    }
+
+    private func repaint(scroll: Bool = false) {
+        let found = hits
+        let current = found.isEmpty ? nil : min(findIndex, found.count - 1)
+        paint(found, current: current)
+        // Pas de sélection : sa couleur couvrirait le surlignage du résultat courant.
+        if scroll, let current, let view = bodyView.view(showing: nil) { view.scrollRangeToVisible(found[current]) }
+    }
+
+    /// Surligne les résultats dans la vue de texte, sans toucher au texte lui-même.
+    private func paint(_ ranges: [NSRange], current: Int?) {
+        guard let view = bodyView.view(showing: state.draft?.body) else { return }
+        let length = (view.string as NSString).length
+        if let layout = view.textLayoutManager, let content = layout.textContentManager {
+            layout.removeRenderingAttribute(.backgroundColor, for: content.documentRange)
+            layout.removeRenderingAttribute(.foregroundColor, for: content.documentRange)
+            for (index, range) in ranges.enumerated() where NSMaxRange(range) <= length {
+                guard let start = content.location(content.documentRange.location, offsetBy: range.location),
+                      let end = content.location(start, offsetBy: range.length),
+                      let textRange = NSTextRange(location: start, end: end) else { continue }
+                layout.addRenderingAttribute(.backgroundColor, value: index == current ? Theme.findCurrent : Theme.findHit, for: textRange)
+                if index == current { layout.addRenderingAttribute(.foregroundColor, value: Theme.findCurrentInk, for: textRange) }
+            }
+            // Après un remplacement, la vue a déjà redessiné : on lui redemande.
+            layout.textViewportLayoutController.layoutViewport()
+            view.setNeedsDisplay(view.visibleRect)
+        } else if let manager = view.layoutManager {
+            let all = NSRange(location: 0, length: length)
+            manager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: all)
+            manager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: all)
+            for (index, range) in ranges.enumerated() where NSMaxRange(range) <= length {
+                manager.addTemporaryAttribute(.backgroundColor, value: index == current ? Theme.findCurrent : Theme.findHit, forCharacterRange: range)
+                if index == current { manager.addTemporaryAttribute(.foregroundColor, value: Theme.findCurrentInk, forCharacterRange: range) }
+            }
+        }
     }
 
     private var header: some View {
@@ -99,7 +279,8 @@ struct ComposeSheet: View {
                     .frame(width: 34, height: 34).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
+            // « esc » ferme d'abord la liste des suggestions ou la barre de recherche.
+            .keyboardShortcut(state.suggesting || state.findOpen ? nil : KeyboardShortcut.cancelAction)
             .accessibilityLabel(L("mailto.close"))
             .help(L("mailto.close"))
         }
@@ -120,14 +301,17 @@ struct ComposeSheet: View {
                         .buttonStyle(.plain).font(Theme.font(12)).foregroundStyle(Theme.textMuted).fixedSize()
                 }
             }
+            .zIndex(focus == .to ? 2 : 0)
             if showCopies {
                 separator
                 line(L("reader.cc")) { RecipientField(text: binding(\.cc), field: .cc, focus: $focus, label: L("reader.cc"), prompt: "") }
+                    .zIndex(focus == .cc ? 2 : 0)
                 separator
                 line(L("compose.bcc")) {
                     RecipientField(text: Binding(get: { state.draft?.bcc ?? "" }, set: { state.draft?.bcc = $0.isEmpty ? nil : $0 }),
                                    field: .bcc, focus: $focus, label: L("compose.bcc"), prompt: "")
                 }
+                .zIndex(focus == .bcc ? 2 : 0)
             }
             separator
             line(L("mailto.subject")) {
@@ -147,6 +331,7 @@ struct ComposeSheet: View {
                     .scrollContentBackground(.hidden)
                     .focused($focus, equals: .body)
                     .accessibilityLabel(L("mailto.body"))
+                    .background(TextViewLocator(handle: bodyView))
                 if state.draft?.body.isEmpty ?? true {
                     Text(L("compose.body.prompt")).font(Theme.font(13.5)).foregroundStyle(Theme.textMuted)
                         .padding(.leading, 5).allowsHitTesting(false).accessibilityHidden(true)
@@ -180,6 +365,11 @@ struct ComposeSheet: View {
                 .accessibilityLabel(L("compose.discard"))
                 .help(L("compose.discard"))
             Spacer()
+            // Range le message dans le dossier Brouillons du compte, sur le serveur, et ferme le panneau.
+            Button { model.saveDraftToServer() } label: { Text(L("compose.draft.save")) }
+            .buttonStyle(FlatButtonStyle())
+            .keyboardShortcut("s")
+            .help(L("compose.draft.help"))
             HStack(spacing: 1) {
                 Button { model.send() } label: { Label(L("compose.send") + "  ⇧⌘D", systemImage: "paperplane") }
                     .buttonStyle(FlatButtonStyle(kind: .primary))
@@ -312,9 +502,25 @@ private struct RecipientField: View {
     @State private var chips: [String] = []
     /// Ce qui est en cours de saisie, pas encore devenu pastille.
     @State private var input = ""
+    /// Suggestion surlignée dans la liste (flèches du clavier ou survol).
+    @State private var highlighted = 0
+    /// « esc » a fermé la liste ; elle revient à la prochaine lettre.
+    @State private var dismissed = false
+    @Environment(AppModel.self) private var model
 
     private var editing: Bool { focus.wrappedValue == field }
     private var composed: String { (chips + [input]).filter { !$0.isEmpty }.joined(separator: ", ") }
+    private var suggestions: [ContactCandidate] {
+        guard editing, !dismissed else { return [] }
+        let taken = Set(chips.flatMap { Draft.addresses($0).valid.map(\.email) })
+        return ContactDirectory.shared.suggestions(for: input, excluding: taken)
+    }
+
+    private func choose(_ candidate: ContactCandidate) {
+        chips.append(candidate.formatted)
+        input = ""
+        highlighted = 0
+    }
 
     var body: some View {
         FlowLayout(spacing: 6) {
@@ -329,17 +535,54 @@ private struct RecipientField: View {
                     chips.removeLast()
                     return .handled
                 }
+                .onKeyPress(.downArrow) {
+                    let list = suggestions
+                    guard !list.isEmpty else { return .ignored }
+                    highlighted = min(highlighted + 1, list.count - 1)
+                    return .handled
+                }
+                .onKeyPress(.upArrow) {
+                    guard !suggestions.isEmpty else { return .ignored }
+                    highlighted = max(highlighted - 1, 0)
+                    return .handled
+                }
+                .onKeyPress(.return) { pickHighlighted() }
+                .onKeyPress(.tab) { pickHighlighted() }
+                .onKeyPress(.escape) {
+                    guard !suggestions.isEmpty else { return .ignored }
+                    dismissed = true
+                    return .handled
+                }
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { focus.wrappedValue = field }
+        // La liste se pose juste sous le champ, quelle que soit sa hauteur (pastilles sur plusieurs lignes).
+        .overlay(alignment: .topLeading) {
+            let list = suggestions
+            if !list.isEmpty {
+                GeometryReader { field in
+                    SuggestionList(items: list, query: input, highlighted: min(highlighted, list.count - 1),
+                                   hover: { highlighted = $0 }, choose: choose)
+                        .offset(y: field.size.height + 4)
+                }
+            }
+        }
+        .onChange(of: suggestions.isEmpty) { _, empty in model.compose.suggesting = !empty }
         .onAppear(perform: load)
         // Brouillon repris ou rempli ailleurs.
         .onChange(of: text) { if text != composed { load() } }
-        .onChange(of: input) { split() }
+        .onChange(of: input) { dismissed = false; highlighted = 0; split() }
         .onChange(of: chips) { text = composed }
         .onChange(of: editing) { _, now in if !now { commit() } }
+    }
+
+    private func pickHighlighted() -> KeyPress.Result {
+        let list = suggestions
+        guard !list.isEmpty else { return .ignored }
+        choose(list[min(highlighted, list.count - 1)])
+        return .handled
     }
 
     private func load() {
@@ -438,5 +681,93 @@ struct SentToast: View {
             .floatingSurface()
             .padding(.bottom, 14)
         }
+    }
+}
+
+/// Adresses proposées sous le champ destinataire (maquette `maquettes/redaction_outils.html`, 1).
+private struct SuggestionList: View {
+    let items: [ContactCandidate]
+    let query: String
+    let highlighted: Int
+    let hover: (Int) -> Void
+    let choose: (ContactCandidate) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element) { index, item in row(item, on: index == highlighted)
+                    .onHover { if $0 { hover(index) } }
+                    .onTapGesture { choose(item) }
+                }
+            }
+            Rectangle().fill(Theme.separator).frame(height: 0.5).padding(.top, 4)
+            HStack(spacing: 12) {
+                hint(["↑", "↓"], L("compose.suggest.choose"))
+                hint(["↩"], L("compose.suggest.add"))
+                hint(["esc"], L("compose.suggest.close"))
+            }
+            .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 3)
+        }
+        .padding(5)
+        .frame(width: 360)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.floating))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator, lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("compose.suggest.label"))
+    }
+
+    private func row(_ item: ContactCandidate, on: Bool) -> some View {
+        let selection = ColorPrefs.shared.selection
+        let ink = Color(nsColor: selection.ink)
+        let person = item.name ?? item.email
+        let look = ColorPrefs.shared.style(.interface).tile(Theme.palette[Identicon.colorIndex(for: item.email, count: Theme.palette.count)])
+        return HStack(spacing: 10) {
+            Text(Identicon.initials(person)).font(Theme.font(10.5, .bold)).foregroundStyle(on ? ink : look.ink)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(on ? ink.opacity(0.12) : look.fill))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(marked(person)).font(Theme.font(13, .semibold)).foregroundStyle(on ? ink : Theme.textStrong).lineLimit(1)
+                if item.name != nil {
+                    Text(item.email).font(Theme.font(11.5)).foregroundStyle(on ? ink.opacity(0.8) : Theme.textMuted).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(item.label ?? L(item.source == .contacts ? "compose.suggest.contacts" : "compose.suggest.exchanged"))
+                .font(Theme.font(10.5)).foregroundStyle(on ? ink.opacity(0.7) : Theme.textMuted).lineLimit(1)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 44)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Color(nsColor: selection.fill) : .clear))
+        .contentShape(Rectangle())
+    }
+
+    /// Les lettres tapées sont soulignées là où elles commencent un mot du nom.
+    private func marked(_ text: String) -> AttributedString {
+        var out = AttributedString(text)
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return out }
+        var start = text.startIndex
+        while let range = text.range(of: q, options: [.caseInsensitive, .diacriticInsensitive], range: start..<text.endIndex) {
+            let atWord = range.lowerBound == text.startIndex || !text[text.index(before: range.lowerBound)].isLetter
+            if atWord, let r = Range(range, in: out) {
+                out[r].underlineStyle = .single
+                break
+            }
+            start = range.upperBound
+        }
+        return out
+    }
+
+    private func hint(_ keys: [String], _ text: String) -> some View {
+        HStack(spacing: 4) {
+            ForEach(keys, id: \.self) { key in
+                Text(key).font(Theme.font(10.5)).padding(.horizontal, 5).frame(height: 16)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Theme.floatingControl))
+            }
+            Text(text).font(Theme.font(11))
+        }
+        .foregroundStyle(Theme.textMuted)
     }
 }

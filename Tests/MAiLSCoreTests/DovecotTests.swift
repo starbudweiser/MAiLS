@@ -22,6 +22,30 @@ struct DovecotTests {
         }
     }
 
+    @Test func brouillonRangeRemplacePuisEfface() async throws {
+        var account = AccountConfig(label: "Dev", host: "127.0.0.1", port: dovecotPort ?? 0, useTLS: false, username: "test")
+        account.email = "moi@exemple.fr"
+        func draft(_ text: String) -> OutgoingMessage {
+            OutgoingMessage(from: MailAddress(name: nil, email: "moi@exemple.fr"), to: [MailAddress(name: nil, email: "zoe@exemple.fr")],
+                            subject: "Brouillon d'essai", text: text)
+        }
+        func count(_ id: String) async throws -> Int {
+            try await IMAPSession.withSession(endpoint: endpoint) { session in
+                try await session.login(username: "test", password: "test")
+                _ = try await session.select("Drafts")
+                return try await session.uids(withMessageID: id).count
+            }
+        }
+        let first = draft("Première version"), second = draft("Seconde version")
+        try await DraftUploader.save(first, account: account, password: "test", path: "Drafts", replacing: nil)
+        #expect(try await count(first.messageID) == 1)
+        try await DraftUploader.save(second, account: account, password: "test", path: "Drafts", replacing: first.messageID)
+        #expect(try await count(first.messageID) == 0)
+        #expect(try await count(second.messageID) == 1)
+        try await DraftUploader.remove(second.messageID, account: account, password: "test", path: "Drafts")
+        #expect(try await count(second.messageID) == 0)
+    }
+
     @Test func rolesDesDossiersViaSpecialUse() async throws {
         let folders = try await IMAPSession.withSession(endpoint: endpoint) { session in
             try await session.login(username: "test", password: "test")
