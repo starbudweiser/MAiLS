@@ -35,6 +35,10 @@ final class AppModel {
     private(set) var box: MessageQuery.Box?
     var snoozedCount = 0
     var followUpCount = 0
+    /// Messages étiquetés, par étiquette (boîte « À traiter »).
+    var labelCounts: [FlagLabel: Int] = [:]
+    /// Après F (étiquette) ou ⇧F (échéance), la touche suivante choisit.
+    var labelKey: LabelKey?
     @ObservationIgnored var laterWatch: Task<Void, Never>?
     /// Palette ⌘K et son texte de départ.
     var showPalette = false
@@ -852,6 +856,7 @@ final class AppModel {
         else { return }
         let row = selectedMessage
         if role == "inbox", let row { trustRestored([row], from: folderID) }
+        Sounds.play(role == "trash" || role == "junk" ? .trash : role == "archive" ? .archive : .move)
         advanceSelection = true
         clearSelection()
         Task {
@@ -891,6 +896,7 @@ final class AppModel {
 
     func undoMove() {
         guard let session, let ids = undoableMoves.popLast() else { return }
+        Sounds.play(.undo)
         if sorting.moved?.ids == ids { sorting.moved = nil }
         let lesson = lessons.removeValue(forKey: ids), accountID = account?.id
         Task {
@@ -908,6 +914,7 @@ final class AppModel {
         let sample = try? store.sortSample(folderID: folderID, uid: uid)
         let name = shortName(target)
         let row = selectedMessage
+        Sounds.play(.move)
         advanceSelection = true
         clearSelection()
         Task {
@@ -949,8 +956,16 @@ final class AppModel {
         }
     }
 
+    /// Les drapeaux de la ligne choisie changent ici, avant la réponse du serveur.
+    func updateSelectedFlags(_ flags: MessageFlags) {
+        guard var message = selectedMessage else { return }
+        message.flags = flags
+        selectedMessage = message
+    }
+
     /// Le serveur a refusé : l'action est déjà défaite, on le dit sur la fenêtre.
     private func showActionFailure(_ detail: String) {
+        Sounds.play(.error)
         actionFailure = detail
     }
 

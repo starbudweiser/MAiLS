@@ -87,10 +87,14 @@ final class Notifier: NSObject {
     }
 
     func check(accountID: Int64) async {
-        guard settings.enabled, let model, let found = try? await model.store.incoming(accountID: accountID, since: since) else { return }
+        guard let model, let found = try? await model.store.incoming(accountID: accountID, since: since) else { return }
+        var arrived = false
+        defer { if arrived { Sounds.play(.receive) } }
         for mail in found.reversed() {
             let id = "\(mail.folderID):\(mail.uid)"
-            guard announced.insert(id).inserted, settings.wants(from: mail.fromEmail) else { continue }
+            guard announced.insert(id).inserted else { continue }
+            arrived = true
+            guard settings.enabled, settings.wants(from: mail.fromEmail) else { continue }
             let content = UNMutableNotificationContent()
             if settings.content == .nothing {
                 content.title = L("notify.anonymous")

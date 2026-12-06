@@ -62,6 +62,7 @@ extension AppModel {
             if counts.snoozed != snoozedCount { snoozedCount = counts.snoozed }
             if counts.followUp != followUpCount { followUpCount = counts.followUp }
         }
+        if let counts = try? await store.labelCounts(), counts != labelCounts { labelCounts = counts }
     }
 
     /// Chaque minute : les reports arrivés à échéance reviennent, les relances apparaissent.

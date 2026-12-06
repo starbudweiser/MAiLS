@@ -5,6 +5,8 @@ import GRDB
 public enum MailAction: Sendable, Equatable {
     case seen(Bool)
     case flagged(Bool)
+    /// Étiquette d'action (drapeau et couleur d'Apple Mail) ; `nil` la retire.
+    case label(FlagLabel?)
     /// Déplacement vers un autre dossier (chemin brut du serveur) : archiver, corbeille, retour en Réception…
     case move(to: String)
     /// Effacement définitif, depuis la Corbeille ou les Indésirables seulement.
@@ -66,6 +68,24 @@ extension MailStore {
                         sql: "UPDATE messages SET flags = ? WHERE folder_id = ? AND uid = ?",
                         arguments: [on ? flags | bit : flags & ~bit, folderID, Int64(uid)])
                     if cancelled { continue }
+                case .label(let label):
+                    let current = MessageFlags(rawValue: flags).label
+                    guard current != label else { continue }
+                    kind = action.kind
+                    value = label?.rawValue ?? 0
+                    // L'état d'avant la première demande pas encore partie : c'est lui que l'annulation rendra.
+                    let earlier = try String.fetchOne(
+                        db, sql: "SELECT target FROM pending_ops WHERE folder_id = ? AND uid = ? AND kind = 'label' AND claimed = 0 ORDER BY id LIMIT 1",
+                        arguments: [folderID, Int64(uid)])
+                    let prior = earlier.flatMap { Int($0) } ?? current?.rawValue ?? 0
+                    try db.execute(
+                        sql: "DELETE FROM pending_ops WHERE folder_id = ? AND uid = ? AND kind = 'label' AND claimed = 0",
+                        arguments: [folderID, Int64(uid)])
+                    try db.execute(
+                        sql: "UPDATE messages SET flags = ? WHERE folder_id = ? AND uid = ?",
+                        arguments: [MessageFlags(rawValue: flags).with(label: label).rawValue, folderID, Int64(uid)])
+                    if prior == value { continue }
+                    target = String(prior)
                 case .move(let path):
                     kind = action.kind
                     target = path
@@ -105,13 +125,15 @@ extension MailStore {
             var folders: Set<Int64> = []
             // De la plus récente à la plus ancienne, pour revenir à l'état d'origine.
             for id in ids.sorted(by: >) {
-                guard let op = try Row.fetchOne(db, sql: "SELECT folder_id, uid, kind, value, claimed FROM pending_ops WHERE id = ?", arguments: [id]),
+                guard let op = try Row.fetchOne(db, sql: "SELECT folder_id, uid, kind, value, target, claimed FROM pending_ops WHERE id = ?", arguments: [id]),
                       includingClaimed || (op["claimed"] as Int) == 0
                 else { continue }
                 let folder: Int64 = op["folder_id"]
                 let uid: Int64 = op["uid"]
                 if ["move", "delete"].contains(op["kind"] as String) {
                     try db.execute(sql: "UPDATE messages SET hidden = 0 WHERE folder_id = ? AND uid = ?", arguments: [folder, uid])
+                } else if op["kind"] as String == "label" {
+                    try Self.setLabel(db, folderID: folder, uid: uid, raw: (op["target"] as String?).flatMap { Int($0) } ?? 0)
                 } else {
                     let bit = (op["kind"] as String == "seen" ? MessageFlags.seen : .flagged).rawValue
                     let wasOn = (op["value"] as Int) == 0
@@ -140,8 +162,10 @@ extension MailStore {
                 """, arguments: [accountID, now.timeIntervalSince1970])
             return try rows.map { row in
                 try db.execute(sql: "UPDATE pending_ops SET claimed = 1 WHERE id = ?", arguments: [row["id"] as Int64])
-                let value = (row["value"] as Int) != 0
+                let raw: Int = row["value"]
+                let value = raw != 0
                 let action: MailAction = switch row["kind"] as String {
+                case "label": .label(FlagLabel(rawValue: raw))
                 case "seen": .seen(value)
                 case "flagged": .flagged(value)
                 case "delete": .delete
@@ -193,12 +217,22 @@ extension MailStore {
         let rows = try Row.fetchAll(
             db, sql: "SELECT uid, kind, value FROM pending_ops WHERE folder_id = ? AND kind NOT IN ('move', 'delete') ORDER BY id", arguments: [folderID])
         for row in rows {
+            if row["kind"] as String == "label" {
+                try setLabel(db, folderID: folderID, uid: row["uid"], raw: row["value"])
+                continue
+            }
             let bit = (row["kind"] as String == "seen" ? MessageFlags.seen : .flagged).rawValue
             try db.execute(
                 sql: (row["value"] as Int) != 0 ? "UPDATE messages SET flags = flags | ? WHERE folder_id = ? AND uid = ?"
                     : "UPDATE messages SET flags = flags & ~? WHERE folder_id = ? AND uid = ?",
                 arguments: [bit, folderID, row["uid"] as Int64])
         }
+    }
+
+    private static func setLabel(_ db: Database, folderID: Int64, uid: Int64, raw: Int) throws {
+        guard let flags = try Int.fetchOne(db, sql: "SELECT flags FROM messages WHERE folder_id = ? AND uid = ?", arguments: [folderID, uid]) else { return }
+        try db.execute(sql: "UPDATE messages SET flags = ? WHERE folder_id = ? AND uid = ?",
+                       arguments: [MessageFlags(rawValue: flags).with(label: FlagLabel(rawValue: raw)).rawValue, folderID, uid])
     }
 }
 
@@ -207,6 +241,7 @@ extension MailAction {
         switch self {
         case .seen: "seen"
         case .flagged: "flagged"
+        case .label: "label"
         case .move: "move"
         case .delete: "delete"
         }
@@ -216,7 +251,7 @@ extension MailAction {
         switch self {
         case .seen: .seen
         case .flagged: .flagged
-        case .move, .delete: []
+        case .label, .move, .delete: []
         }
     }
 }

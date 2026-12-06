@@ -347,6 +347,7 @@ public actor AccountSession {
                 switch first.action {
                 case .seen(let on): try await session.setFlag(.seen, to: on, uids: uids)
                 case .flagged(let on): try await session.setFlag(.flagged, to: on, uids: uids)
+                case .label(let label): try await session.setLabel(label, uids: uids)
                 case .move(let target): try await session.move(uids: uids, to: target, features: features)
                 case .delete: try await session.delete(uids: uids, features: features)
                 }

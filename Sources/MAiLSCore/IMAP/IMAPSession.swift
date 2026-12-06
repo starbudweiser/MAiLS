@@ -377,6 +377,9 @@ public struct IMAPSession: Sendable {
             else if flag == .flagged { result.insert(.flagged) }
             else if flag == .deleted { result.insert(.deleted) }
             else if flag == .draft { result.insert(.draft) }
+            else if flag == .keyword(.colorBit0) { result.insert(.colorBit0) }
+            else if flag == .keyword(.colorBit1) { result.insert(.colorBit1) }
+            else if flag == .keyword(.colorBit2) { result.insert(.colorBit2) }
         }
         return result
     }

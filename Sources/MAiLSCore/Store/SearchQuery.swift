@@ -62,10 +62,10 @@ public struct MessageQuery: Sendable, Equatable {
     public var folderIDs: [Int64]?
     /// Une ligne par conversation (sans effet pendant une recherche ou dans une vue filtrée).
     public var grouped = false
-    /// Vue « Reportés » ou « À relancer », sur tous les comptes.
+    /// Vue « Reportés », « À relancer » ou « À traiter » (une étiquette, ou toutes), sur tous les comptes.
     public var box: Box?
 
-    public enum Box: Sendable, Equatable { case snoozed, followUp }
+    public enum Box: Sendable, Equatable, Hashable { case snoozed, followUp, labeled(FlagLabel?) }
     public var search: SearchQuery?
 
     /// Vue « Publicités » ou « Suspects ».

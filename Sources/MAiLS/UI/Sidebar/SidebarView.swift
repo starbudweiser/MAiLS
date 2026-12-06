@@ -83,6 +83,8 @@ struct SidebarView: View {
                         OutboxRow()
                         LaterRows()
                     }
+                    SectionTitle(L("label.section"))
+                    LabelRows()
                     SectionTitle(L("sidebar.filters"))
                     FilterRow(verdict: .ad, count: model.filterStats.ads)
                     FilterRow(verdict: .suspect, count: model.filterStats.suspects)
@@ -272,7 +274,13 @@ private struct BoxRow: View {
 }
 
 extension MessageQuery.Box {
-    var title: String { L(self == .snoozed ? "box.snoozed" : "box.followUp") }
+    var title: String {
+        switch self {
+        case .snoozed: L("box.snoozed")
+        case .followUp: L("box.followUp")
+        case .labeled(let label): label.map(LabelNames.name) ?? L("label.section")
+        }
+    }
     var symbol: String { self == .snoozed ? "moon.zzz" : "bell" }
     var color: Color { self == .snoozed ? Theme.indigo : Theme.orange }
 }

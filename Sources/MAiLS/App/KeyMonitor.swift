@@ -35,6 +35,7 @@ enum KeyMonitor {
         }
         guard !model.keyboardBlocked else { return false }
         if model.inMode { return handleMode(event, model, modifiers: modifiers, isDelete: isDelete, isUndo: isUndo) }
+        if handleLabel(event, model, modifiers: modifiers) { return true }
         if isDelete, modifiers.isEmpty || modifiers == .command {
             guard model.canMove(toRole: "trash") else { return false }
             if !event.isARepeat { model.move(toRole: "trash") }
@@ -49,6 +50,28 @@ enum KeyMonitor {
 }
 
 extension KeyMonitor {
+    /// Touches des chiffres 1 à 9 puis 0, par position (AZERTY compris, avec ou sans Maj).
+    private static let digitKeys: [UInt16: String] = [18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9", 29: "0",
+                                                      83: "1", 84: "2", 85: "3", 86: "4", 87: "5", 88: "6", 89: "7", 91: "8", 92: "9", 82: "0"]
+
+    /// F : étiquette, puis un chiffre ; ⇧F : échéance, puis un chiffre ; ⌥F : fait. Échap renonce.
+    private static func handleLabel(_ event: NSEvent, _ model: AppModel, modifiers: NSEvent.ModifierFlags) -> Bool {
+        if model.labelKey != nil {
+            if event.keyCode == 53 { model.labelKey = nil; model.compose.toast = nil; return true }
+            if let digit = digitKeys[event.keyCode], modifiers.subtracting(.shift).isEmpty { return model.handleLabelKey(digit) }
+            model.labelKey = nil
+            model.compose.toast = nil
+        }
+        guard event.keyCode == 3, !event.isARepeat, model.canLabel else { return false }
+        switch modifiers {
+        case []: model.askLabelKey(.label)
+        case .shift: model.askLabelKey(.due)
+        case .option: model.doneSelected()
+        default: return false
+        }
+        return true
+    }
+
     /// Les touches propres aux trois modes (rappelées par leur fiche « ? »).
     private static func handleMode(_ event: NSEvent, _ model: AppModel, modifiers: NSEvent.ModifierFlags, isDelete: Bool, isUndo: Bool) -> Bool {
         let escape: UInt16 = 53, enter: UInt16 = 36, right: UInt16 = 124, down: UInt16 = 125, up: UInt16 = 126

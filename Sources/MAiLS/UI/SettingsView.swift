@@ -4,7 +4,7 @@ import SwiftUI
 /// Réglages (⌘,) : sept onglets.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    private enum Tab: String, CaseIterable { case general, modes, accounts, sending, filtering, blocked, sorting, notifications, agent }
+    private enum Tab: String, CaseIterable { case general, modes, accounts, sending, labels, filtering, blocked, sorting, notifications, agent }
     @State private var tab = Tab.general
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
@@ -18,6 +18,7 @@ struct SettingsView: View {
             case .modes: ModeSettingsTab()
             case .accounts: AccountsSettingsTab()
             case .sending: SendingSettingsTab()
+            case .labels: LabelSoundSettingsTab()
             case .filtering: FilterSettingsTab()
             case .blocked: BlockedSendersTab()
             case .sorting: SortingSettingsTab()
@@ -26,7 +27,7 @@ struct SettingsView: View {
             }
         }
         .padding(20)
-        .frame(width: 820, alignment: .top)
+        .frame(width: 920, alignment: .top)
         .font(Theme.font(13))
         .foregroundStyle(Theme.text)
         .background(Theme.bg)

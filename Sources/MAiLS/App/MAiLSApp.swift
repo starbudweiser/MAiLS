@@ -76,6 +76,7 @@ struct MAiLSApp: App {
                 Divider()
                 Button(model.selectedIsRead ? L("action.markUnread") : L("action.markRead")) { model.toggleRead() }
                     .keyboardShortcut("u", modifiers: [.command, .shift]).disabled(model.selectedMessage == nil && !model.hasBulk || model.showSignatures)
+                Menu(L("label.menu")) { LabelItems(model: model) }.disabled(!model.canLabel)
                 Divider()
                 Menu(L("later.snooze")) { SnoozeItems(model: model) }.disabled(!model.canSnooze)
                 Menu(L("later.remind")) { FollowUpItems(model: model) }.disabled(!model.canSnooze)

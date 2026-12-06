@@ -117,6 +117,7 @@ private struct MessageContent: View {
             }
             .padding(.top, 10)
             MailBanner(message: message).id(summary.uid)
+            LabelSuggestionBanner()
             FilterNotice()
         }
         .padding(.horizontal, 24)
@@ -201,6 +202,14 @@ private struct LaterButtons: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            Menu { LabelItems() } label: {
+                if let label = model.selectedLabel {
+                    Label(LabelNames.name(label), systemImage: "flag.fill")
+                } else {
+                    Label(L("label.menu"), systemImage: "flag")
+                }
+            }
+            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true)).menuIndicator(.visible).fixedSize()
             menu(L("later.snooze"), "moon.zzz") { SnoozeItems() }
             menu(L("later.remind"), "bell") { FollowUpItems() }
         }
@@ -209,6 +218,62 @@ private struct LaterButtons: View {
     private func menu<Items: View>(_ title: String, _ symbol: String, @ViewBuilder items: () -> Items) -> some View {
         Menu(content: items) { Label(title, systemImage: symbol) }
             .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true)).menuIndicator(.visible).fixedSize()
+    }
+}
+
+/// Étiquettes, échéance et « Fait » : communs au bouton du lecteur, au menu « Message » et à la palette.
+struct LabelItems: View {
+    let model: AppModel?
+    @Environment(AppModel.self) private var shared: AppModel?
+
+    init(model: AppModel? = nil) { self.model = model }
+
+    var body: some View {
+        if let model = model ?? shared {
+            ForEach(FlagLabel.allCases, id: \.self) { label in
+                Button {
+                    model.labelSelected(model.selectedLabel == label ? nil : label)
+                } label: {
+                    Label(LabelNames.name(label), systemImage: model.selectedLabel == label ? "checkmark" : "flag.fill")
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(label.rawValue)")), modifiers: [.command, .option])
+            }
+            Divider()
+            Menu(L("label.due")) {
+                ForEach(MailStore.dueChoices(now: Date(), calendar: .current), id: \.key) { choice in
+                    Button(L("label.due.\(choice.key)") + " · " + choice.date.formatted(.dateTime.weekday(.abbreviated).day().month())) {
+                        model.setDueSelected(choice.date)
+                    }
+                }
+                Divider()
+                Button(L("label.due.none")) { model.setDueSelected(nil) }
+            }
+            Button(L("label.done")) { model.doneSelected() }
+                .disabled(model.selectedLabel == nil && !model.hasBulk)
+            Button(L("label.remove")) { model.labelSelected(nil) }.disabled(model.selectedLabel == nil && !model.hasBulk)
+            Divider()
+            SettingsLink { Text(L("label.rename")) }
+        }
+    }
+}
+
+/// « Facture détectée : la marquer « À payer » ? » Ne s'applique jamais sans un clic.
+private struct LabelSuggestionBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let label = model.labelSuggestion {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkle").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+                Text(L(label == .pay ? "label.suggest.pay" : "label.suggest.reply", LabelNames.name(label)))
+                    .font(Theme.font(12)).foregroundStyle(Theme.text)
+                Spacer(minLength: 8)
+                Button(L("label.suggest.yes")) { model.labelSelected(label) }.buttonStyle(FlatButtonStyle(compact: true))
+            }
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .rounded(Theme.sunken, radius: Theme.R.row)
+            .padding(.top, 8)
+        }
     }
 }
 

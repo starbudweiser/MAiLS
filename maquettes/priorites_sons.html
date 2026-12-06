@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Priorités et sons</title>
+<style>
+:root{--bg:#131316;--card:#1c1c1f;--raised:#232327;--ctl:#2c2c31;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff;--line:rgba(255,255,255,.07)}
+body.light{--bg:#ece3d0;--card:#f7f1e3;--raised:#f2ead8;--ctl:#e1d6bd;--text:#2b2619;--muted:#5c533d;--accent:#2f5f8f;--line:rgba(0,0,0,.08)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+header{max-width:1300px;margin:0 auto 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;flex:1}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--text)}
+main{max-width:1300px;margin:auto}
+.tab{display:none}.tab.on{display:block}
+.intro{color:var(--muted);margin:0 0 12px;max-width:900px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:14px}
+label.opt{display:block;cursor:pointer;border-radius:10px;padding:10px;border:2px solid transparent}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-weight:600;font-size:14px}
+.head input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.head .rec{margin-left:auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,#ACD6B4 25%,transparent);color:#ACD6B4}
+.light .head .rec{color:#2f6b3a}
+.desc{color:var(--muted);line-height:1.45;margin-bottom:8px}
+.win{background:var(--card);border-radius:8px;display:grid;grid-template-columns:132px 1fr;overflow:hidden;border:1px solid var(--line)}
+.side{background:var(--raised);padding:8px 6px;border-right:1px solid var(--line)}
+.side .t{font-size:10px;text-transform:uppercase;color:var(--muted);margin:6px 6px 4px;letter-spacing:.04em}
+.si{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;font-size:12px}
+.si.on{background:var(--ctl)}
+.si .n{margin-left:auto;color:var(--muted);font-size:11px}
+.si svg{flex:none}
+.list{padding:4px}
+.r{display:flex;gap:10px;align-items:center;min-height:54px;padding:6px 8px;border-radius:8px}
+.r.sel{background:#EFBFA2;color:#3A1C0C}
+.r.sel .s,.r.sel .d{color:#3A1C0C;opacity:.75}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.r.sel .av{background:rgba(0,0,0,.12);color:#3A1C0C}
+.tx{flex:1;min-width:0}
+.l{display:flex;gap:6px;align-items:center;font-weight:600;white-space:nowrap}
+.l .d{margin-left:auto;color:var(--muted);font-weight:400;font-size:11px}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;color:var(--muted);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:8px;background:color-mix(in srgb,var(--p) 22%,transparent);color:var(--p);white-space:nowrap}
+.light .pill{color:color-mix(in srgb,var(--p) 45%,#2b2619)}
+.r.sel .pill{background:rgba(0,0,0,.10);color:#3A1C0C}
+.due{font-size:10.5px;color:var(--muted);font-weight:500}
+.due.soon::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#EEB0AD;margin-right:4px;vertical-align:1px}
+.bar{display:flex;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--line);grid-column:1/3;flex-wrap:wrap}
+.bar .k{font-size:11px;color:var(--muted)}
+kbd{font:11px ui-monospace,monospace;background:var(--ctl);border-radius:4px;padding:1px 5px;color:var(--text)}
+.menu{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.25);width:220px}
+.mi{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:5px;font-size:12px}
+.mi:hover{background:var(--ctl)}
+.mi kbd{margin-left:auto}
+.sep{height:1px;background:var(--line);margin:4px 2px}
+.sug{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:6px 8px;margin:4px;border-radius:8px;background:var(--ctl)}
+.sug button{margin-left:auto;font:inherit;font-size:11px;border:0;border-radius:6px;padding:2px 8px;background:color-mix(in srgb,#9CC3F0 25%,transparent);color:inherit;cursor:pointer}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
+.lane{min-width:0;background:var(--raised);border-radius:8px;padding:6px}
+.lane h4{font-size:11px;margin:2px 4px 6px;display:flex;gap:6px;align-items:center}
+.lane h4 span{margin-left:auto;color:var(--muted);font-weight:400}
+.card{background:var(--card);border-radius:6px;padding:6px 7px;margin-bottom:5px;font-size:11.5px;border-left:3px solid var(--p)}
+.card b{display:block;font-size:11.5px}
+.card i{font-style:normal;color:var(--muted)}
+/* Sons */
+.snd{background:var(--card);border-radius:8px;padding:6px;border:1px solid var(--line)}
+.srow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px}
+.srow:hover{background:var(--raised)}
+.srow .nm{flex:1}
+.srow .nm small{display:block;color:var(--muted);font-size:11px}
+.play{width:28px;height:28px;border-radius:50%;border:0;background:var(--ctl);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.play:hover{background:color-mix(in srgb,#9CC3F0 30%,var(--ctl))}
+.all{font:inherit;font-size:12px;border:0;border-radius:8px;padding:5px 12px;background:var(--ctl);color:var(--text);cursor:pointer;margin:6px 8px 4px}
+.prefs{background:var(--card);border-radius:8px;padding:12px 14px;border:1px solid var(--line);max-width:560px;margin-top:16px}
+.prefs h3{font-size:13px;margin-bottom:8px}
+.pr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.pr:last-child{border:0}
+.pr span{flex:1}
+.pr small{display:block;color:var(--muted);font-size:11px}
+.sw{width:32px;height:18px;border-radius:9px;background:#ACD6B4;position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.off{background:var(--ctl)}.sw.off::after{right:auto;left:2px}
+input[type=range]{accent-color:#9CC3F0;width:140px}
+select{font:inherit;background:var(--ctl);color:var(--text);border:0;border-radius:6px;padding:3px 6px}
+footer{max-width:1300px;margin:16px auto 0;color:var(--muted);line-height:1.5}
+footer b{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Priorités et sons de l'interface</h1>
+  <div class="seg" id="tabs"><button class="on" onclick="tab(0,this)">Priorités</button><button onclick="tab(1,this)">Sons</button></div>
+  <div class="seg" id="th"><button class="on" onclick="theme(0,this)">Sombre</button><button onclick="theme(1,this)">Clair sable</button></div>
+</header>
+<main>
+<section class="tab on" id="t0">
+<p class="intro">Les drapeaux d'Apple Mail sont sept couleurs muettes : on oublie vite ce que voulait dire le jaune, et rien ne rappelle qu'un message attend. Voici trois approches, montrées en situation. Les trois restent compatibles avec Apple Mail et l'iPhone : la couleur passe par le serveur (mots-clés IMAP d'Apple), donc un message marqué dans MAiLS garde son drapeau ailleurs.</p>
+<div class="grid" id="g"></div>
+</section>
+<section class="tab" id="t1">
+<p class="intro">Trois familles de sons, fabriqués pour MAiLS et embarqués dans l'appli (quelques Ko chacun). Tous courts, doux et graves plutôt qu'aigus. Clique sur un bouton pour écouter. Les sons suivent le réglage macOS « Lire les effets sonores de l'interface » et ne jouent jamais pendant une saisie rapide (pas de mitraillage quand on archive dix messages).</p>
+<div class="grid" id="gs"></div>
+<div class="prefs">
+  <h3>Réglages › Sons (aperçu)</h3>
+  <div class="pr"><span>Sons de l'interface</span><div class="sw"></div></div>
+  <div class="pr"><span>Famille</span><select><option>Feutre</option><option>Verre</option><option>Bois</option></select></div>
+  <div class="pr"><span>Volume<small>Relatif au volume du Mac</small></span><input type="range" value="60"></div>
+  <div class="pr"><span>Nouveau message reçu<small>Seulement quand MAiLS n'est pas devant, et pas pour la publicité</small></span><div class="sw"></div></div>
+  <div class="pr"><span>Envoi, archive, corbeille, déplacement</span><div class="sw"></div></div>
+  <div class="pr"><span>Priorités et annulation</span><div class="sw"></div></div>
+  <div class="pr"><span>Erreurs et refus du serveur</span><div class="sw"></div></div>
+</div>
+</section>
+</main>
+<footer>Choix : priorités <b id="cp">aucun</b> · sons <b id="cs">aucun</b>.</footer>
+<script>
+const flag=(c,s=12)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16"><path d="M3 1.5v13" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/><path d="M3.8 2.2h8.4l-2 3.2 2 3.2H3.8z" fill="${c}"/></svg>`;
+const ico={tray:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 9h3.5l1 2h3l1-2H14M2 9l2-6h8l2 6v4H2z"/></svg>',
+check:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M5.2 8.2l2 2 3.6-4"/></svg>',
+spark:'<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>',
+play:'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>'};
+const C={rose:"#EEB0AD",peche:"#EFBFA2",abricot:"#E8C996",menthe:"#ACD6B4",bleu:"#9CC3F0",lavande:"#BCB9EC",gris:"#C3C3CA"};
+const M=[["Lucie Martin","LM",C.bleu,"10:42","Re: Planning du tournage de jeudi"],
+["Atelier Bois & Co","AB",C.abricot,"Hier","Facture n° 2026-118 : étagère sur mesure"],
+["Koray Güler","KG",C.lavande,"Hier","Peux-tu relire la PR avant vendredi ?"],
+["Banque Exemple","BE",C.menthe,"mar.","Votre relevé de novembre est disponible"]];
+function rows(tags,sel=2){return M.map((m,i)=>`<div class="r${i==sel?' sel':''}"><div class="av" style="--c:${m[2]}">${m[1]}</div><div class="tx"><div class="l"><span>${m[0]}</span>${tags[i]||''}<span class="d">${m[3]}</span></div><div class="s">${m[4]}</div></div></div>`).join('')}
+const pill=(c,t,extra='')=>`<span class="pill" style="--p:${c}">${flag(c,10)}${t}</span>${extra}`;
+
+const A=`<div class="win"><div class="side"><div class="t">Boîtes</div><div class="si">${ico.tray}Réception<span class="n">12</span></div><div class="si on">${flag(C.rose)}Avec drapeau<span class="n">3</span></div></div>
+<div class="list">${rows([flag(C.rose),flag(C.peche),flag(C.abricot),''])}</div>
+<div class="bar"><span class="k">Drapeau</span><kbd>⇧⌘L</kbd><span class="k">· 7 couleurs sans nom, comme Apple Mail</span></div></div>`;
+
+const B=`<div class="win"><div class="side"><div class="t">À traiter</div>
+<div class="si on">${ico.check}Tout<span class="n">4</span></div>
+<div class="si">${flag(C.bleu)}À répondre<span class="n">2</span></div>
+<div class="si">${flag(C.peche)}À payer<span class="n">1</span></div>
+<div class="si">${flag(C.abricot)}En attente<span class="n">1</span></div>
+<div class="si">${flag(C.menthe)}À lire<span class="n">0</span></div>
+<div class="si">${flag(C.rose)}Important<span class="n">0</span></div></div>
+<div><div class="list">${rows([pill(C.bleu,'À répondre'),pill(C.peche,'À payer',' <span class="due soon">ven.</span>'),pill(C.bleu,'À répondre',' <span class="due">ven.</span>'),''])}</div>
+<div class="sug">${ico.spark}Facture détectée : la marquer « À payer » ?<button>Oui</button></div></div>
+<div class="bar"><span class="k">Marquer</span><kbd>F</kbd><span class="k">puis</span><kbd>1</kbd>…<kbd>7</kbd><span class="k">· échéance</span><kbd>⇧F</kbd><span class="k">· fait</span><kbd>⌥F</kbd></div></div>
+<div style="display:flex;gap:10px;margin-top:8px;align-items:flex-start;flex-wrap:wrap"><div class="menu">
+<div class="mi">${flag(C.bleu)}À répondre<kbd>1</kbd></div><div class="mi">${flag(C.peche)}À payer<kbd>2</kbd></div><div class="mi">${flag(C.abricot)}En attente<kbd>3</kbd></div><div class="mi">${flag(C.menthe)}À lire<kbd>4</kbd></div><div class="mi">${flag(C.rose)}Important<kbd>5</kbd></div><div class="mi">${flag(C.lavande)}Perso<kbd>6</kbd></div><div class="mi">${flag(C.gris)}Un jour<kbd>7</kbd></div>
+<div class="sep"></div><div class="mi">Échéance : demain, vendredi, lundi, date…<kbd>⇧F</kbd></div><div class="mi">Renommer les étiquettes…</div><div class="mi">Marquer comme fait<kbd>⌥F</kbd></div></div>
+<div class="desc" style="flex:1;min-width:160px">Chaque couleur d'Apple Mail reçoit un nom qu'on peut changer. Une échéance facultative : la veille, un petit point rose apparaît, rien qui clignote. « Fait » retire l'étiquette et range le message. La suggestion ne s'applique jamais seule.</div></div>`;
+
+const Cc=`<div class="win"><div class="side"><div class="t">À traiter</div><div class="si on">${ico.check}Tableau<span class="n">4</span></div><div class="si">${ico.tray}Réception<span class="n">12</span></div></div>
+<div class="lanes">
+<div class="lane"><h4>${flag(C.rose)}Maintenant<span>2</span></h4><div class="card" style="--p:${C.rose}"><b>Koray Güler</b><i>Relire la PR · ven.</i></div><div class="card" style="--p:${C.rose}"><b>Atelier Bois & Co</b><i>Facture 2026-118</i></div></div>
+<div class="lane"><h4>${flag(C.abricot)}Bientôt<span>1</span></h4><div class="card" style="--p:${C.abricot}"><b>Lucie Martin</b><i>Planning de jeudi</i></div></div>
+<div class="lane"><h4>${flag(C.gris)}Un jour<span>1</span></h4><div class="card" style="--p:${C.gris}"><b>Banque Exemple</b><i>Relevé de novembre</i></div></div></div>
+<div class="bar"><span class="k">Niveau</span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span class="k">· glisser une carte d'une colonne à l'autre · « Maintenant » vide = journée finie</span></div></div>`;
+
+const P=[["A","Drapeaux comme Apple Mail","Sept couleurs, une boîte « Avec drapeau ». Simple et connu, mais les couleurs ne disent rien et rien ne rappelle l'échéance.",A,false],
+["B","Étiquettes d'action, avec échéance","Des drapeaux qui disent quoi faire : À répondre, À payer, En attente… Une boîte « À traiter » regroupe tout, triée par échéance. MAiLS peut proposer l'étiquette (facture, question posée, rendez-vous).",B,true],
+["C","Trois niveaux de priorité","Maintenant, Bientôt, Un jour, en colonnes. Très lisible pour organiser sa journée, mais ne dit pas quoi faire du message ; sur l'iPhone, on ne voit que trois couleurs.",Cc,false]];
+g.innerHTML=P.map(([k,n,d,html,rec])=>`<label class="opt"><div class="head"><input type="radio" name="p" onchange="cp.textContent='${k} : ${n}'">${k} : ${n}${rec?'<span class="rec">Recommandé</span>':''}</div><div class="desc">${d}</div>${html}</label>`).join('');
+
+/* Sons synthétisés pour l'aperçu */
+let ctx;function ac(){return ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)())}
+function tone(f,t0,d,type='sine',g=.25,f2){const a=ac(),o=a.createOscillator(),v=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=FAM.lp;o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);v.gain.setValueAtTime(0,a.currentTime+t0);v.gain.linearRampToValueAtTime(g*FAM.g,a.currentTime+t0+.006);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d);o.connect(lp).connect(v).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.02)}
+function noise(t0,d,fq,g=.2){const a=ac(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**3;const s=a.createBufferSource(),bp=a.createBiquadFilter(),v=a.createGain();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=4;v.gain.value=g*FAM.g;s.buffer=b;s.connect(bp).connect(v).connect(a.destination);s.start(a.currentTime+t0)}
+let FAM;
+const F={
+feutre:{lp:1800,g:1,s:{
+send:()=>tone(330,0,.35,'sine',.25,660),recv:()=>{tone(523,0,.4);tone(659,.12,.5)},archive:()=>tone(440,0,.18,'sine',.25,294),trash:()=>tone(220,0,.22,'triangle',.3,140),
+flag:()=>tone(587,0,.2,'sine',.22),done:()=>{tone(523,0,.15);tone(784,.09,.3)},undo:()=>tone(392,0,.2,'sine',.22,523),move:()=>tone(349,0,.14,'sine',.2),error:()=>{tone(233,0,.25,'triangle',.25);tone(220,.16,.3,'triangle',.25)}}},
+verre:{lp:6000,g:.8,s:{
+send:()=>{tone(1047,0,.25);tone(1568,.06,.35,'sine',.15)},recv:()=>{tone(1319,0,.6,'sine',.2);tone(1760,.1,.7,'sine',.14)},archive:()=>tone(1175,0,.2,'sine',.2,880),trash:()=>tone(660,0,.25,'sine',.25,440),
+flag:()=>tone(1568,0,.3,'sine',.18),done:()=>{tone(1319,0,.25,'sine',.18);tone(1976,.08,.4,'sine',.14)},undo:()=>tone(988,0,.25,'sine',.18,1319),move:()=>tone(1397,0,.15,'sine',.15),error:()=>{tone(523,0,.3,'sine',.22);tone(494,.15,.35,'sine',.22)}}},
+bois:{lp:3000,g:1,s:{
+send:()=>{noise(0,.06,1800,.35);tone(392,.02,.18,'triangle',.25,523)},recv:()=>{noise(0,.05,1200,.3);noise(.13,.05,1600,.3)},archive:()=>{noise(0,.05,900,.4);tone(196,0,.12,'triangle',.2)},trash:()=>{noise(0,.09,500,.45)},
+flag:()=>noise(0,.04,2200,.35),done:()=>{noise(0,.04,1400,.3);noise(.08,.04,2100,.3)},undo:()=>{noise(0,.04,2100,.3);noise(.08,.04,1400,.3)},move:()=>noise(0,.04,1100,.3),error:()=>{tone(147,0,.2,'triangle',.3);noise(.1,.08,400,.35)}}}};
+const ACT=[["send","Envoyer","Le message part"],["recv","Nouveau message","MAiLS n'est pas devant"],["archive","Archiver","E"],["trash","Corbeille","⌫"],["move","Déplacer dans un dossier","Glisser-déposer"],["flag","Marquer (priorité)","F"],["done","Marquer comme fait","⌥F"],["undo","Annuler","Z ou ⌘Z"],["error","Refus du serveur","Envoi ou action refusés"]];
+const FN=[["1","Feutre","Notes rondes et graves, à peine perceptibles. Très reposant.","feutre",true],["2","Verre","Petits tintements clairs, plus présents.","verre",false],["3","Bois","Clics mats, comme une touche ou un tiroir. Aucune note.","bois",false]];
+function play(f,a){FAM=F[f];ac().resume();FAM.s[a]()}
+function playAll(f){ACT.forEach(([a],i)=>setTimeout(()=>play(f,a),i*650))}
+gs.innerHTML=FN.map(([k,n,d,f,rec])=>`<label class="opt"><div class="head"><input type="radio" name="s" onchange="cs.textContent='${k} : ${n}'">${k} : ${n}${rec?'<span class="rec">Recommandé</span>':''}</div><div class="desc">${d}</div>
+<div class="snd">${ACT.map(([a,nm,sub])=>`<div class="srow"><button class="play" onclick="event.preventDefault();play('${f}','${a}')" aria-label="Écouter">${ico.play}</button><div class="nm">${nm}<small>${sub}</small></div></div>`).join('')}
+<button class="all" onclick="event.preventDefault();playAll('${f}')">Tout écouter</button></div></label>`).join('');
+function tab(i,b){document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('on',i==j));tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))}
+function theme(l,b){document.body.classList.toggle('light',!!l);th.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))}
+</script>
+</body>
+</html>

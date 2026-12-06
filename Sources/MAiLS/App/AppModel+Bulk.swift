@@ -29,7 +29,7 @@ extension AppModel {
     }
 
     /// Les UID de chaque dossier ; une ligne regroupée vaut pour toute sa conversation.
-    private func bulkUIDs(_ rows: [MessageSummary]) async -> [Int64: [UInt32]] {
+    func bulkUIDs(_ rows: [MessageSummary]) async -> [Int64: [UInt32]] {
         var found: [Int64: [UInt32]] = [:]
         var threads: [Int64: [String]] = [:]
         let grouped = query?.grouped == true && query?.filter == nil && query?.search == nil
@@ -55,6 +55,7 @@ extension AppModel {
         pendingBulkRole = nil
         let rows = bulk
         if role == "inbox" { trustRestored(rows, from: messageFolderID) }
+        Sounds.play(role == "trash" || role == "junk" ? .trash : role == "archive" ? .archive : .move)
         Task {
             let found = await bulkUIDs(rows)
             clearSelection()
@@ -84,6 +85,7 @@ extension AppModel {
         guard !rows.isEmpty, let account = accountID(ofFolder: folder.id), let session = sessions[account] else { return false }
         draggedMessages = []
         if folder.role == "inbox" { trustRestored(rows, from: messageFolderID) }
+        Sounds.play(.move)
         // Le message ouvert part avec les autres : la liste passe au suivant, comme après un archivage.
         if hasBulk || rows.contains(where: { $0.uid == selectedMessage?.uid && folderID(of: $0) == messageFolderID }) {
             advanceSelection = true

@@ -221,6 +221,27 @@ struct MessageListView: NSViewRepresentable {
                 parent.submenu = child
                 menu.addItem(parent)
             }
+            let current = model.selectedLabel
+            var labels = FlagLabel.allCases.map { label in
+                let entry = NSMenuItem(title: LabelNames.name(label), action: #selector(setLabel(_:)), keyEquivalent: "")
+                entry.tag = label.rawValue
+                entry.state = current == label ? .on : .off
+                entry.image = NSImage(systemSymbolName: "flag.fill", accessibilityDescription: nil)?
+                    .withSymbolConfiguration(.init(paletteColors: [NSColor(ColorPrefs.shared.style(.list).tile(LabelLook.color(label)).ink)]))
+                return entry
+            }
+            labels.append(.separator())
+            labels += MailStore.dueChoices(now: Date(), calendar: .current).map { choice in
+                let entry = NSMenuItem(title: L("label.due") + " : " + L("label.due.\(choice.key)"), action: #selector(setDue(_:)), keyEquivalent: "")
+                entry.representedObject = choice.date
+                return entry
+            }
+            if current != nil || model.hasBulk {
+                labels.append(.separator())
+                labels.append(NSMenuItem(title: L("label.done"), action: #selector(labelDone), keyEquivalent: ""))
+                labels.append(NSMenuItem(title: L("label.remove"), action: #selector(removeLabel), keyEquivalent: ""))
+            }
+            submenu(L("label.menu"), labels)
             let custom = NSMenuItem(title: L("outbox.preset.custom"), action: #selector(pickSnooze), keyEquivalent: "")
             submenu(L("later.snooze"), model.snoozeChoices.map { choice in
                 let entry = NSMenuItem(title: L("outbox.preset.\(choice.preset)"), action: #selector(snooze(_:)), keyEquivalent: "")
@@ -247,6 +268,13 @@ struct MessageListView: NSViewRepresentable {
             if let date = sender.representedObject as? Date { model.snoozeSelected(until: date) }
         }
         @objc private func pickSnooze() { model.pickingSnooze = true }
+        @objc private func setLabel(_ sender: NSMenuItem) {
+            let label = FlagLabel(rawValue: sender.tag)
+            model.labelSelected(model.selectedLabel == label ? nil : label)
+        }
+        @objc private func setDue(_ sender: NSMenuItem) { if let date = sender.representedObject as? Date { model.setDueSelected(date) } }
+        @objc private func labelDone() { model.doneSelected() }
+        @objc private func removeLabel() { model.labelSelected(nil) }
         @objc private func followUp(_ sender: NSMenuItem) { model.followUpSelected(days: sender.tag) }
         @objc private func unsnooze() { model.unsnoozeSelected() }
         @objc private func followUpDone() { model.cancelFollowUpSelected() }
@@ -452,6 +480,7 @@ final class MessageCellView: NSTableCellView {
     private let dateField = MessageCellView.label()
     private let subjectField = MessageCellView.label()
     private let badge = BadgeView()
+    private let labelPill = LabelPillView()
     private let stripe = NSBox()
     private var unread = false
     /// Sur la ligne choisie, le texte passe en sombre sur le pastel.
@@ -460,6 +489,7 @@ final class MessageCellView: NSTableCellView {
     private func tint() {
         avatar.chosen = chosen
         badge.chosen = chosen
+        labelPill.chosen = chosen
         if chosen {
             let ink = ColorPrefs.shared.selection.ink
             fromField.textColor = ink
@@ -475,7 +505,7 @@ final class MessageCellView: NSTableCellView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         dateField.alignment = .right
-        [avatar, fromField, dateField, subjectField, badge, stripe].forEach(addSubview)
+        [avatar, fromField, dateField, subjectField, badge, labelPill, stripe].forEach(addSubview)
         stripe.boxType = .custom
         stripe.borderWidth = 0
         stripe.cornerRadius = 2
@@ -506,6 +536,7 @@ final class MessageCellView: NSTableCellView {
         subjectField.stringValue = ""
         avatar.isHidden = true
         badge.show(.normal)
+        labelPill.show(nil, due: nil)
         setAccessibilityLabel(nil)
     }
 
@@ -536,7 +567,8 @@ final class MessageCellView: NSTableCellView {
             initials: Identicon.initials(person),
             colorIndex: Identicon.colorIndex(for: showRecipient ? person : (s.fromEmail ?? person), count: Theme.palette.count), unread: unread)
         badge.show(s.verdict)
-        setAccessibilityLabel([unread ? "•" : nil, badge.text, who, subject, date].compactMap { $0 }.joined(separator: ", "))
+        labelPill.show(s.flags.label, due: s.due)
+        setAccessibilityLabel([unread ? "•" : nil, badge.text, labelPill.accessibilityText, who, subject, date].compactMap { $0 }.joined(separator: ", "))
         needsLayout = true
     }
 
@@ -552,7 +584,13 @@ final class MessageCellView: NSTableCellView {
         avatar.needsDisplay = true
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
         dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)
-        fromField.frame = NSRect(x: textX, y: 9, width: max(0, width - textX - pad - dateWidth - 8), height: 18)
+        // Le nom, puis l'étiquette juste après lui ; le nom se raccourcit s'il le faut.
+        let available = max(0, width - textX - pad - dateWidth - 8)
+        let pillWidth = min(labelPill.fittingWidth, available * 0.5)
+        let nameRoom = pillWidth > 0 ? available - pillWidth - 6 : available
+        let nameWidth = min(nameRoom, ceil(fromField.intrinsicContentSize.width) + 2)
+        fromField.frame = NSRect(x: textX, y: 9, width: max(0, nameWidth), height: 18)
+        labelPill.frame = NSRect(x: textX + nameWidth + 6, y: 10, width: pillWidth, height: 16)
         let badgeWidth = badge.fittingWidth
         badge.frame = NSRect(x: textX, y: 32, width: badgeWidth, height: 16)
         let subjectX = badgeWidth > 0 ? textX + badgeWidth + 6 : textX

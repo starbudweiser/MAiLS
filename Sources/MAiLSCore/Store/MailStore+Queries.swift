@@ -118,7 +118,7 @@ extension MailStore {
     public func count(_ query: MessageQuery) async throws -> Int {
         let wrapped = Self.groups(query) || query.box != nil
         let (inner, args) = Self.listSQL(query, select: wrapped ? "1" : "COUNT(*)",
-                                         tail: Self.groups(query) ? Self.groupBy : query.box != nil ? " GROUP BY m.message_id" : "")
+                                         tail: Self.groups(query) ? Self.groupBy : query.box != nil ? Self.boxGroup : "")
         let sql = wrapped ? "SELECT COUNT(*) FROM (\(inner))" : inner
         return try await pool.read { db in try Int.fetchOne(db, sql: sql, arguments: args) ?? 0 }
     }
@@ -129,14 +129,19 @@ extension MailStore {
         let columns = "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.flags, "
             + "COALESCE(m.user_verdict, m.verdict, 0) AS verdict, m.thread_id, "
             + (grouped ? "MAX(m.sent_at) AS sent_at, COUNT(*) AS thread_count, SUM(m.flags & 1 = 0) AS thread_unread" : "m.sent_at")
+            + ", (SELECT d.due FROM label_dues d WHERE d.message_id = m.message_id) AS due"
+        var order = " ORDER BY m.sent_at DESC, m.id DESC"
+        if case .labeled = query.box { order = " ORDER BY due IS NULL, due, m.sent_at DESC, m.id DESC" }
         let tail = (grouped ? Self.groupBy + " ORDER BY sent_at DESC, m.folder_id, m.uid DESC"
-                    : (query.box != nil ? " GROUP BY m.message_id" : "") + " ORDER BY m.sent_at DESC, m.id DESC")
+                    : (query.box != nil ? Self.boxGroup : "") + order)
             + " LIMIT ? OFFSET ?"
         let (sql, args) = Self.listSQL(query, select: columns, tail: tail, extra: [limit, offset])
         return try await pool.read { db in try Row.fetchAll(db, sql: sql, arguments: args).map(Self.summary) }
     }
 
     private static let groupBy = " GROUP BY m.folder_id, COALESCE(m.thread_id, m.id)"
+    /// Une ligne par message, même s'il est présent dans plusieurs dossiers.
+    private static let boxGroup = " GROUP BY COALESCE(m.message_id, m.id)"
 
     private static func groups(_ query: MessageQuery) -> Bool {
         query.grouped && query.box == nil && query.filter == nil && (query.search?.isEmpty ?? true)
@@ -164,6 +169,7 @@ extension MailStore {
         switch query.box {
         case .snoozed: sql += " AND \(snoozedClause)"
         case .followUp: sql += " AND \(followUpClause)"
+        case .labeled(let label): sql += " AND " + (label?.sqlClause ?? "m.flags & 4 != 0") + " AND \(notBinClause)"
         case nil:
             // Un message reporté quitte les listes jusqu'à son heure ; la recherche, elle, le trouve.
             if search == nil { sql += " AND (m.message_id IS NULL OR NOT \(snoozedClause))" }
@@ -182,6 +188,7 @@ extension MailStore {
             flags: MessageFlags(rawValue: row["flags"]), verdict: Verdict(rawValue: row["verdict"]) ?? .normal,
             folderID: row.hasColumn("folder_id") ? row["folder_id"] : nil)
         if row.hasColumn("thread_id") { summary.threadID = row["thread_id"] }
+        if row.hasColumn("due") { summary.due = row["due"] }
         if row.hasColumn("thread_count") {
             summary.threadCount = row["thread_count"]
             // Un seul non lu suffit pour que la ligne le soit.

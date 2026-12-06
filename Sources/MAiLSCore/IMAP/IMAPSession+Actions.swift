@@ -36,6 +36,18 @@ extension IMAPSession {
         try await run(.uidStore(.set(set), [], .flags(change)), "UID STORE")
     }
 
+    /// Pose une étiquette (drapeau et couleur d'Apple Mail) ou la retire. Le dossier doit être ouvert par `select`.
+    public func setLabel(_ label: FlagLabel?, uids: [UInt32]) async throws {
+        guard let set = Self.set(uids) else { return }
+        let all: [(MessageFlags, Flag)] = [(.flagged, .flagged), (.colorBit0, .keyword(.colorBit0)),
+                                          (.colorBit1, .keyword(.colorBit1)), (.colorBit2, .keyword(.colorBit2))]
+        let wanted = label?.flags ?? []
+        let add = all.filter { wanted.contains($0.0) }.map(\.1)
+        let remove = all.filter { !wanted.contains($0.0) }.map(\.1)
+        if !remove.isEmpty { try await run(.uidStore(.set(set), [], .flags(.remove(silent: true, list: remove))), "UID STORE") }
+        if !add.isEmpty { try await run(.uidStore(.set(set), [], .flags(.add(silent: true, list: add))), "UID STORE") }
+    }
+
     /// Déplace des messages du dossier ouvert vers `path` : `UID MOVE`, ou à défaut copie, marquage et `UID EXPUNGE` **de ces seuls UID**.
     /// Sans MOVE ni UIDPLUS, on refuse : un `EXPUNGE` global effacerait aussi des messages que personne n'a demandé d'effacer.
     public func move(uids: [UInt32], to path: String, features: Features) async throws {

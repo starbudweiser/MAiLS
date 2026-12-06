@@ -24,10 +24,13 @@ struct Tile: View {
     let symbol: String
     let color: Color
     var size: CGFloat = 24
+    /// La couleur porte un sens (étiquette) : elle reste, en pastel, même dans le jeu sobre.
+    var meaningful = false
     @Environment(\.colorZone) private var zone
 
     var body: some View {
-        let look = ColorPrefs.shared.style(zone).tile(color)
+        let style = ColorPrefs.shared.style(zone)
+        let look = (meaningful && style == .neutral ? ColorStyle.soft : style).tile(color)
         let size = size * IconPrefs.shared.size.scale
         // Le dessin tient dans une boîte de 56 % : les pictogrammes larges (paraphe, bac) gardent une marge.
         Image(systemName: symbol)

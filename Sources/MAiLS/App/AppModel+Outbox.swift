@@ -107,6 +107,7 @@ extension AppModel {
               let account = accounts.first(where: { $0.secretKey == item.accountKey }) else { return }
         func fail(_ text: String) {
             update(id) { $0.state = .failed(text) }
+            Sounds.play(.error)
             showSendToast(L("outbox.failed"))
         }
         guard let smtp = smtpEndpoint(for: account) else { return fail(L("compose.error.noServer")) }
@@ -121,6 +122,7 @@ extension AppModel {
                 let outcome = try await MailSender.send(message, account: account, password: password, smtp: smtp, sentPath: sentPath)
                 remove(id)
                 if let draftID = item.draft.serverMessageID { removeServerDraft(draftID, account: account) }
+                Sounds.play(.send)
                 showSendToast(outcome == .sent ? L("compose.sent") : L("compose.sentNoCopy"))
                 refresh()
             } catch SMTPError.uncertain {

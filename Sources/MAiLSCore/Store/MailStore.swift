@@ -57,6 +57,8 @@ public struct MessageSummary: Sendable, Equatable {
     /// Conversation à laquelle il appartient, et nombre de messages réunis sur cette ligne.
     public var threadID: String?
     public var threadCount: Int = 1
+    /// Échéance de l'étiquette (secondes depuis 1970), notée sur ce Mac.
+    public var due: Int64?
 }
 
 /// Base locale (SQLite, WAL) : dossiers, messages, index plein texte FTS5.
@@ -260,6 +262,10 @@ public final class MailStore: Sendable {
         m.registerMigration("v14") { db in
             // Tableau : la colonne choisie à la main.
             try db.execute(sql: "CREATE TABLE board_moves (message_id TEXT PRIMARY KEY, lane TEXT NOT NULL, at INTEGER NOT NULL)")
+        }
+        m.registerMigration("v15") { db in
+            // Échéance des étiquettes : par Message-ID, sur ce Mac seulement.
+            try db.execute(sql: "CREATE TABLE label_dues (message_id TEXT PRIMARY KEY, due INTEGER NOT NULL)")
         }
         return m
     }

@@ -113,6 +113,12 @@ struct PaletteView: View {
             add("follow\(days)", L("later.followUp.in", days), when: message) { model.followUpSelected(days: days) }
         }
         add("unfollow", L("later.followUp.done"), when: message && model.selectedNeedsFollowUp) { model.cancelFollowUpSelected() }
+        for label in FlagLabel.allCases {
+            add("label\(label.rawValue)", L("palette.label", LabelNames.name(label)), "F \(label.rawValue)", when: model.canLabel) { model.labelSelected(label) }
+        }
+        add("labelDone", L("label.done"), "⌥F", when: model.canLabel && model.selectedLabel != nil) { model.doneSelected() }
+        add("labelRemove", L("label.remove"), "F 0", when: model.canLabel && model.selectedLabel != nil) { model.labelSelected(nil) }
+        add("todo", L("label.section"), when: true) { model.selectBox(.labeled(nil)) }
         add("unsubscribe", L("filter.unsubscribe"), "U", when: model.canUnsubscribe) { model.unsubscribe() }
         add("move", L("sort.menu.move"), "⇧⌘M", when: message) { model.sorting.picking = true }
         add("pdf", L("pdf.menu"), "⇧⌘E", when: message) { model.exporting = true }
