@@ -140,7 +140,7 @@ private struct ToolbarRow: View {
                 FolderCapsule(folder: folder).layoutPriority(1)
             } else if let box = model.box {
                 HStack(spacing: 10) {
-                    Tile(symbol: box.symbol, color: box.color, size: 28)
+                    Tile(symbol: box.symbol, color: box.color, size: 28, maxSize: Theme.M.toolbarHeight - 12)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(box.title).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize()
                         Text(L("sidebar.allAccounts")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
@@ -151,7 +151,7 @@ private struct ToolbarRow: View {
                 .surface(Theme.panel, radius: Theme.R.capsule)
             } else if let role = model.unified {
                 HStack(spacing: 10) {
-                    Tile(symbol: role == .inbox ? "tray.2" : "paperplane", color: role == .inbox ? Theme.blue : Theme.green, size: 28)
+                    Tile(symbol: role == .inbox ? "tray.2" : "paperplane", color: role == .inbox ? Theme.blue : Theme.green, size: 28, maxSize: Theme.M.toolbarHeight - 12)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(L("folder.\(role.rawValue)")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong)
                         Text(L("sidebar.allAccounts")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
@@ -174,7 +174,7 @@ private struct ToolbarRow: View {
             Spacer(minLength: 0)
             Button { model.openSignatures() } label: {
                 HStack(spacing: 8) {
-                    Tile(symbol: "signature", color: Brand.logoColor, size: 28)
+                    Tile(symbol: "signature", color: Brand.logoColor, size: 28, maxSize: Theme.M.toolbarHeight - 12)
                     Text(L("sig.title")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize()
                 }
                 .padding(.leading, 8).padding(.trailing, 14)
@@ -231,7 +231,7 @@ private struct FolderCapsule: View {
     var body: some View {
         HStack(spacing: 10) {
             Tile(symbol: model.smartFilter?.symbol ?? FolderLook.symbol(folder),
-                 color: model.smartFilter?.color ?? FolderLook.color(folder), size: 28)
+                 color: model.smartFilter?.color ?? FolderLook.color(folder), size: 28, maxSize: Theme.M.toolbarHeight - 12)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.smartFilter?.title ?? model.displayName(for: folder)).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
                 HStack(spacing: 4) {

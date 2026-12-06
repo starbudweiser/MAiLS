@@ -584,16 +584,14 @@ final class MessageCellView: NSTableCellView {
         avatar.needsDisplay = true
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
         dateField.frame = NSRect(x: width - pad - dateWidth, y: 11, width: dateWidth, height: 15)
-        // Le nom, puis l'étiquette juste après lui ; le nom se raccourcit s'il le faut.
-        let available = max(0, width - textX - pad - dateWidth - 8)
-        let pillWidth = min(labelPill.fittingWidth, available * 0.5)
-        let nameRoom = pillWidth > 0 ? available - pillWidth - 6 : available
-        let nameWidth = min(nameRoom, ceil(fromField.intrinsicContentSize.width) + 2)
-        fromField.frame = NSRect(x: textX, y: 9, width: max(0, nameWidth), height: 18)
-        labelPill.frame = NSRect(x: textX + nameWidth + 6, y: 10, width: pillWidth, height: 16)
+        fromField.frame = NSRect(x: textX, y: 9, width: max(0, width - textX - pad - dateWidth - 8), height: 18)
+        // Sur la ligne de l'objet : « Pub » ou « Suspect », puis l'étiquette ; le nom garde toute la largeur.
         let badgeWidth = badge.fittingWidth
         badge.frame = NSRect(x: textX, y: 32, width: badgeWidth, height: 16)
-        let subjectX = badgeWidth > 0 ? textX + badgeWidth + 6 : textX
+        var subjectX = badgeWidth > 0 ? textX + badgeWidth + 6 : textX
+        let pillWidth = min(labelPill.fittingWidth, max(0, (width - subjectX - pad) * 0.6))
+        labelPill.frame = NSRect(x: subjectX, y: 32, width: pillWidth, height: 16)
+        if pillWidth > 0 { subjectX += pillWidth + 6 }
         subjectField.frame = NSRect(x: subjectX, y: 31, width: max(0, width - subjectX - pad), height: 18)
     }
 

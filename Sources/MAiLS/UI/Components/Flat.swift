@@ -26,12 +26,14 @@ struct Tile: View {
     var size: CGFloat = 24
     /// La couleur porte un sens (étiquette) : elle reste, en pastel, même dans le jeu sobre.
     var meaningful = false
+    /// Plafond une fois agrandie (barre du haut : la pastille garde une marge dans sa capsule).
+    var maxSize: CGFloat = .infinity
     @Environment(\.colorZone) private var zone
 
     var body: some View {
         let style = ColorPrefs.shared.style(zone)
         let look = (meaningful && style == .neutral ? ColorStyle.soft : style).tile(color)
-        let size = size * IconPrefs.shared.size.scale
+        let size = min(size * IconPrefs.shared.size.scale, maxSize)
         // Le dessin tient dans une boîte de 56 % : les pictogrammes larges (paraphe, bac) gardent une marge.
         Image(systemName: symbol)
             .resizable().scaledToFit()
