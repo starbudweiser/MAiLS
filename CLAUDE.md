@@ -75,3 +75,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.0.10, publiée le 05/12/2026** : couleur du message sélectionné au choix (Réglages › Couleurs, 9 pastels, pêche par défaut, `SelectionTint` dans `UI/ColorStyle.swift`, maquette `maquettes/selection_pastel.html`) ; refus du serveur dans une fenêtre Socle (`actionFailure`), plus aucune alerte système.
 
 **v1.0.11, publiée le 05/12/2026** : « Traduire » traduit aussi l'affichage original (`Mail/HTMLTranslation.swift` : textes entre les balises seulement, mise en page gardée ; `translatedHTML` dans `AppModel`), bandeau de traduction au-dessus. Essayé en dev sur un message anglais de test.
+
+**v1.0.12, publiée le 06/12/2026** : sur la ligne choisie, avatar, point de non-lu et pastille Pub/Suspect passent dans l'encre sombre du pastel (`chosen` sur `AvatarView` et `BadgeView`). Vu en pêche et lavande.
