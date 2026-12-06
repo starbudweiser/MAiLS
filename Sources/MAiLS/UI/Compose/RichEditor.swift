@@ -213,6 +213,14 @@ final class RichTextView: NSTextView {
     weak var format: FormatState?
     var onCommand: (() -> Void)?
 
+    /// Les fichiers glissés ne vont pas dans le texte : tout le panneau les reçoit comme pièces jointes.
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+        let files: Set<NSPasteboard.PasteboardType> = [.fileURL, .URL, .tiff, .png, .pdf, .fileContents,
+                                                       NSPasteboard.PasteboardType("NSFilenamesPboardType"),
+                                                       NSPasteboard.PasteboardType("com.apple.pasteboard.promised-file-url")]
+        return super.acceptableDragTypes.filter { !files.contains($0) }
+    }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard window?.firstResponder === self, event.modifierFlags.contains(.command) else { return super.performKeyEquivalent(with: event) }
         let shift = event.modifierFlags.contains(.shift)
@@ -513,6 +521,7 @@ struct RichEditor: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         let textView = RichTextView(frame: scroll.contentView.bounds)
+        textView.updateDragTypeRegistration()
         textView.autoresizingMask = [.width]
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)

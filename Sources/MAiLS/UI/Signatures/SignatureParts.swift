@@ -42,6 +42,8 @@ struct SignatureWebView: NSViewRepresentable {
     final class PassiveWebView: WKWebView {
         var passive = false
         override func hitTest(_ point: NSPoint) -> NSView? { passive ? nil : super.hitTest(point) }
+        /// Un aperçu ne prend jamais un dépôt : un fichier glissé dessus va au panneau qui le contient (pièce jointe).
+        override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {}
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -51,6 +53,7 @@ struct SignatureWebView: NSViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.websiteDataStore = .nonPersistent()
         let web = PassiveWebView(frame: .zero, configuration: configuration)
+        web.unregisterDraggedTypes()
         web.navigationDelegate = context.coordinator
         web.passive = centered
         return web
