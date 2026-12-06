@@ -771,3 +771,4 @@ private struct SuggestionList: View {
         .foregroundStyle(Theme.textMuted)
     }
 }
+

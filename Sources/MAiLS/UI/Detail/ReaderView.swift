@@ -70,7 +70,8 @@ private struct MessageContent: View {
             Button(L("draft.continue")) { model.continueDraft() }.buttonStyle(FlatButtonStyle(kind: .primary, compact: true))
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .rounded(look.fill.opacity(0.6), radius: Theme.R.row)
+        // Fond neutre : un aplat orange pâle tire au brun sur le thème sombre (Socle : aucun sombre brun).
+        .rounded(Theme.floatingControl, radius: Theme.R.row)
         .padding(.horizontal, 12).padding(.top, 12)
     }
 

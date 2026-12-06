@@ -65,7 +65,9 @@ public enum ContactSuggest {
         return best.values
             .sorted { a, b in
                 if a.rank != b.rank { return a.rank < b.rank }
-                return (a.candidate.name ?? a.candidate.email).localizedCaseInsensitiveCompare(b.candidate.name ?? b.candidate.email) == .orderedAscending
+                let order = (a.candidate.name ?? a.candidate.email).localizedCaseInsensitiveCompare(b.candidate.name ?? b.candidate.email)
+                // À nom égal, l'adresse départage : l'ordre ne dépend pas du hasard.
+                return order == .orderedSame ? a.candidate.email < b.candidate.email : order == .orderedAscending
             }
             .prefix(limit).map(\.candidate)
     }
