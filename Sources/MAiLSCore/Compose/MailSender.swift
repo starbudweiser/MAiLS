@@ -12,7 +12,8 @@ extension AccountConfig {
 
 extension Draft {
     /// Met le brouillon en forme : texte, version HTML et images de la signature placée avant le texte repris.
-    public func message(from: MailAddress, signature: RenderedSignature?) -> OutgoingMessage {
+    /// `writtenHTML` : le texte écrit, déjà mis en forme (sans le message cité) ; sans lui, le texte brut est repris tel quel.
+    public func message(from: MailAddress, signature: RenderedSignature?, writtenHTML: String? = nil) -> OutgoingMessage {
         var written = body
         var quoted = ""
         if let quoteHeader, let range = body.range(of: quoteHeader, options: .backwards) {
@@ -23,16 +24,23 @@ extension Draft {
         var text = written
         var html: String?
         var files = attachments
+        let style = "font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap"
+        let writtenPart = writtenHTML ?? "<div style=\"\(style)\">\(Self.escaped(written))</div>"
         if let signature {
             text += signature.text.hasPrefix("--") ? "\n\n\(signature.text)" : "\n\n-- \n\(signature.text)"
-            let style = "font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap"
-            var page = "<!doctype html><html><body><div style=\"\(style)\">\(Self.escaped(written))</div><br>\(signature.html)"
+            var page = "<!doctype html><html><body>\(writtenPart)<br>\(signature.html)"
             if !quoted.isEmpty { page += "<br><div style=\"\(style)\">\(Self.escaped(quoted))</div>" }
             html = page + "</body></html>"
             files += signature.attachments.enumerated().map { index, image in
                 let ext = image.mimeType == "image/gif" ? "gif" : "png"
                 return OutgoingAttachment(filename: "signature-\(index + 1).\(ext)", mimeType: image.mimeType, data: image.png, contentID: image.contentID)
             }
+        }
+        // Texte mis en forme sans signature : la version HTML part quand même.
+        if html == nil, writtenHTML != nil {
+            var page = "<!doctype html><html><body>\(writtenPart)"
+            if !quoted.isEmpty { page += "<br><div style=\"\(style)\">\(Self.escaped(quoted))</div>" }
+            html = page + "</body></html>"
         }
         if !quoted.isEmpty { text += "\n\n\(quoted)" }
         return OutgoingMessage(from: from, to: Self.addresses(to).valid, cc: Self.addresses(cc).valid, bcc: Self.addresses(bcc ?? "").valid, subject: subject,

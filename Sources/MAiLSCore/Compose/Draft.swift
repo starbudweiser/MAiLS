@@ -19,6 +19,8 @@ public struct Draft: Sendable, Equatable, Codable {
     public var references: [String] = []
     /// Message-ID de la dernière version rangée dans « Brouillons » sur le serveur : remplacée au prochain enregistrement, effacée à l'envoi.
     public var serverMessageID: String?
+    /// Texte mis en forme (RTF), si la mise en page a servi ; `body` en garde la version texte.
+    public var bodyRich: Data?
 
     public init() {}
 

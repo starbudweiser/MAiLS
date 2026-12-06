@@ -178,9 +178,45 @@ struct SendingSettingsTab: View {
                 .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
             }
             .surface(Theme.card, radius: Theme.R.panel)
+            // Mise en page (maquette `maquettes/mise_en_page.html`).
+            Text(L("settings.format.group")).font(Theme.font(12, .semibold)).foregroundStyle(Theme.textMuted).padding(.horizontal, 8).padding(.top, 8)
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    label("settings.format.floating", "settings.format.floating.detail")
+                    Spacer(minLength: 12)
+                    Toggle(L("settings.format.floating"), isOn: Binding(get: { floating }, set: { floating = $0; ComposeDefaults.floatingBar = $0 }))
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+                Rectangle().fill(Theme.separator).frame(height: 0.5)
+                HStack(spacing: 12) {
+                    label("settings.format.font", "settings.format.font.detail")
+                    Spacer(minLength: 12)
+                    Picker(L("settings.format.font"), selection: Binding(get: { font }, set: { font = $0; ComposeDefaults.font = $0 })) {
+                        ForEach(ComposeDefaults.fonts, id: \.self) { Text(ComposeDefaults.label($0)).tag($0) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+                Rectangle().fill(Theme.separator).frame(height: 0.5)
+                HStack(spacing: 12) {
+                    Text(L("settings.format.size"))
+                    Spacer(minLength: 12)
+                    Picker(L("settings.format.size"), selection: Binding(get: { size }, set: { size = $0; ComposeDefaults.size = $0 })) {
+                        ForEach(ComposeDefaults.sizes, id: \.self) { Text(String(Int($0))).tag($0) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+            }
+            .surface(Theme.card, radius: Theme.R.panel)
         }
         .padding(.top, 8)
     }
+
+    @State private var floating = ComposeDefaults.floatingBar
+    @State private var font = ComposeDefaults.font
+    @State private var size = ComposeDefaults.size
 
     private func label(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {

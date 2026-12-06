@@ -4,34 +4,12 @@ import SwiftUI
 enum ComposeField { case to, cc, bcc, subject, body }
 enum FindField { case query, replacement }
 
-/// La vue de texte AppKit sous l'éditeur du message, pour surligner les résultats de la recherche.
+/// La vue de texte du message, pour la recherche et le surlignage.
 @MainActor
 final class TextViewHandle {
-    weak var anchor: NSView?
     private weak var found: NSTextView?
-
-    /// La vue qui montre ce texte ; recherchée de nouveau si SwiftUI l'a remplacée.
-    func view(showing text: String?) -> NSTextView? {
-        if let found, found.window != nil, text == nil || found.string == text { return found }
-        guard let anchor, let root = anchor.window?.contentView else { return nil }
-        let frame = anchor.convert(anchor.bounds, to: nil)
-        found = Self.textViews(in: root).first { candidate in
-            let box = candidate.enclosingScrollView ?? candidate
-            return candidate.isEditable && !candidate.isFieldEditor && box.convert(box.bounds, to: nil).intersects(frame)
-        }
-        return found
-    }
-
-    private static func textViews(in view: NSView) -> [NSTextView] {
-        (view as? NSTextView).map { [$0] } ?? view.subviews.flatMap(textViews)
-    }
-}
-
-/// Posé derrière l'éditeur : sert de repère pour retrouver la vue de texte qui occupe la même place.
-private struct TextViewLocator: NSViewRepresentable {
-    let handle: TextViewHandle
-    func makeNSView(context: Context) -> NSView { NSView() }
-    func updateNSView(_ view: NSView, context: Context) { handle.anchor = view }
+    func set(_ view: NSTextView) { found = view }
+    func view(showing text: String?) -> NSTextView? { found }
 }
 
 /// Écrire, répondre, transférer (maquette `maquettes/redaction.html`, disposition A « Cartes »).
@@ -39,7 +17,6 @@ struct ComposeSheet: View {
     @Environment(AppModel.self) private var model
     @FocusState private var focus: ComposeField?
     private var state: ComposeState { model.compose }
-    @State private var selection: TextSelection?
     @State private var showCopies = false
     @State private var preview: String?
     @State private var previewPaper = "#ffffff"
@@ -114,9 +91,9 @@ struct ComposeSheet: View {
         .task {
             showCopies = !(state.draft?.cc.isEmpty ?? true) || !(state.draft?.bcc ?? "").isEmpty
             focus = state.draft?.to.isEmpty == true ? .to : .body
-            // Réponse ou transfert : on écrit au-dessus du texte repris, pas après lui.
+            // Le texte est une vue AppKit : elle prend le curseur elle-même.
             try? await Task.sleep(for: .milliseconds(60))
-            if let body = state.draft?.body { selection = TextSelection(insertionPoint: body.startIndex) }
+            if focus == .body { focusBody() }
         }
         // La signature telle qu'elle partira ; recalculée quand on en change.
         .task(id: state.draft?.signatureID) {
@@ -126,6 +103,7 @@ struct ComposeSheet: View {
             preview = model.rendered(id)?.selfContainedHTML
         }
         .accessibilityAddTraits(.isModal)
+        .onChange(of: focus) { _, now in if now == .body { focusBody() } }
         .onChange(of: state.findTick) { findFocus = .query; repaint() }
         .onChange(of: findQuery) { findIndex = 0; repaint(scroll: true) }
         .onChange(of: findOptions) { findIndex = 0; repaint(scroll: true) }
@@ -211,20 +189,35 @@ struct ComposeSheet: View {
         repaint(scroll: true)
     }
 
+    /// Remplacement dans la vue de texte : la mise en forme du mot remplacé est gardée, ⌘Z annule.
+    private func replace(_ ranges: [NSRange]) {
+        guard let view = bodyView.view(showing: nil), let storage = view.textStorage else { return }
+        for range in ranges.sorted(by: { $0.location > $1.location }) where NSMaxRange(range) <= storage.length {
+            guard view.shouldChangeText(in: range, replacementString: replacement) else { continue }
+            storage.replaceCharacters(in: range, with: replacement)
+            view.didChangeText()
+        }
+    }
+
     private func replaceCurrent() {
         let found = hits
-        guard !found.isEmpty, let body = state.draft?.body else { return }
+        guard !found.isEmpty else { return }
         let index = min(findIndex, found.count - 1)
-        state.draft?.body = TextSearch.replacing(found[index], with: replacement, in: body)
+        replace([found[index]])
         // Le suivant prend la place du remplacé.
         findIndex = index
     }
 
     private func replaceAll() {
-        guard let body = state.draft?.body else { return }
-        let done = TextSearch.replacingAll(findQuery, with: replacement, in: body, options: findOptions)
-        state.draft?.body = done.text
-        model.showSendToast(L("compose.replace.done", done.count))
+        let found = hits
+        guard !found.isEmpty else { return }
+        replace(found)
+        model.showSendToast(L("compose.replace.done", found.count))
+    }
+
+    private func focusBody() {
+        guard let view = bodyView.view(showing: nil) else { return }
+        view.window?.makeFirstResponder(view)
     }
 
     private func closeFind() {
@@ -325,20 +318,18 @@ struct ComposeSheet: View {
 
     private var textCard: some View {
         VStack(spacing: 0) {
+            FormatBar(format: state.format) { model.autoFormat() }
+            Rectangle().fill(Theme.separator).frame(height: 0.5)
             ZStack(alignment: .topLeading) {
-                TextEditor(text: binding(\.body), selection: $selection)
-                    .font(Theme.font(13.5)).lineSpacing(5)
-                    .scrollContentBackground(.hidden)
-                    .focused($focus, equals: .body)
-                    .accessibilityLabel(L("mailto.body"))
-                    .background(TextViewLocator(handle: bodyView))
+                RichEditor(handle: bodyView, format: state.format, prompt: L("compose.body.prompt"))
                 if state.draft?.body.isEmpty ?? true {
                     Text(L("compose.body.prompt")).font(Theme.font(13.5)).foregroundStyle(Theme.textMuted)
-                        .padding(.leading, 5).allowsHitTesting(false).accessibilityHidden(true)
+                        .padding(.leading, 5).padding(.top, 4).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
             .frame(minHeight: 70, maxHeight: .infinity)
-            .padding(.horizontal, 11).padding(.top, 14)
+            .padding(.horizontal, 11).padding(.top, 10)
+            if state.format.autoNotice { autoNotice }
             if let preview {
                 // Fond blanc du message, sauf pour une signature qui peint le sien (pas de cadre blanc autour).
                 SignatureWebView(html: preview, zoom: 0.8, paper: previewPaper, onSize: { previewSize = $0 })
@@ -355,10 +346,28 @@ struct ComposeSheet: View {
         .rounded(Theme.field, radius: Theme.R.row)
     }
 
+    /// « Mise en page appliquée sur ce Mac » avec « Annuler » (maquette `mise_en_page.html`).
+    private var autoNotice: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wand.and.stars").font(Theme.font(12)).foregroundStyle(ColorStyle.soft.primary.ink).accessibilityHidden(true)
+            Text(L("format.auto.done")).font(Theme.font(12)).foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            Button(L("format.auto.undo")) {
+                bodyView.view(showing: nil)?.undoManager?.undo()
+                state.format.autoNotice = false
+            }
+            .buttonStyle(FlatButtonStyle(compact: true))
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .rounded(Theme.floatingControl, radius: Theme.R.button)
+        .padding(.horizontal, 10).padding(.bottom, 6)
+    }
+
     private var footer: some View {
         HStack(spacing: 8) {
             Button { model.attachFiles() } label: { Label(L("compose.attach"), systemImage: "paperclip") }
                 .buttonStyle(FlatButtonStyle())
+                .fixedSize()
             signatureMenu
             Button { state.discard() } label: { Image(systemName: "trash") }
                 .buttonStyle(FlatButtonStyle())
@@ -369,13 +378,16 @@ struct ComposeSheet: View {
             Button { model.saveDraftToServer() } label: { Text(L("compose.draft.save")) }
             .buttonStyle(FlatButtonStyle())
             .keyboardShortcut("s")
+            .fixedSize()
             .help(L("compose.draft.help"))
             HStack(spacing: 1) {
-                Button { model.send() } label: { Label(L("compose.send") + "  ⇧⌘D", systemImage: "paperplane") }
+                Button { model.send() } label: { Label(L("compose.send"), systemImage: "paperplane") }
+                    .help(L("compose.send") + " (⇧⌘D)")
                     .buttonStyle(FlatButtonStyle(kind: .primary))
                     .keyboardShortcut("d", modifiers: [.command, .shift])
                 later
             }
+            .fixedSize()
         }
     }
 
@@ -633,7 +645,7 @@ private struct RecipientField: View {
 }
 
 /// Les pastilles passent à la ligne ; le dernier élément (la saisie) prend la place restante.
-private struct FlowLayout: Layout {
+struct FlowLayout: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

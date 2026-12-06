@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mise en page</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--card:#1c1c1f;--float:#2c2c31;--field:#1c1c1f;--ctl:#ffffff17;--ctlOn:#9CC3F033;--sep:#ffffff17;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--accInk:#9CC3F0;--sel:#3a5f8a;--sw:#ACD6B4}
+body.clair{--bg:#ece3d0;--card:#f7f1e3;--float:#f7f1e3;--field:#fffaf0;--ctl:#e1d6bd;--ctlOn:#2f5f8f26;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--accInk:#2f5f8f;--sel:#b9d3f0;--sw:#7fb08a}
+body{background:var(--bg);color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1500px;margin:0 auto 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--mut);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--t)}
+.grid{display:grid;grid-template-columns:minmax(560px,1.4fr) minmax(380px,1fr);gap:18px;max-width:1500px;margin:auto}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+h2{font-size:13px;color:var(--strong);margin-bottom:4px}
+p.note{color:var(--mut);font-size:12px;margin-bottom:10px;line-height:1.5}
+.panel{position:relative;background:var(--float);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;height:660px;box-shadow:0 18px 50px #0006}
+.panel header{display:flex;align-items:center;gap:10px;padding-left:8px;height:34px}
+.panel header b{font-size:15px;color:var(--strong)}.panel header small{color:var(--mut);font-size:11px;margin-right:auto}
+.x{color:var(--mut);width:34px;display:grid;place-items:center}
+.champs{background:var(--field);border-radius:8px}
+.ligne{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px}
+.ligne+.ligne{border-top:1px solid var(--sep)}
+.ligne label{width:46px;color:var(--mut);font-size:12px}
+.jeton{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 3px;border-radius:12px;background:var(--ctl);font-size:12px}
+.jeton i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;background:#BCB9EC2e;color:#BCB9EC}
+.corps{flex:1;min-height:0;background:var(--field);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.texte{padding:16px;line-height:1.6;font-size:13.5px;overflow:hidden}
+.texte h3{font-size:17px;color:var(--strong);margin:4px 0 6px}
+.texte ul{margin:4px 0 8px 22px}
+.texte a{color:var(--accInk)}
+.texte blockquote{border-left:3px solid var(--sep);padding-left:10px;color:var(--mut);margin:6px 0}
+.texte .s{background:var(--sel);border-radius:2px}
+.foot{display:flex;gap:8px;align-items:center}
+.btn{height:34px;padding:0 14px;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:var(--t);white-space:nowrap}
+.btn.ic{padding:0 10px}
+.btn.pri{background:var(--ctlOn);color:var(--accInk)}
+.grow{margin-left:auto}
+.barre{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--sep);flex-wrap:wrap}
+.b{min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--t);font-size:13px;padding:0 6px;gap:4px}
+.b.on{background:var(--ctlOn);color:var(--accInk)}
+.b.menu{font-size:12px;background:var(--ctl);padding:0 8px}
+.b.menu svg{width:10px;height:10px}
+.sep{width:1px;height:18px;background:var(--sep);margin:0 5px}
+.pastille{width:13px;height:13px;border-radius:50%;background:#EEB0AD;display:inline-block}
+.flot{position:absolute;display:flex;gap:2px;padding:4px;border-radius:9px;background:var(--float);border:1px solid var(--sep);box-shadow:0 10px 30px #0008}
+/* Réglages */
+.reglages{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.groupe-t{font-size:12px;font-weight:600;color:var(--mut);padding:0 8px;margin-top:6px}
+.groupe{background:var(--float);border-radius:10px}
+.rl{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:46px}
+.rl+.rl{border-top:1px solid var(--sep)}
+.rl .tx{flex:1}.rl .tx small{display:block;color:var(--mut);font-size:11px;margin-top:2px;line-height:1.4}
+.sw{width:38px;height:22px;border-radius:11px;background:var(--sw);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:var(--ctl)}.sw.off::after{left:2px;right:auto}
+.pop{height:26px;padding:0 10px;border-radius:6px;background:var(--ctl);font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.pop svg{width:10px;height:10px}
+.auto{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.avant{background:var(--field);border-radius:8px;padding:12px;font-size:12px;line-height:1.55;white-space:pre-line;color:var(--t)}
+.apres{background:var(--field);border-radius:8px;padding:12px;font-size:12px;line-height:1.55}
+.apres h4{font-size:14px;color:var(--strong);margin:2px 0 4px}
+.apres ul{margin:2px 0 6px 18px}
+.bandeau{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--ctl);font-size:12px;margin-top:8px}
+.bandeau span{flex:1}
+.choix{max-width:1500px;margin:18px auto 0;color:var(--mut);font-size:12px;line-height:1.7}
+.choix b{color:var(--t)}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-b" viewBox="0 0 16 16"><path d="M5 3h4a2.5 2.5 0 010 5H5zM5 8h4.5a2.5 2.5 0 010 5H5z"/></symbol>
+  <symbol id="i-i" viewBox="0 0 16 16"><path d="M10 3H7M9 13H6M8.5 3l-1 10"/></symbol>
+  <symbol id="i-u" viewBox="0 0 16 16"><path d="M5 3v4.5a3 3 0 006 0V3M4 13.5h8"/></symbol>
+  <symbol id="i-s" viewBox="0 0 16 16"><path d="M11 4.5C10.3 3.6 9.3 3 8 3 6.3 3 5 4 5 5.3c0 1 .7 1.6 2 2M3 8h10M6 11.6c.6.9 1.6 1.4 2.8 1.4 1.8 0 3.2-1 3.2-2.4 0-.6-.2-1.1-.6-1.5"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 16 16"><circle cx="3" cy="4.5" r=".6"/><circle cx="3" cy="8" r=".6"/><circle cx="3" cy="11.5" r=".6"/><path d="M6 4.5h7M6 8h7M6 11.5h7"/></symbol>
+  <symbol id="i-ol" viewBox="0 0 16 16"><path d="M2.5 3.5h1v3M2.3 9.5h1.7l-1.7 2h1.7M6 4.5h7M6 8h7M6 11.5h7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 16 16"><path d="M7 4h6M7 8h6M7 12h6M4.5 6L2.5 8l2 2"/></symbol>
+  <symbol id="i-in" viewBox="0 0 16 16"><path d="M7 4h6M7 8h6M7 12h6M2.5 6l2 2-2 2"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 16 16"><path d="M3 4v8M6 5h7M6 8h7M6 11h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.5 2.5 0 003.5 0l2-2a2.5 2.5 0 00-3.5-3.5l-.6.6M9.2 6.8a2.5 2.5 0 00-3.5 0l-2 2a2.5 2.5 0 003.5 3.5l.6-.6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M3 4h10M3 7h6M3 10h10M3 13h6"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 16 16"><path d="M4 4h8M8 4l-1.5 9M3 3l10 10"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 16 16"><path d="M12.5 7.5l-4.6 4.6a3 3 0 01-4.2-4.2l5-5a2 2 0 012.8 2.8l-5 5a1 1 0 01-1.4-1.4l4.5-4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 16 16"><path d="M2 11c2-1 3-6 5-6s-1 6 1 6 2-3 3-3 1 2 3 2M2 13.5h12"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M14 2L7 9M14 2l-4.5 12-2.5-5-5-2.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 16 16"><path d="M3 13l7-7M9 5l2 2M11.5 2v2M10.5 3h2M13.5 6v2M12.5 7h2M5 2.5v1.5M4.2 3.2h1.6"/></symbol>
+</svg>
+<div class="top">
+  <h1>Mise en page du message : barre fixe, barre sur la sélection au choix, police</h1>
+  <div class="seg"><button class="on" onclick="th(0,this)">Sombre</button><button onclick="th(1,this)">Clair sable</button></div>
+</div>
+<div class="grid">
+
+<section>
+  <h2>Panneau d'écriture</h2>
+  <p class="note">La barre fixe est toujours là. La petite barre surgit au-dessus d'un texte sélectionné, seulement si elle est activée dans les réglages (désactivée au départ). Les boutons allumés suivent le texte sous le curseur. Raccourcis : ⌘B, ⌘I, ⌘U, ⌘K (lien), ⇧⌘7 / ⇧⌘8 (listes), ⌘[ / ⌘] (retrait).</p>
+  <div class="panel">
+    <header><b>Nouveau message</b><small>Brouillon enregistré sur ce Mac</small><span class="x"><svg><use href="#i-x"/></svg></span></header>
+    <div class="champs">
+      <div class="ligne"><label>À</label><span class="jeton"><i>JR</i>Julie Roux</span></div>
+      <div class="ligne"><label>Objet</label><span style="color:var(--strong)">Fichiers pour la brodeuse</span></div>
+    </div>
+    <div class="corps">
+      <div class="barre">
+        <span class="b menu">Texte <svg><use href="#i-down"/></svg></span>
+        <span class="b menu">Système <svg><use href="#i-down"/></svg></span>
+        <span class="b menu">13 <svg><use href="#i-down"/></svg></span>
+        <span class="sep"></span>
+        <span class="b on"><svg><use href="#i-b"/></svg></span><span class="b"><svg><use href="#i-i"/></svg></span><span class="b"><svg><use href="#i-u"/></svg></span><span class="b"><svg><use href="#i-s"/></svg></span>
+        <span class="b"><span class="pastille"></span></span>
+        <span class="sep"></span>
+        <span class="b"><svg><use href="#i-ul"/></svg></span><span class="b"><svg><use href="#i-ol"/></svg></span><span class="b"><svg><use href="#i-out"/></svg></span><span class="b"><svg><use href="#i-in"/></svg></span><span class="b"><svg><use href="#i-quote"/></svg></span>
+        <span class="sep"></span>
+        <span class="b"><svg><use href="#i-link"/></svg></span><span class="b"><svg><use href="#i-left"/></svg><svg style="width:9px;height:9px"><use href="#i-down"/></svg></span>
+        <span class="sep"></span>
+        <span class="b"><svg><use href="#i-clear"/></svg></span>
+        <span class="sep"></span>
+        <span class="b menu" style="background:var(--ctlOn);color:var(--accInk)"><svg style="width:14px;height:14px"><use href="#i-wand"/></svg>Mise en page auto</span>
+      </div>
+      <div class="texte">
+        Bonjour Julie,<br><br>
+        <h3>1. Vos fils à broder</h3>
+        L'application choisit le fil le plus proche de chaque couleur du logo. Elle a besoin du <b class="s">nuancier complet</b> de la marque :
+        <ul><li>la marque et la gamme de vos fils ;</li><li>le nuancier numérique (Excel, CSV ou PDF) ;</li><li>la liste des 40 ou 50 couleurs en stock.</li></ul>
+        <blockquote>Ces fichiers restent chez moi et ne servent qu'aux essais.</blockquote>
+        Le détail est sur <a href="#">la page du projet</a>.
+      </div>
+      <div class="flot" style="left:430px;top:84px">
+        <span class="b on"><svg><use href="#i-b"/></svg></span><span class="b"><svg><use href="#i-i"/></svg></span><span class="b"><svg><use href="#i-u"/></svg></span><span class="b"><span class="pastille"></span></span><span class="b"><svg><use href="#i-link"/></svg></span><span class="b"><svg><use href="#i-clear"/></svg></span>
+      </div>
+    </div>
+    <div class="foot">
+      <span class="btn"><svg><use href="#i-clip"/></svg>Joindre</span>
+      <span class="btn"><svg><use href="#i-sign"/></svg>Console <svg style="width:10px;height:10px"><use href="#i-down"/></svg></span>
+      <span class="btn ic"><svg><use href="#i-trash"/></svg></span>
+      <span class="btn grow">Brouillon</span>
+      <span class="btn pri"><svg><use href="#i-send"/></svg>Envoyer</span><span class="btn pri ic"><svg><use href="#i-down"/></svg></span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Réglages › Envoi</h2>
+  <p class="note">Le choix de la petite barre, la police et la taille par défaut des nouveaux messages.</p>
+  <div class="reglages">
+    <div class="groupe-t">Mise en page</div>
+    <div class="groupe">
+      <div class="rl"><div class="tx">Barre sur la sélection<small>Une petite barre de mise en page apparaît au-dessus du texte sélectionné. Elle double la barre fixe.</small></div><span class="sw off"></span></div>
+      <div class="rl"><div class="tx">Police des nouveaux messages<small>Polices courantes, lisibles chez tous les destinataires.</small></div><span class="pop">Système <svg><use href="#i-down"/></svg></span></div>
+      <div class="rl"><div class="tx">Taille du texte</div><span class="pop">13 <svg><use href="#i-down"/></svg></span></div>
+    </div>
+  </div>
+  <h2 style="margin-top:18px">Mise en page auto</h2>
+  <p class="note">Un clic met en forme le texte tel qu'il est écrit : titres, listes, mots importants en gras, paragraphes aérés. Les mots ne changent pas, rien n'est ajouté ni retiré. Le calcul se fait sur ce Mac avec le modèle d'Apple (Apple Intelligence) ; sans lui, des règles simples font le gros (lignes « - » en liste, « 1. » en liste numérotée, ligne courte suivie d'un paragraphe en titre). Rien ne part sur Internet. ⌘Z annule.</p>
+  <div class="auto">
+    <div class="avant">1. Vos fils à broder
+L'application choisit le fil le plus proche de chaque couleur du logo.
+- La marque et la gamme de vos fils
+- Le nuancier numérique (Excel, CSV ou PDF)
+- La liste des couleurs en stock
+
+2. Vos machines à broder
+Le modèle et le format de fichier accepté.</div>
+    <div class="apres"><h4>1. Vos fils à broder</h4>L'application choisit le fil le plus proche de chaque couleur du logo.
+      <ul><li>La <b>marque et la gamme</b> de vos fils</li><li>Le <b>nuancier numérique</b> (Excel, CSV ou PDF)</li><li>La liste des couleurs en stock</li></ul>
+      <h4>2. Vos machines à broder</h4>Le modèle et le <b>format de fichier</b> accepté.</div>
+  </div>
+  <div class="bandeau"><svg style="width:14px;height:14px;color:var(--accInk)"><use href="#i-wand"/></svg><span>Mise en page appliquée sur ce Mac.</span><span class="b menu">Annuler ⌘Z</span></div>
+
+</section>
+
+</div>
+<div class="choix">
+  <b>Fonctions</b> : style de paragraphe (Texte, Titre, Sous-titre, Petit), police (Système, Helvetica, Georgia, Times, Verdana, Courier), taille (10 à 24),
+  gras, italique, souligné, barré, couleur du texte (pastels de Socle et couleurs lisibles chez le destinataire), liste à puces, liste numérotée,
+  retrait, citation, lien, alignement (gauche, centre, droite), effacer la mise en forme. Le message part en HTML avec sa version texte ; un collage
+  depuis une page web garde la mise en forme simple (gras, listes, liens) et retire le reste.<br>
+  <b>Pied du panneau</b> : « Envoyer » perd son « ⇧⌘D » visible (dans la bulle d'aide), pour ne plus être coupé avec une signature au nom long.<br>
+  Pictogrammes : SF Symbols dans l'appli (bold, italic, underline, strikethrough, list.bullet, list.number, decrease.indent, increase.indent, text.quote,
+  link, text.alignleft, eraser). Données fictives.
+</div>
+<script>function th(l,b){document.body.classList.toggle('clair',!!l);document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x==b))}</script>
+</body>
+</html>

@@ -37,6 +37,8 @@ final class ComposeState {
     var findWithReplace = false
     /// Avancé à chaque ⌘F / ⌥⌘F : le champ de recherche reprend le focus.
     var findTick = 0
+    /// Mise en forme sous le curseur et commandes de l'éditeur.
+    let format = FormatState()
 
     func openFind(replace: Bool) {
         findWithReplace = replace || (findOpen && findWithReplace)
@@ -183,7 +185,8 @@ extension AppModel {
         }
         // Sans la signature : elle s'ajoute à l'envoi, et reprendre le brouillon ne la double pas.
         let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
-        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: nil)
+        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: nil,
+                                    writtenHTML: RichConvert.writtenHTML(for: draft))
         let previous = draft.serverMessageID
         draft.serverMessageID = message.messageID
         compose.draft = draft
@@ -297,7 +300,8 @@ extension AppModel {
         }
         let signature = rendered(draft.signatureID)
         let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
-        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: signature)
+        let message = draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender.emailAddress), signature: signature,
+                                    writtenHTML: RichConvert.writtenHTML(for: draft))
         enqueue(draft, message: message, at: date)
     }
 

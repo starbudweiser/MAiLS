@@ -1,0 +1,630 @@
+import AppKit
+import MAiLSCore
+import Observation
+import SwiftUI
+
+/// Repères de mise en page posés dans le texte : genre et retrait du paragraphe, couleur choisie, puce dessinée.
+extension NSAttributedString.Key {
+    static let mailsKind = NSAttributedString.Key("mails.kind")
+    static let mailsIndent = NSAttributedString.Key("mails.indent")
+    static let mailsColor = NSAttributedString.Key("mails.color")
+    static let mailsMarker = NSAttributedString.Key("mails.marker")
+}
+
+/// Police et taille des nouveaux messages (Réglages › Envoi).
+enum ComposeDefaults {
+    static let fonts = ["system", "Helvetica", "Georgia", "Times New Roman", "Verdana", "Courier New"]
+    static let sizes: [Double] = [10, 11, 12, 13, 14, 16, 18, 20, 24]
+    static var font: String {
+        get { UserDefaults.standard.string(forKey: "compose.font") ?? "system" }
+        set { UserDefaults.standard.set(newValue, forKey: "compose.font") }
+    }
+    static var size: Double {
+        get { (UserDefaults.standard.object(forKey: "compose.size") as? Double) ?? 14 }
+        set { UserDefaults.standard.set(newValue, forKey: "compose.size") }
+    }
+    static var floatingBar: Bool {
+        get { UserDefaults.standard.bool(forKey: "compose.floatingBar") }
+        set { UserDefaults.standard.set(newValue, forKey: "compose.floatingBar") }
+    }
+    static func label(_ font: String) -> String { font == "system" ? L("format.font.system") : font }
+}
+
+/// Couleurs du texte : lisibles sur le fond blanc du destinataire comme sur le panneau sombre.
+enum TextColors {
+    static let all: [(key: String, hex: String?)] = [("default", nil), ("gray", "#6e6e78"), ("red", "#c94f4a"), ("orange", "#c77a1c"),
+                                                     ("green", "#3a8a4f"), ("blue", "#3b72c4"), ("purple", "#8159bd")]
+}
+
+/// État de la mise en forme sous le curseur, lu par les barres.
+@MainActor
+@Observable
+final class FormatState {
+    var bold = false
+    var italic = false
+    var underline = false
+    var strike = false
+    var kind = RichParagraph.Kind.paragraph
+    var align = RichParagraph.Align.left
+    var font = "system"
+    var size = 14.0
+    var color: String?
+    var hasSelection = false
+    /// « Mise en page appliquée » : bandeau sous le texte avec « Annuler ».
+    var autoNotice = false
+    var autoWorking = false
+    /// ⌘K : la barre ouvre la saisie du lien.
+    var linkRequest = 0
+    @ObservationIgnored weak var editor: RichTextView?
+}
+
+// MARK: Conversion texte AppKit ↔ paragraphes
+
+@MainActor
+enum RichConvert {
+    static func baseFont(_ family: String, size: Double, bold: Bool = false, italic: Bool = false) -> NSFont {
+        var font = family == "system" ? NSFont.systemFont(ofSize: size) : (NSFont(name: family, size: size) ?? NSFont.systemFont(ofSize: size))
+        let manager = NSFontManager.shared
+        if bold { font = manager.convert(font, toHaveTrait: .boldFontMask) }
+        if italic { font = manager.convert(font, toHaveTrait: .italicFontMask) }
+        return font
+    }
+
+    static func kindSize(_ kind: RichParagraph.Kind, base: Double) -> Double {
+        switch kind {
+        case .title: 20
+        case .subtitle: 16
+        case .small: max(base - 3, 9)
+        default: base
+        }
+    }
+
+    static func family(of font: NSFont) -> String {
+        let name = font.familyName ?? ""
+        return name.hasPrefix(".") || name == NSFont.systemFont(ofSize: 12).familyName ? "system" : name
+    }
+
+    /// Paragraphes du texte (les puces dessinées sont ignorées).
+    static func paragraphs(from text: NSAttributedString, font defaultFont: String, size defaultSize: Double) -> [RichParagraph] {
+        let string = text.string as NSString
+        var out: [RichParagraph] = []
+        var location = 0
+        repeat {
+            let range = string.paragraphRange(for: NSRange(location: location, length: 0))
+            var content = range
+            if content.length > 0, string.character(at: NSMaxRange(content) - 1) == 10 { content.length -= 1 }
+            var paragraph = RichParagraph()
+            if range.length > 0 || location < string.length {
+                let at = min(range.location, max(text.length - 1, 0))
+                if text.length > 0 {
+                    paragraph.kind = (text.attribute(.mailsKind, at: at, effectiveRange: nil) as? String).flatMap(RichParagraph.Kind.init) ?? .paragraph
+                    paragraph.indent = text.attribute(.mailsIndent, at: at, effectiveRange: nil) as? Int ?? 0
+                    if let style = text.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle {
+                        paragraph.align = style.alignment == .center ? .center : style.alignment == .right ? .right : .left
+                    }
+                }
+            }
+            let base = kindSize(paragraph.kind, base: defaultSize)
+            if content.length > 0 {
+                text.enumerateAttributes(in: content) { attrs, sub, _ in
+                    guard attrs[.mailsMarker] == nil else { return }
+                    var run = RichRun(string.substring(with: sub))
+                    if let font = attrs[.font] as? NSFont {
+                        let traits = NSFontManager.shared.traits(of: font)
+                        run.bold = traits.contains(.boldFontMask) && paragraph.kind != .title && paragraph.kind != .subtitle
+                        run.italic = traits.contains(.italicFontMask)
+                        let family = family(of: font)
+                        if family != defaultFont, family != "system" || defaultFont != "system" { run.font = family == "system" ? nil : family }
+                        if abs(Double(font.pointSize) - base) > 0.1 { run.size = Double(font.pointSize) }
+                    }
+                    run.underline = (attrs[.underlineStyle] as? Int ?? 0) != 0
+                    run.strike = (attrs[.strikethroughStyle] as? Int ?? 0) != 0
+                    run.color = attrs[.mailsColor] as? String
+                    if let link = attrs[.link] { run.link = (link as? URL)?.absoluteString ?? link as? String }
+                    paragraph.runs.append(run)
+                }
+            }
+            out.append(paragraph)
+            location = NSMaxRange(range)
+        } while location < string.length
+        if string.length > 0, string.character(at: string.length - 1) == 10 { out.append(RichParagraph()) }
+        return out
+    }
+
+    /// Texte AppKit dessiné dans le panneau, couleurs du thème.
+    static func attributed(_ paragraphs: [RichParagraph], font defaultFont: String, size defaultSize: Double) -> NSAttributedString {
+        let out = NSMutableAttributedString()
+        var number = 0
+        for (index, p) in paragraphs.enumerated() {
+            number = p.kind == .numbered ? number + 1 : 0
+            let base = kindSize(p.kind, base: defaultSize)
+            let style = NSMutableParagraphStyle()
+            style.alignment = p.align == .center ? .center : p.align == .right ? .right : .left
+            style.lineSpacing = 4
+            style.paragraphSpacingBefore = p.kind == .title || p.kind == .subtitle ? 6 : 0
+            let indent = CGFloat(p.indent) * 24
+            let hang: CGFloat = p.kind == .bullet || p.kind == .numbered ? 22 : p.kind == .quote ? 14 : 0
+            style.firstLineHeadIndent = indent + (p.kind == .quote ? hang : 0)
+            style.headIndent = indent + hang
+            if hang > 0, p.kind != .quote { style.tabStops = [NSTextTab(textAlignment: .left, location: indent + hang)] }
+            let paragraphAttrs: [NSAttributedString.Key: Any] = [.paragraphStyle: style, .mailsKind: p.kind.rawValue, .mailsIndent: p.indent]
+            let bold = p.kind == .title || p.kind == .subtitle
+            let textColor = p.kind == .quote ? NSColor(Theme.textMuted) : NSColor(Theme.textStrong)
+            if p.kind == .bullet || p.kind == .numbered {
+                var marker = paragraphAttrs
+                marker[.mailsMarker] = true
+                marker[.font] = baseFont(defaultFont, size: base)
+                marker[.foregroundColor] = NSColor(Theme.textMuted)
+                out.append(NSAttributedString(string: p.kind == .bullet ? "•\t" : "\(number).\t", attributes: marker))
+            }
+            for run in p.runs where !run.text.isEmpty {
+                var attrs = paragraphAttrs
+                attrs[.font] = baseFont(run.font ?? defaultFont, size: run.size ?? base, bold: bold || run.bold, italic: run.italic)
+                attrs[.foregroundColor] = run.color.flatMap(NSColor.init(hexString:)) ?? textColor
+                if let color = run.color { attrs[.mailsColor] = color }
+                if run.underline { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+                if run.strike { attrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+                if let link = run.link, let safe = RichText.safeLink(link) { attrs[.link] = safe }
+                out.append(NSAttributedString(string: run.text, attributes: attrs))
+            }
+            if index < paragraphs.count - 1 {
+                var attrs = paragraphAttrs
+                attrs[.font] = baseFont(defaultFont, size: base)
+                attrs[.foregroundColor] = textColor
+                out.append(NSAttributedString(string: "\n", attributes: attrs))
+            }
+        }
+        return out
+    }
+
+    static func typing(font: String, size: Double) -> [NSAttributedString.Key: Any] {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 4
+        return [.font: baseFont(font, size: size), .foregroundColor: NSColor(Theme.textStrong), .paragraphStyle: style,
+                .mailsKind: RichParagraph.Kind.paragraph.rawValue, .mailsIndent: 0]
+    }
+
+    /// Le texte n'a aucune mise en forme : il reste un simple texte.
+    static func isPlain(_ paragraphs: [RichParagraph]) -> Bool {
+        paragraphs.allSatisfy { p in
+            p.kind == .paragraph && p.align == .left && p.indent == 0
+                && p.runs.allSatisfy { !$0.bold && !$0.italic && !$0.underline && !$0.strike && $0.color == nil && $0.font == nil && $0.size == nil && $0.link == nil }
+        }
+    }
+
+    static func decode(_ data: Data?) -> [RichParagraph]? {
+        data.flatMap { try? JSONDecoder().decode([RichParagraph].self, from: $0) }
+    }
+
+    /// HTML du texte écrit (avant le message cité) pour l'envoi.
+    static func writtenHTML(for draft: Draft) -> String? {
+        guard let paragraphs = decode(draft.bodyRich), !isPlain(paragraphs) else { return nil }
+        var kept = paragraphs
+        if let header = draft.quoteHeader, let cut = kept.firstIndex(where: { $0.text.contains(header) }) { kept = Array(kept[..<cut]) }
+        while kept.last?.text.trimmingCharacters(in: .whitespaces).isEmpty == true { kept.removeLast() }
+        return RichText.html(kept, font: ComposeDefaults.font == "system" ? nil : ComposeDefaults.font, size: ComposeDefaults.size)
+    }
+}
+
+// MARK: Vue de texte
+
+/// Vue de texte du message : raccourcis de mise en forme, listes qui se prolongent, collage nettoyé.
+final class RichTextView: NSTextView {
+    weak var format: FormatState?
+    var onCommand: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard window?.firstResponder === self, event.modifierFlags.contains(.command) else { return super.performKeyEquivalent(with: event) }
+        let shift = event.modifierFlags.contains(.shift)
+        switch (event.charactersIgnoringModifiers?.lowercased() ?? "", shift) {
+        case ("b", false): toggleTrait(.boldFontMask)
+        case ("i", false): toggleTrait(.italicFontMask)
+        case ("u", false): toggleLine(.underlineStyle)
+        case ("k", false): format?.linkRequest += 1
+        case ("7", true), ("&", true): setKind(.numbered, toggle: true)
+        case ("8", true), ("*", true): setKind(.bullet, toggle: true)
+        case ("[", false): changeIndent(-1)
+        case ("]", false): changeIndent(1)
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+
+    private var defaults: (font: String, size: Double) { (ComposeDefaults.font, ComposeDefaults.size) }
+
+    private func model() -> [RichParagraph] {
+        RichConvert.paragraphs(from: attributedString(), font: defaults.font, size: defaults.size)
+    }
+
+    /// Indice du paragraphe et décalage dans son texte (puce exclue) pour une position.
+    private func locate(_ location: Int) -> (index: Int, offset: Int) {
+        let string = self.string as NSString
+        var index = 0, start = 0
+        while true {
+            let range = string.paragraphRange(for: NSRange(location: start, length: 0))
+            if location < NSMaxRange(range) || NSMaxRange(range) >= string.length {
+                var marker = 0
+                if let storage = textStorage, range.length > 0 {
+                    storage.enumerateAttribute(.mailsMarker, in: range) { value, sub, _ in if value != nil { marker += sub.length } }
+                }
+                return (index, max(0, location - range.location - marker))
+            }
+            start = NSMaxRange(range)
+            index += 1
+        }
+    }
+
+    private func position(_ index: Int, _ offset: Int) -> Int {
+        let string = self.string as NSString
+        var start = 0
+        for _ in 0..<index {
+            let range = string.paragraphRange(for: NSRange(location: start, length: 0))
+            if NSMaxRange(range) >= string.length { break }
+            start = NSMaxRange(range)
+        }
+        var marker = 0
+        let range = string.paragraphRange(for: NSRange(location: min(start, string.length), length: 0))
+        if let storage = textStorage, range.length > 0 {
+            storage.enumerateAttribute(.mailsMarker, in: range) { value, sub, _ in if value != nil { marker += sub.length } }
+        }
+        return min(start + marker + offset, string.length)
+    }
+
+    /// Remplace tout le texte par ces paragraphes, en gardant la sélection ; annulable.
+    func rebuild(_ paragraphs: [RichParagraph]) {
+        let selection = selectedRange()
+        let from = locate(selection.location), to = locate(NSMaxRange(selection))
+        let new = RichConvert.attributed(paragraphs, font: defaults.font, size: defaults.size)
+        let all = NSRange(location: 0, length: (string as NSString).length)
+        guard shouldChangeText(in: all, replacementString: new.string) else { return }
+        textStorage?.setAttributedString(new)
+        didChangeText()
+        let start = position(from.index, from.offset), end = position(to.index, to.offset)
+        setSelectedRange(NSRange(location: start, length: max(0, end - start)))
+        onCommand?()
+    }
+
+    private func selectedParagraphs() -> ClosedRange<Int> {
+        let selection = selectedRange()
+        return locate(selection.location).index...locate(max(selection.location, NSMaxRange(selection) - (selection.length > 0 ? 1 : 0))).index
+    }
+
+    func setKind(_ kind: RichParagraph.Kind, toggle: Bool = false) {
+        var paragraphs = model()
+        let range = selectedParagraphs()
+        let all = range.allSatisfy { paragraphs.indices.contains($0) && paragraphs[$0].kind == kind }
+        for i in range where paragraphs.indices.contains(i) {
+            paragraphs[i].kind = toggle && all ? .paragraph : kind
+            if kind == .title || kind == .subtitle { paragraphs[i].runs = paragraphs[i].runs.map { var r = $0; r.size = nil; return r } }
+        }
+        rebuild(paragraphs)
+    }
+
+    func setAlign(_ align: RichParagraph.Align) {
+        var paragraphs = model()
+        for i in selectedParagraphs() where paragraphs.indices.contains(i) { paragraphs[i].align = align }
+        rebuild(paragraphs)
+    }
+
+    func changeIndent(_ delta: Int) {
+        var paragraphs = model()
+        for i in selectedParagraphs() where paragraphs.indices.contains(i) { paragraphs[i].indent = min(max(paragraphs[i].indent + delta, 0), 6) }
+        rebuild(paragraphs)
+    }
+
+    /// Applique une modification aux caractères choisis, ou à ce qui va s'écrire s'il n'y a pas de sélection.
+    private func modify(_ change: (inout [NSAttributedString.Key: Any]) -> Void) {
+        let range = selectedRange()
+        if range.length == 0 {
+            var attrs = typingAttributes
+            change(&attrs)
+            typingAttributes = attrs
+            onCommand?()
+            return
+        }
+        guard let storage = textStorage, shouldChangeText(in: range, replacementString: nil) else { return }
+        storage.beginEditing()
+        storage.enumerateAttributes(in: range) { attrs, sub, _ in
+            guard attrs[.mailsMarker] == nil else { return }
+            var copy = attrs
+            change(&copy)
+            storage.setAttributes(copy, range: sub)
+        }
+        storage.endEditing()
+        didChangeText()
+        onCommand?()
+    }
+
+    private var currentAttributes: [NSAttributedString.Key: Any] {
+        let range = selectedRange()
+        guard range.length > 0, let storage = textStorage, range.location < storage.length else { return typingAttributes }
+        return storage.attributes(at: range.location, effectiveRange: nil)
+    }
+
+    func toggleTrait(_ trait: NSFontTraitMask) {
+        let on = (currentAttributes[.font] as? NSFont).map { NSFontManager.shared.traits(of: $0).contains(trait) } ?? false
+        modify { attrs in
+            guard let font = attrs[.font] as? NSFont else { return }
+            attrs[.font] = on ? NSFontManager.shared.convert(font, toNotHaveTrait: trait) : NSFontManager.shared.convert(font, toHaveTrait: trait)
+        }
+    }
+
+    func toggleLine(_ key: NSAttributedString.Key) {
+        let on = (currentAttributes[key] as? Int ?? 0) != 0
+        modify { attrs in attrs[key] = on ? nil : NSUnderlineStyle.single.rawValue }
+    }
+
+    func setColor(_ hex: String?) {
+        modify { attrs in
+            attrs[.mailsColor] = hex
+            let quote = (attrs[.mailsKind] as? String) == RichParagraph.Kind.quote.rawValue
+            attrs[.foregroundColor] = hex.flatMap(NSColor.init(hexString:)) ?? NSColor(quote ? Theme.textMuted : Theme.textStrong)
+        }
+    }
+
+    func setFont(_ family: String) {
+        modify { attrs in
+            guard let font = attrs[.font] as? NSFont else { return }
+            let traits = NSFontManager.shared.traits(of: font)
+            attrs[.font] = RichConvert.baseFont(family, size: font.pointSize, bold: traits.contains(.boldFontMask), italic: traits.contains(.italicFontMask))
+        }
+    }
+
+    func setSize(_ size: Double) {
+        modify { attrs in
+            guard let font = attrs[.font] as? NSFont else { return }
+            attrs[.font] = NSFontManager.shared.convert(font, toSize: size)
+        }
+    }
+
+    func setLink(_ link: String?) {
+        modify { attrs in attrs[.link] = link.flatMap(RichText.safeLink) }
+    }
+
+    /// Retire la mise en forme des caractères choisis et remet leurs paragraphes en texte simple.
+    func clearFormatting() {
+        var paragraphs = model()
+        let range = selectedParagraphs()
+        for i in range where paragraphs.indices.contains(i) {
+            paragraphs[i] = RichParagraph(runs: [RichRun(paragraphs[i].text)])
+        }
+        rebuild(paragraphs)
+    }
+
+    // Les listes se prolongent avec ↩ ; une puce vide, ou ⌫ au début du texte, sort de la liste.
+    override func insertNewline(_ sender: Any?) {
+        let (index, offset) = locate(selectedRange().location)
+        var paragraphs = model()
+        guard paragraphs.indices.contains(index), paragraphs[index].kind == .bullet || paragraphs[index].kind == .numbered else {
+            return super.insertNewline(sender)
+        }
+        if paragraphs[index].text.isEmpty {
+            paragraphs[index].kind = .paragraph
+            return rebuild(paragraphs)
+        }
+        super.insertNewline(sender)
+        _ = offset
+        paragraphs = model()
+        rebuild(paragraphs)
+    }
+
+    override func deleteBackward(_ sender: Any?) {
+        let selection = selectedRange()
+        let (index, offset) = locate(selection.location)
+        var paragraphs = model()
+        if selection.length == 0, offset == 0, paragraphs.indices.contains(index), paragraphs[index].kind != .paragraph {
+            paragraphs[index].kind = .paragraph
+            return rebuild(paragraphs)
+        }
+        super.deleteBackward(sender)
+    }
+
+    /// Un collage riche garde le gras, l'italique, les liens et les listes simples ; le reste est retiré.
+    override func paste(_ sender: Any?) {
+        let board = NSPasteboard.general
+        guard let rich = [NSPasteboard.PasteboardType.rtf, .html].lazy.compactMap({ type -> NSAttributedString? in
+            guard let data = board.data(forType: type) else { return nil }
+            let kind: NSAttributedString.DocumentType = type == .rtf ? .rtf : .html
+            return try? NSAttributedString(data: data, options: [.documentType: kind], documentAttributes: nil)
+        }).first else { return super.paste(sender) }
+        var runs: [RichRun] = []
+        rich.enumerateAttributes(in: NSRange(location: 0, length: rich.length)) { attrs, range, _ in
+            var run = RichRun((rich.string as NSString).substring(with: range))
+            if let font = attrs[.font] as? NSFont {
+                let traits = NSFontManager.shared.traits(of: font)
+                run.bold = traits.contains(.boldFontMask)
+                run.italic = traits.contains(.italicFontMask)
+            }
+            if let link = attrs[.link] { run.link = (link as? URL)?.absoluteString ?? link as? String }
+            runs.append(run)
+        }
+        let cleaned = NSMutableAttributedString()
+        for run in runs {
+            var attrs = typingAttributes
+            attrs[.mailsMarker] = nil
+            attrs[.mailsColor] = nil
+            attrs[.foregroundColor] = NSColor(Theme.textStrong)
+            let size = (attrs[.font] as? NSFont).map { Double($0.pointSize) } ?? ComposeDefaults.size
+            attrs[.font] = RichConvert.baseFont(ComposeDefaults.font, size: size, bold: run.bold, italic: run.italic)
+            if let link = run.link, let safe = RichText.safeLink(link) { attrs[.link] = safe }
+            cleaned.append(NSAttributedString(string: run.text.replacingOccurrences(of: "\u{2028}", with: "\n"), attributes: attrs))
+        }
+        let range = selectedRange()
+        guard shouldChangeText(in: range, replacementString: cleaned.string) else { return }
+        textStorage?.replaceCharacters(in: range, with: cleaned)
+        didChangeText()
+        setSelectedRange(NSRange(location: range.location + cleaned.length, length: 0))
+    }
+
+    /// Lit la mise en forme sous le curseur pour allumer les boutons.
+    func publishState() {
+        guard let format else { return }
+        let attrs = currentAttributes
+        if let font = attrs[.font] as? NSFont {
+            let traits = NSFontManager.shared.traits(of: font)
+            let kind = (attrs[.mailsKind] as? String).flatMap(RichParagraph.Kind.init) ?? .paragraph
+            format.bold = traits.contains(.boldFontMask) && kind != .title && kind != .subtitle
+            format.italic = traits.contains(.italicFontMask)
+            format.font = RichConvert.family(of: font)
+            format.size = Double(font.pointSize)
+            format.kind = kind
+        }
+        format.underline = (attrs[.underlineStyle] as? Int ?? 0) != 0
+        format.strike = (attrs[.strikethroughStyle] as? Int ?? 0) != 0
+        format.color = attrs[.mailsColor] as? String
+        let style = attrs[.paragraphStyle] as? NSParagraphStyle
+        format.align = style?.alignment == .center ? .center : style?.alignment == .right ? .right : .left
+        format.hasSelection = selectedRange().length > 0
+    }
+
+    /// Mise en page automatique du texte écrit (le message cité reste tel quel) ; annulable.
+    func applyAuto(_ paragraphs: [RichParagraph], before quoteHeader: String?) {
+        var current = model()
+        var rest: [RichParagraph] = []
+        if let quoteHeader, let cut = current.firstIndex(where: { $0.text.contains(quoteHeader) }) {
+            rest = Array(current[cut...])
+            current = Array(current[..<cut])
+        }
+        rebuild(paragraphs + (rest.isEmpty ? [] : [RichParagraph()] + rest))
+    }
+
+    /// Texte écrit, pour la mise en page automatique.
+    func writtenText(before quoteHeader: String?) -> String {
+        var paragraphs = model()
+        if let quoteHeader, let cut = paragraphs.firstIndex(where: { $0.text.contains(quoteHeader) }) { paragraphs = Array(paragraphs[..<cut]) }
+        return RichText.plain(paragraphs)
+    }
+}
+
+// MARK: Pont SwiftUI
+
+/// Éditeur du message dans le panneau d'écriture (maquette `maquettes/mise_en_page.html`).
+struct RichEditor: NSViewRepresentable {
+    @Environment(AppModel.self) private var model
+    let handle: TextViewHandle
+    let format: FormatState
+    let prompt: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(model: model, format: format) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        let textView = RichTextView(frame: scroll.contentView.bounds)
+        textView.autoresizingMask = [.width]
+        textView.minSize = NSSize(width: 0, height: 0)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.textContainer?.widthTracksTextView = true
+        textView.isRichText = true
+        textView.allowsUndo = true
+        textView.drawsBackground = false
+        textView.importsGraphics = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = true
+        textView.textContainerInset = NSSize(width: 0, height: 4)
+        textView.insertionPointColor = NSColor(Theme.textStrong)
+        textView.linkTextAttributes = [.foregroundColor: NSColor(Theme.accent), .underlineStyle: NSUnderlineStyle.single.rawValue,
+                                       .cursor: NSCursor.pointingHand]
+        textView.typingAttributes = RichConvert.typing(font: ComposeDefaults.font, size: ComposeDefaults.size)
+        textView.delegate = context.coordinator
+        textView.format = format
+        textView.onCommand = { [weak coordinator = context.coordinator] in coordinator?.changed() }
+        textView.setAccessibilityLabel(L("mailto.body"))
+        scroll.documentView = textView
+        context.coordinator.textView = textView
+        format.editor = textView
+        handle.set(textView)
+        context.coordinator.load()
+        return scroll
+    }
+
+    /// La vue prend la place qu'on lui donne : jamais plus large que le panneau.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 300, height: proposal.height ?? 200)
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.reloadIfNeeded()
+        context.coordinator.updateFloatingBar()
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        let model: AppModel
+        let format: FormatState
+        weak var textView: RichTextView?
+        /// Dernier texte écrit vers le brouillon : un autre texte vient d'ailleurs (lien mailto, reprise) et se recharge.
+        private var lastBody: String?
+        private var floating: NSHostingView<FloatingFormatBar>?
+
+        init(model: AppModel, format: FormatState) {
+            self.model = model
+            self.format = format
+        }
+
+        func load() {
+            guard let textView, let draft = model.compose.draft else { return }
+            let text: NSAttributedString
+            if let paragraphs = RichConvert.decode(draft.bodyRich) {
+                text = RichConvert.attributed(paragraphs, font: ComposeDefaults.font, size: ComposeDefaults.size)
+            } else {
+                text = NSAttributedString(string: draft.body, attributes: RichConvert.typing(font: ComposeDefaults.font, size: ComposeDefaults.size))
+            }
+            textView.textStorage?.setAttributedString(text)
+            textView.undoManager?.removeAllActions()
+            // Réponse, transfert : on écrit au-dessus du texte repris.
+            textView.setSelectedRange(NSRange(location: 0, length: 0))
+            lastBody = draft.body
+            textView.publishState()
+        }
+
+        func reloadIfNeeded() {
+            guard let draft = model.compose.draft else { return }
+            if draft.body != lastBody, draft.body != textView?.string { load() }
+        }
+
+        func changed() {
+            guard let textView else { return }
+            let paragraphs = RichConvert.paragraphs(from: textView.attributedString(), font: ComposeDefaults.font, size: ComposeDefaults.size)
+            let plain = textView.string
+            lastBody = plain
+            model.compose.draft?.body = plain
+            model.compose.draft?.bodyRich = RichConvert.isPlain(paragraphs) ? nil : try? JSONEncoder().encode(paragraphs)
+            textView.publishState()
+        }
+
+        func textDidChange(_ notification: Notification) { changed() }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            textView?.publishState()
+            updateFloatingBar()
+        }
+
+        /// Petite barre au-dessus de la sélection, si elle est activée dans les réglages.
+        func updateFloatingBar() {
+            guard let textView else { return }
+            let range = textView.selectedRange()
+            guard ComposeDefaults.floatingBar, range.length > 0, textView.window?.firstResponder === textView else {
+                floating?.removeFromSuperview()
+                floating = nil
+                return
+            }
+            let screen = textView.firstRect(forCharacterRange: range, actualRange: nil)
+            guard let window = textView.window, screen != .zero else { return }
+            let rect = textView.convert(window.convertFromScreen(screen), from: nil)
+            let bar = floating ?? {
+                let host = NSHostingView(rootView: FloatingFormatBar(format: format))
+                textView.addSubview(host)
+                floating = host
+                return host
+            }()
+            let size = bar.fittingSize
+            let x = min(max(rect.minX, 4), max(textView.bounds.width - size.width - 4, 4))
+            let y = max(rect.minY - size.height - 6, 0)
+            bar.frame = NSRect(x: x, y: y, width: size.width, height: size.height)
+        }
+    }
+}
