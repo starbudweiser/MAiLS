@@ -458,6 +458,8 @@ final class MessageCellView: NSTableCellView {
     var chosen = false { didSet { tint() } }
 
     private func tint() {
+        avatar.chosen = chosen
+        badge.chosen = chosen
         if chosen {
             let ink = ColorPrefs.shared.selection.ink
             fromField.textColor = ink
@@ -588,6 +590,8 @@ private extension Array {
 private final class BadgeView: NSView {
     private var verdict = Verdict.normal
     private(set) var text: String?
+    /// Sur la ligne choisie : encre sombre sur le pastel.
+    var chosen = false { didSet { if chosen != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
 
@@ -613,9 +617,10 @@ private final class BadgeView: NSView {
         let suspect = verdict == .suspect
         let style = ColorPrefs.shared.style(.list)
         let look = style.tile(suspect ? Theme.red : Theme.orange)
-        NSColor(look.fill).setFill()
+        let ink = ColorPrefs.shared.selection.ink
+        (chosen ? ink.withAlphaComponent(0.14) : NSColor(look.fill)).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
-        let color = NSColor(look.ink)
+        let color = chosen ? ink : NSColor(look.ink)
         (text as NSString).draw(at: NSPoint(x: 6, y: 2), withAttributes: [.font: Self.font, .foregroundColor: color])
     }
 }
@@ -625,6 +630,8 @@ private final class AvatarView: NSView {
     private var initials = ""
     private var colorIndex = 0
     private var unread = false
+    /// Sur la ligne choisie : cercle et lettres dans l'encre sombre de la couleur de sélection.
+    var chosen = false { didSet { if chosen != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
 
@@ -640,15 +647,18 @@ private final class AvatarView: NSView {
         let diameter = bounds.width - 4
         let circle = NSRect(x: 2, y: 2, width: diameter, height: diameter)
         let look = ColorPrefs.shared.style(.list).tile(Theme.palette[colorIndex])
-        NSColor(look.fill).setFill()
+        let selection = ColorPrefs.shared.selection
+        (chosen ? selection.ink.withAlphaComponent(0.14) : NSColor(look.fill)).setFill()
         NSBezierPath(ovalIn: circle).fill()
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12 * diameter / 32, weight: .bold), .foregroundColor: NSColor(look.ink)]
+        let letters = chosen ? selection.ink : NSColor(look.ink)
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12 * diameter / 32, weight: .bold), .foregroundColor: letters]
         let size = (initials as NSString).size(withAttributes: attributes)
         (initials as NSString).draw(at: NSPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2), withAttributes: attributes)
         guard unread else { return }
-        NSColor(Theme.card).setFill()
+        // Le cerne prend la couleur du fond de la ligne ; sur le pastel, le point passe à l'encre sombre.
+        (chosen ? selection.fill : NSColor(Theme.card)).setFill()
         NSBezierPath(ovalIn: NSRect(x: bounds.width - 12, y: 0, width: 12, height: 12)).fill()
-        NSColor(Theme.accent).setFill()
+        (chosen ? selection.ink : NSColor(Theme.accent)).setFill()
         NSBezierPath(ovalIn: NSRect(x: bounds.width - 10, y: 2, width: 8, height: 8)).fill()
     }
 }
