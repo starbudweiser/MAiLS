@@ -1158,3 +1158,4 @@
 "sound.listen" = "Écouter";
 "colors.sidebarTint" = "Fond de la colonne de gauche";
 "colors.sidebarTint.none" = "Aucune couleur";
+"colors.sidebarTint.level" = "Intensité de la teinte";

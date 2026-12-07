@@ -1158,3 +1158,4 @@
 "sound.listen" = "Ascolta";
 "colors.sidebarTint" = "Sfondo della colonna sinistra";
 "colors.sidebarTint.none" = "Nessun colore";
+"colors.sidebarTint.level" = "Intensità della tinta";

@@ -104,10 +104,12 @@ enum SelectionTint: String, CaseIterable {
     var label: String { L("colors.selection.\(rawValue)") }
 
     /// Voile léger sur la colonne de gauche : une teinte, pas un aplat (interfaces reposantes).
-    var wash: Color {
+    /// `level` de 0 à 1 (réglage « Intensité ») ; 0,5 donne 21 % en sombre et 58 % en sable.
+    func wash(level: Double) -> Color {
         let c = codes
+        let dark = 0.05 + level * 0.32, light = 0.18 + level * 0.8
         return Color(nsColor: NSColor(name: nil) { a in
-            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(0.21) : Theme.hex(c.light).withAlphaComponent(0.58)
+            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(dark) : Theme.hex(c.light).withAlphaComponent(min(1, light))
         })
     }
 }
@@ -149,6 +151,11 @@ final class ColorPrefs {
         didSet { UserDefaults.standard.set(sidebarTint?.rawValue, forKey: "colors.sidebarTint") }
     }
 
+    /// Intensité de cette teinte, de 0 (à peine) à 1 (marquée).
+    var sidebarTintLevel = UserDefaults.standard.object(forKey: "colors.sidebarTintLevel") as? Double ?? 0.5 {
+        didSet { UserDefaults.standard.set(sidebarTintLevel, forKey: "colors.sidebarTintLevel") }
+    }
+
     /// Change à chaque réglage : la liste (AppKit) se redessine.
     var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
 }
@@ -180,6 +187,16 @@ struct ColorSettingsRows: View {
             line(L("colors.selection")) { selectionPicker }
             separator
             line(L("colors.sidebarTint")) { sidebarPicker }
+            if prefs.sidebarTint != nil {
+                separator
+                line(L("colors.sidebarTint.level")) {
+                    HStack(spacing: 10) {
+                        Slider(value: $prefs.sidebarTintLevel, in: 0...1).frame(width: 180).tint(ColorStyle.switchTint)
+                        Text("\(Int((prefs.sidebarTintLevel * 100).rounded())) %").font(Theme.font(12)).foregroundStyle(Theme.textMuted)
+                            .monospacedDigit().frame(width: 40, alignment: .trailing)
+                    }
+                }
+            }
         }
     }
 
