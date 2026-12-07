@@ -30,7 +30,7 @@ extension AppModel {
         }
     }
 
-    private func raw(folderID: Int64, uid: UInt32) async throws -> [UInt8] {
+    func raw(folderID: Int64, uid: UInt32) async throws -> [UInt8] {
         guard let owner = accountID(ofFolder: folderID), let session = sessions[owner],
               let folder = foldersByAccount[owner]?.first(where: { $0.id == folderID })
         else { throw CancellationError() }

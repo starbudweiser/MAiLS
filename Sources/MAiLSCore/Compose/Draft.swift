@@ -108,3 +108,17 @@ public struct Draft: Sendable, Equatable, Codable {
 
     private static func bracketed(_ id: String) -> String { id.hasPrefix("<") ? id : "<\(id)>" }
 }
+
+extension Draft {
+    /// Pièces jointes d'un brouillon repris du serveur. Les images appelées par le HTML (`cid:`) sont laissées :
+    /// ce sont celles de la signature, qui revient à l'envoi.
+    public static func resumedAttachments(from raw: [UInt8]) -> [OutgoingAttachment] {
+        let listed = MIMEParser.parse(raw).attachments
+        return listed.enumerated().compactMap { index, info in
+            if info.isInline, info.contentID != nil { return nil }
+            guard let bytes = MIMEParser.parse(raw, extract: index).extracted else { return nil }
+            let type = info.contentType.isEmpty ? "application/octet-stream" : info.contentType
+            return OutgoingAttachment(filename: info.filename, mimeType: type, data: Data(bytes))
+        }
+    }
+}

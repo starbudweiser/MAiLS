@@ -235,7 +235,20 @@ extension AppModel {
         draft.references = message.headers.references
         draft.serverMessageID = message.headers.messageID
         draft.accountKey = account?.secretKey
-        open(draft, key: "draft:\(message.headers.messageID ?? UUID().uuidString)")
+        let key = "draft:\(message.headers.messageID ?? UUID().uuidString)"
+        // Les pièces jointes reviennent aussi : le message est relu en entier (souvent déjà sur ce Mac).
+        guard !message.attachments.isEmpty, let folderID = messageFolderID, let uid = selectedUID else {
+            open(draft, key: key)
+            return
+        }
+        Task {
+            if let raw = try? await raw(folderID: folderID, uid: uid) {
+                draft.attachments = await Task.detached(priority: .userInitiated) { Draft.resumedAttachments(from: raw) }.value
+            } else {
+                showSendToast(L("att.error"))
+            }
+            open(draft, key: key)
+        }
     }
 
     func closeCompose() {

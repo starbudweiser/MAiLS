@@ -50,4 +50,18 @@ struct ComposeToolsTests {
         #expect(ContactCandidate(name: "Roux, Julie", email: "a@b.fr", source: .contacts).formatted == "\"Roux, Julie\" <a@b.fr>")
         #expect(Draft.addresses(people[0].formatted).valid.first?.email == "julie.roux@exemple.fr")
     }
+
+    @Test func brouillonReprisGardeSesPiecesJointes() {
+        let pdf = Data((0..<3000).map { UInt8($0 % 251) })
+        let message = OutgoingMessage(from: MailAddress(name: nil, email: "moi@exemple.test"), to: [MailAddress(name: nil, email: "toi@exemple.test")],
+                                      subject: "Devis", text: "Voici.", html: "<p>Voici.<img src=\"cid:sig1\"></p>",
+                                      attachments: [OutgoingAttachment(filename: "devis été.pdf", mimeType: "application/pdf", data: pdf),
+                                                    OutgoingAttachment(filename: "note.txt", mimeType: "text/plain", data: Data("bonjour".utf8)),
+                                                    OutgoingAttachment(filename: "sig.png", mimeType: "image/png", data: Data([1, 2, 3]), contentID: "sig1")])
+        let files = Draft.resumedAttachments(from: Array(message.data()))
+        #expect(files.map(\.filename) == ["devis été.pdf", "note.txt"])
+        #expect(files.first?.data == pdf)
+        #expect(files.first?.mimeType == "application/pdf")
+        #expect(files.last?.data == Data("bonjour".utf8))
+    }
 }
