@@ -98,3 +98,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.3.6, publiée le 07/12/2026** : tuile du Dock vide quand MAiLS est quittée : le greffon (`DockPlugin/DockTile.swift`) dessine désormais l’icône (lue dans `AppIcon.icns`), vu dans le Dock ; `build_app.sh` relance `lsregister` après chaque build.
 
 Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 non-lus du serveur affichés par le greffon).
+
+**v1.3.7, publiée le 07/12/2026** : mise en page auto : une ligne numérotée est titre ou élément de liste selon les règles (`RichText.numberedIsHeading`), plus selon le modèle. Testé, pas vu à l’écran.
