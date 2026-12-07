@@ -108,3 +108,5 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 **v1.4.1, publiée le 07/12/2026** : en plein écran, le nom « MAiLS » ne garde plus la place des boutons de fenêtre (`LayoutPrefs.fullScreen`, `lightsRoom`, suivi dans `WindowSetup.swift`) : aligné sur les icônes des dossiers, ou sur la marge quand la barre est masquée. Vu en simulation, pas en vrai plein écran.
 
 **v1.4.2, publiée le 07/12/2026** : fond des messages crème ou beige à l'écran (Réglages › Général › Couleurs, crème par défaut ; `Mail/PaperTint.swift`, appliqué dans `OriginalWebView` seulement) : l'impression et le PDF restent en blanc. Les images à fond blanc ne changent pas.
+
+**v1.4.3, publiée le 07/12/2026** : le fond papier teinte aussi les gris et blancs bleutés très clairs (canaux ≥ 230, écart ≤ 20), selon leur clarté (`PaperTint.tinted`) : les bandes `#f9fafc` des lettres d'information passent en crème.
