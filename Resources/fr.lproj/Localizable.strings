@@ -1172,3 +1172,8 @@
 "layout.handle" = "Hauteur de la liste";
 "layout.folded" = "Liste repliée pendant l'écriture";
 "layout.folded.back" = "Revenir au message";
+
+"colors.paper" = "Fond des messages";
+"colors.paper.white" = "Blanc";
+"colors.paper.cream" = "Crème";
+"colors.paper.beige" = "Beige";

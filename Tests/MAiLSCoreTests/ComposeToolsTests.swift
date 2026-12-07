@@ -65,3 +65,25 @@ struct ComposeToolsTests {
         #expect(files.last?.data == Data("bonjour".utf8))
     }
 }
+
+@Suite("Fond papier") struct PaperTintTests {
+    @Test func fondsBlancsTeintes() {
+        let html = ##"<body style="background:#fff"><table bgcolor="#FFFFFF"><tr><td style="background-color: white; color:#fff">a</td><td bgcolor=white>b</td></tr></table><style>.x{background:rgb(255, 255, 255)}</style></body>"##
+        let out = PaperTint.apply(html, paper: "#F7F1E3")
+        #expect(!out.lowercased().contains("background:#fff\""))
+        #expect(out.contains(##"bgcolor="#F7F1E3""##))
+        #expect(out.contains("background-color: #F7F1E3"))
+        #expect(out.contains("color:#fff"))  // le texte blanc ne change pas
+        #expect(out.contains("bgcolor=#F7F1E3"))
+        #expect(out.contains("background:#F7F1E3"))
+    }
+
+    @Test func autresCouleursIntactes() {
+        let html = ##"<div style="background:#1a1a1a"><p style="background-color:#f0f0f0">x</p><td bgcolor="#ffcc00"></td><i style="background:#ffffff80 url(x.png)"></i><b style="background:rgba(255,255,255,0.5)"></b></div>"##
+        #expect(PaperTint.apply(html, paper: "#F7F1E3") == html)
+    }
+
+    @Test func presqueBlancTeinte() {
+        #expect(PaperTint.apply(##"<td style="background:#FDFDFD">"##, paper: "#ECE3D0") == ##"<td style="background:#ECE3D0">"##)
+    }
+}

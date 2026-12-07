@@ -1172,3 +1172,8 @@
 "layout.handle" = "List height";
 "layout.folded" = "List folded while you write";
 "layout.folded.back" = "Back to the message";
+
+"colors.paper" = "Message background";
+"colors.paper.white" = "White";
+"colors.paper.cream" = "Cream";
+"colors.paper.beige" = "Beige";

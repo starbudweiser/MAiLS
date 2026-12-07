@@ -46,7 +46,7 @@ private struct MessageContent: View {
                     // Le bandeau de traduction reste visible au-dessus de la mise en page traduite.
                     if model.translation != .none { InsightCards().padding(.horizontal, 12).padding(.top, 12) }
                     // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
-                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled) { webFailure = $0 }
+                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled, paper: ColorPrefs.shared.paper.hex) { webFailure = $0 }
                         .background(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
                         .padding(12)

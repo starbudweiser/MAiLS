@@ -9,6 +9,9 @@ enum Theme {
     static let bg = pair(0x131316, 0xECE3D0)            // fond de fenêtre
     static let card = pair(0x1C1C1F, 0xF7F1E3)          // carte de contenu
     static let panel = pair(0x232327, 0xF7F1E3)         // surface posée : panneau, capsules
+    /// Fonds « papier » des messages affichés (sable de Socle) : crème = surface, beige = fond.
+    static let paperCream = "#F7F1E3"
+    static let paperBeige = "#ECE3D0"
     static let floating = pair(0x2C2C31, 0xF7F1E3)      // feuille, confirmation
     static let control = pair(0x2C2C31, 0xE1D6BD)       // remplissage de contrôle
     static let selected = pair(0x35353A, 0xDBCDAE)      // ligne choisie

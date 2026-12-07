@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import WebKit
+import MAiLSCore
 
 /// Affichage « original » d'un message : HTML déjà nettoyé par `HTMLSanitizer`, dans une vue web **sans JavaScript**, sans stockage,
 /// avec **tout chargement distant bloqué** (règle de contenu WebKit) en plus de la politique CSP du document. Un clic sur un lien
@@ -9,6 +10,8 @@ struct OriginalWebView: NSViewRepresentable {
     let html: String
     /// Faux pour un message suspect : un clic sur un lien reste sans effet.
     var linksEnabled = true
+    /// Teinte posée à l'écran sur les fonds blancs (« #rrggbb »), ou rien pour le blanc d'origine.
+    var paper: String?
     /// Appelé si l'affichage sûr est impossible (règle de blocage refusée par WebKit) : on n'affiche alors rien d'autre qu'un message.
     var onFailure: @MainActor (String) -> Void = { _ in }
 
@@ -29,7 +32,8 @@ struct OriginalWebView: NSViewRepresentable {
     func updateNSView(_ web: WKWebView, context: Context) {
         context.coordinator.onFailure = onFailure
         context.coordinator.linksEnabled = linksEnabled
-        context.coordinator.show(html)
+        // Fond papier à l'écran seulement : le message, l'impression et le PDF gardent leur blanc.
+        context.coordinator.show(paper.map { PaperTint.apply(html, paper: $0) } ?? html)
     }
 
     @MainActor

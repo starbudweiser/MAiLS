@@ -1172,3 +1172,8 @@
 "layout.handle" = "Altura de la lista";
 "layout.folded" = "Lista plegada mientras escribes";
 "layout.folded.back" = "Volver al mensaje";
+
+"colors.paper" = "Fondo de los mensajes";
+"colors.paper.white" = "Blanco";
+"colors.paper.cream" = "Crema";
+"colors.paper.beige" = "Beige";

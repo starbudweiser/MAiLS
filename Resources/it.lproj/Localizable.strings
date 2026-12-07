@@ -1172,3 +1172,8 @@
 "layout.handle" = "Altezza dell'elenco";
 "layout.folded" = "Elenco chiuso mentre scrivi";
 "layout.folded.back" = "Torna al messaggio";
+
+"colors.paper" = "Sfondo dei messaggi";
+"colors.paper.white" = "Bianco";
+"colors.paper.cream" = "Crema";
+"colors.paper.beige" = "Beige";

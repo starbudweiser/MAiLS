@@ -164,11 +164,30 @@ final class ColorPrefs {
         didSet { UserDefaults.standard.set(sidebarTintLevel, forKey: "colors.sidebarTintLevel") }
     }
 
+    /// Fond des messages affichés : crème par défaut ; l'impression et le PDF restent blancs.
+    var paper = UserDefaults.standard.string(forKey: "colors.paper").flatMap(PaperChoice.init) ?? .cream {
+        didSet { UserDefaults.standard.set(paper.rawValue, forKey: "colors.paper") }
+    }
+
     /// Fond de la ligne choisie dans la colonne de gauche.
     var sidebarSelected: Color { sidebarTint?.chosenRow ?? Theme.selected }
 
     /// Change à chaque réglage : la liste (AppKit) se redessine.
     var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
+}
+
+/// Fond des messages à l'écran : blanc d'origine, crème ou beige.
+enum PaperChoice: String, CaseIterable {
+    case white, cream, beige
+
+    /// Couleur posée à la place des fonds blancs, ou rien pour garder le blanc.
+    var hex: String? {
+        switch self {
+        case .white: nil
+        case .cream: Theme.paperCream
+        case .beige: Theme.paperBeige
+        }
+    }
 }
 
 extension EnvironmentValues {
@@ -196,6 +215,11 @@ struct ColorSettingsRows: View {
             }
             separator
             line(L("colors.selection")) { selectionPicker }
+            separator
+            line(L("colors.paper")) {
+                Segmented(options: PaperChoice.allCases, selection: prefs.paper,
+                          label: { L("colors.paper.\($0.rawValue)") }, onSelect: { prefs.paper = $0 })
+            }
             separator
             line(L("colors.sidebarTint")) { sidebarPicker }
             if prefs.sidebarTint != nil {
