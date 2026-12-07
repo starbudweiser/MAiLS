@@ -100,3 +100,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 non-lus du serveur affichés par le greffon).
 
 **v1.3.7, publiée le 07/12/2026** : mise en page auto : une ligne numérotée est titre ou élément de liste selon les règles (`RichText.numberedIsHeading`), plus selon le modèle. Testé, pas vu à l’écran.
+
+**v1.3.8, publiée le 07/12/2026** : un brouillon repris du serveur retrouve ses pièces jointes (`Draft.resumedAttachments`, hors images de signature). Essayé en dev sur Dovecot.

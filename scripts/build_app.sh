@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 MODE="${1:-dev}"
 SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
-VERSION="${MAILS_VERSION:-1.3.7}"
+VERSION="${MAILS_VERSION:-1.3.8}"
 
 case "$MODE" in
   dev)   APP="build/MAiLS Dev.app"; BUNDLE_ID="fr.stephan.mails.dev"; DISPLAY="MAiLS Dev" ;;
