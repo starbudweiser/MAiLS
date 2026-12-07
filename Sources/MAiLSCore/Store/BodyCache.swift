@@ -10,7 +10,12 @@ public final class BodyCache: Sendable {
 
     public init(path: String, maxBytes: Int = 500 * 1024 * 1024) throws {
         var config = Configuration()
-        config.prepareDatabase { db in try db.execute(sql: "PRAGMA synchronous = NORMAL") }
+        // Lectures rares (un message ouvert à la fois) : un lecteur et un petit cache suffisent.
+        config.maximumReaderCount = 1
+        config.prepareDatabase { db in
+            try db.execute(sql: "PRAGMA synchronous = NORMAL")
+            try db.execute(sql: "PRAGMA cache_size = -256")
+        }
         pool = try DatabasePool(path: path, configuration: config)
         self.maxBytes = maxBytes
         var migrator = DatabaseMigrator()
@@ -28,6 +33,9 @@ public final class BodyCache: Sendable {
         migrator.registerMigration("v2") { db in try db.execute(sql: "CREATE INDEX bodies_size ON bodies(size)") }
         try migrator.migrate(pool)
     }
+
+    /// Ferme les lecteurs inactifs et vide le cache SQLite (appli en arrière-plan).
+    public func releaseMemory() { pool.releaseMemoryEventually() }
 
     public func get(folderID: Int64, uidValidity: UInt32, uid: UInt32) async throws -> [UInt8]? {
         try await pool.read { db in

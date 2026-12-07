@@ -70,13 +70,19 @@ public final class MailStore: Sendable {
 
     public init(path: String) throws {
         var config = Configuration()
+        // Deux lecteurs suffisent (liste + tâche de fond) ; chaque connexion garde son propre cache de pages.
+        config.maximumReaderCount = 2
         config.prepareDatabase { db in
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
             try db.execute(sql: "PRAGMA foreign_keys = ON")
+            try db.execute(sql: "PRAGMA cache_size = -1024")  // 1 Mio par connexion (2 Mio par défaut)
         }
         pool = try DatabasePool(path: path, configuration: config)
         try Self.migrator.migrate(pool)
     }
+
+    /// Ferme les lecteurs inactifs et vide les caches SQLite (appli en arrière-plan).
+    public func releaseMemory() { pool.releaseMemoryEventually() }
 
     // MARK: Schéma
 

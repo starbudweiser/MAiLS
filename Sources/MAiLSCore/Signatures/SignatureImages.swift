@@ -74,8 +74,13 @@ public enum SignatureImages {
             ci = ci.transformed(by: transform).cropped(to: frame)
         }
         if crop.monochrome { ci = ci.applyingFilter("CIPhotoEffectMono") }
-        return CIContext().createCGImage(ci, from: frame) ?? image
+        let made = renderContext.createCGImage(ci, from: frame) ?? image
+        renderContext.clearCaches()
+        return made
     }
+
+    /// Un seul contexte Core Image (en créer un par image coûte un contexte Metal et ses caches, jamais rendus).
+    nonisolated(unsafe) private static let renderContext = CIContext(options: [.cacheIntermediates: false])
 
     /// La photo finale, aux dimensions affichées multipliées par trois.
     public static func photo(_ data: Data, crop: PhotoCrop, width: Int, height: Int, ringColor: String) -> Data? {

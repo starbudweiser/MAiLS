@@ -187,6 +187,12 @@ final class AppModel {
         self.store = store
         self.bodyCache = bodyCache
         self.secrets = secrets
+        // En arrière-plan, rendre la mémoire des caches SQLite (ils se reremplissent à la demande).
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) {
+            [store, bodyCache] _ in
+            store.releaseMemory()
+            bodyCache.releaseMemory()
+        }
     }
 
     /// Dossier de données : `~/Library/Application Support/MAiLS` (dans le conteneur de l'appli quand elle est sandboxée).
