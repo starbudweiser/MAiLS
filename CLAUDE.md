@@ -96,3 +96,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.3.5, publiée le 07/12/2026** : ligne choisie de la colonne teintée dans la même teinte (`ColorPrefs.sidebarSelected`) ; agent : `trash_messages` (et `delete_messages`, même effet) met à la corbeille, annulable, jamais d’effacement définitif ; `move_messages` accepte la Corbeille. Demandé pour CareerDesk et Horizons ; pas essayé avec eux.
 
 **v1.3.6, publiée le 07/12/2026** : tuile du Dock vide quand MAiLS est quittée : le greffon (`DockPlugin/DockTile.swift`) dessine désormais l’icône (lue dans `AppIcon.icns`), vu dans le Dock ; `build_app.sh` relance `lsregister` après chaque build.
+
+Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 non-lus du serveur affichés par le greffon).
