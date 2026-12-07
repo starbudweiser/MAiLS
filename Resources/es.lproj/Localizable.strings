@@ -1160,3 +1160,15 @@
 "colors.sidebarTint.none" = "Sin color";
 "colors.sidebarTint.level" = "Intensidad del tono";
 "agent.event.trash" = "Mover a la papelera mensajes (%d) de %@";
+
+/* Disposition verticale */
+"layout.title" = "Disposición";
+"layout.help" = "Auto: la lista pasa encima del mensaje cuando la ventana es más alta que ancha (⌥⌘O).";
+"layout.auto" = "Auto";
+"layout.classic" = "Clásica";
+"layout.vertical" = "Vertical";
+"layout.menu.vertical" = "Disposición vertical";
+"layout.menu.classic" = "Disposición clásica";
+"layout.handle" = "Altura de la lista";
+"layout.folded" = "Lista plegada mientras escribes";
+"layout.folded.back" = "Volver al mensaje";

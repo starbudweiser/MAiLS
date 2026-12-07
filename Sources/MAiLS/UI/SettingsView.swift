@@ -43,6 +43,16 @@ struct SettingsView: View {
                 }
                 divider
                 row {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("layout.title"))
+                        Text(L("layout.help")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Segmented(options: LayoutChoice.allCases, selection: LayoutPrefs.shared.choice, label: { $0.label },
+                              onSelect: { LayoutPrefs.shared.choice = $0 })
+                }
+                divider
+                row {
                     Text(L("icons.size"))
                     Spacer()
                     Segmented(options: IconSize.allCases, selection: IconPrefs.shared.size, label: { $0.label },

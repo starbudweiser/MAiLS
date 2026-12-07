@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAiLS — affichage vertical</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#55524b;font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:20px;color:#fff;font-variant-numeric:tabular-nums}
+.outils{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.groupe{display:flex;gap:2px;background:#0004;padding:2px;border-radius:6px}
+.groupe button{font:inherit;color:#fff;background:none;border:0;border-radius:5px;padding:5px 12px;cursor:pointer}
+.groupe button[aria-pressed=true]{background:#fff;color:#111}
+.onglets .groupe button{padding:7px 16px;font-weight:600}
+.reco{display:inline-block;background:#e8c996;color:#33240c;border-radius:4px;font-size:10.5px;font-weight:700;padding:1px 6px;margin-left:6px}
+.mise{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:1100px){.mise{grid-template-columns:1fr}}
+.fiche{background:#0003;border-radius:8px;padding:16px 18px;color:#e9e5da;font-size:12.5px;line-height:1.5;position:sticky;top:10px}
+.fiche h2{font-size:15px;color:#fff;margin-bottom:4px}
+.fiche .resume{margin-bottom:12px}
+.fiche dt{font-weight:700;color:#fff;margin-top:10px}
+.fiche dd{margin-top:2px}
+.fiche kbd{font:inherit;background:#0004;border-radius:4px;padding:0 5px}
+.cadres{display:flex;gap:16px;align-items:flex-start}
+.cadre{overflow:hidden;flex:1;min-width:0}
+.cadre .leg{font-size:11px;color:#e9e5da;margin-bottom:6px}
+
+/* ---------- Jetons Socle / Theme.swift ---------- */
+.f{--bg:#131316;--carte:#1c1c1f;--haute:#232327;--flot:#2c2c31;--ctl:#2c2c31;--fctl:#ffffff1a;--champ:#1c1c1f;--choisi:#35353a;--creux:#0c0c0e;--filet:#303035;--filet2:#26262a;--fort:#fff;--t:#f5f5f7;--t2:#98989f;--t3:#8a8a92;--acc:#0a84ff;--ok:#30d158;--sel:#efbfa2;--encre:#3a1c0c;--ombre:#0008;
+ --bleu:#9cc3f0;--cyan:#9fd3dc;--orange:#e8c996;--indigo:#bcb9ec;--rouge:#eeb0ad;--vert:#acd6b4;--violet:#d6b6e8;--logo:#efbfa2;--gris:#c3c3ca;
+ background:var(--bg);color:var(--t);border-radius:12px;overflow:hidden;transform-origin:0 0;position:relative;color-scheme:dark}
+.f.sable{--bg:#ece3d0;--carte:#f7f1e3;--haute:#f7f1e3;--flot:#f7f1e3;--ctl:#e1d6bd;--fctl:#e1d6bd;--champ:#fffaf0;--choisi:#dbcdae;--creux:#e6dcc4;--filet:#d6c9ab;--filet2:#e3d9c1;--fort:#1c180e;--t:#2b2619;--t2:#5c533d;--t3:#5f553e;--acc:#0369a1;--ok:#276038;--sel:#f2cfb9;--ombre:#2b261940;
+ --bleu:#2f5f8f;--cyan:#2c6b75;--orange:#8a6220;--indigo:#4b4794;--rouge:#97433f;--vert:#356b43;--violet:#6e428a;--logo:#95491f;--gris:#55524b;color-scheme:light}
+.nom i{font-style:normal;color:#ff6b2b}
+.feu{position:absolute;width:14px;height:14px;border-radius:50%;z-index:9}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.coupe{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pousse{margin-left:auto}
+.pose{position:absolute;box-shadow:0 0 0 .5px var(--filet)}
+.tuile{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.tuile .ic{width:15px;height:15px}
+.capsule{display:flex;align-items:center;gap:10px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);border-radius:12px;white-space:nowrap;height:44px;flex:none}
+.rond{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);flex:none;color:var(--t)}
+.btn{height:34px;border-radius:6px;background:var(--ctl);color:var(--t);font-weight:500;padding:0 14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.ico{width:34px;padding:0;justify-content:center}
+.btn.nu{background:none;color:var(--t2)}
+.flot .btn{background:var(--fctl)}.flot .btn.pri{background:var(--acc)}.flot .btn.nu{background:none}
+.etiq{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-size:11px;font-weight:600;white-space:nowrap;flex:none}
+.cherche{height:36px;border-radius:12px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);color:var(--t2);display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap;flex:none}
+.pastille{margin-left:auto;min-width:22px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.compte{margin-left:auto;font-size:12px;color:var(--t2)}
+
+/* barre d'outils */
+.barre{position:absolute;top:8px;height:44px;display:flex;align-items:center;gap:10px}
+.identite{padding:0 16px 0 8px}
+.identite b{display:block;font-weight:600;color:var(--fort)}.identite small{display:block;font-size:11px;color:var(--t2)}
+.groupeb{display:flex;gap:6px;padding:5px;background:var(--haute);box-shadow:0 0 0 .5px var(--filet);border-radius:12px;flex:none}
+
+/* panneau latéral */
+.panneau{left:8px;top:8px;bottom:8px;width:300px;background:var(--haute);border-radius:8px;display:flex;flex-direction:column}
+.rangee{height:46px;flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 10px}
+.rangee .rond{width:30px;height:30px;border-radius:6px;background:none;box-shadow:none;color:var(--t2)}
+.panneau .champ{height:32px;margin:0 10px 4px;border-radius:12px;background:var(--ctl);color:var(--t2);display:flex;align-items:center;gap:8px;padding:0 12px}
+.titre{padding:12px 20px 5px;font-size:11px;font-weight:600;color:var(--t2);flex:none;display:flex;align-items:center;gap:8px}
+.rang{height:36px;border-radius:8px;display:flex;align-items:center;gap:10px;margin:0 10px;padding:0 10px;flex:none;white-space:nowrap}
+.rang .tuile{width:24px;height:24px}.rang .tuile .ic{width:14px;height:14px}
+.rang.sel{background:var(--choisi);font-weight:600;color:var(--fort)}
+.chev{width:10px;color:var(--t2);flex:none}
+.piedp{margin-top:auto;display:flex;gap:8px;padding:8px 10px 10px}
+.piedp .capsule{flex:1;height:34px;padding:0 14px;background:var(--ctl);box-shadow:none;border-radius:6px;gap:8px}
+.piedp small{color:var(--t2);font-size:12px}
+.piedp .rond{width:34px;height:34px;border-radius:6px;background:var(--ctl);box-shadow:none}
+
+/* rail (B) */
+.rail{left:8px;top:8px;bottom:8px;width:64px;background:var(--haute);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:52px 0 10px}
+.rail .r{width:48px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.rail .r.sel{background:var(--choisi)}
+.rail .r .tuile{width:32px;height:32px}
+.rail .r b{position:absolute;right:0;top:2px;min-width:18px;height:16px;border-radius:5px;background:var(--carte);box-shadow:0 0 0 .5px var(--filet);color:var(--acc);font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.rail hr{width:32px;border:0;border-top:.5px solid var(--filet);margin:4px 0}
+.rail .r.texte{flex-direction:column;gap:3px;height:56px;font-size:10px;color:var(--t2)}
+.rail .r.texte .tuile{width:28px;height:28px}
+
+/* bande de dossiers (C) */
+.bande{position:absolute;left:8px;right:8px;top:60px;height:44px;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--haute);border-radius:12px;box-shadow:0 0 0 .5px var(--filet)}
+.bande .pc{height:34px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px 0 5px;white-space:nowrap;flex:none}
+.bande .pc .tuile{width:24px;height:24px}.bande .pc .tuile .ic{width:14px;height:14px}
+.bande .pc.sel{background:var(--choisi);font-weight:600;color:var(--fort)}
+.bande .pc .pastille{margin-left:2px}
+.bande .pc .compte{margin-left:2px}
+.bande .sep{width:.5px;height:22px;background:var(--filet);flex:none;margin:0 4px}
+.menu{position:absolute;z-index:8;width:340px;background:var(--flot);border-radius:12px;box-shadow:0 0 0 .5px var(--filet),0 12px 32px #0004;padding:6px 0 8px}
+.menu .rang{margin:0 6px}
+
+/* carte de contenu */
+.carte{background:var(--carte);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.zone{min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.poignee{height:9px;flex:none;position:relative;border-top:.5px solid var(--filet);cursor:row-resize}
+.poignee::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--filet)}
+.chemin{height:36px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px;color:var(--t2);border-bottom:.5px solid var(--filet)}
+.chemin b{color:var(--fort);font-size:13px}
+.lignes{padding:6px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+
+/* liste en lignes larges */
+.lg{height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px 0 10px;border-radius:8px;position:relative}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex:none;position:relative;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.nonlu .av::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--carte)}
+.lg .de{width:200px;flex:none;color:var(--t2);font-weight:500}
+.lg .ob{flex:1;color:var(--t3)}
+.lg .ob span{color:var(--t3);opacity:.8}
+.nonlu .de{color:var(--fort);font-weight:700}
+.nonlu .ob{color:var(--t)}
+.date{font-size:11px;color:var(--t3);white-space:nowrap;flex:none;width:72px;text-align:right}
+.lab{font-size:10.5px;font-weight:600;height:20px;padding:0 8px;border-radius:6px;display:inline-flex;align-items:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.choisie{background:var(--sel)!important}
+.choisie,.choisie .de,.choisie .ob,.choisie .ob span,.choisie .date,.choisie .objet,.choisie .ext{color:var(--encre)!important;opacity:1}
+.choisie .av,.choisie .lab{color:var(--encre);background:color-mix(in srgb,var(--encre) 14%,transparent)}
+.choisie .av::after{border-color:var(--sel);background:var(--encre)}
+
+/* liste en fiches (B) */
+.fm{flex:none;display:grid;grid-template-columns:40px 1fr auto;column-gap:12px;row-gap:3px;padding:12px 14px 12px 12px;border-radius:8px;border-bottom:.5px solid var(--filet2)}
+.fm .av{grid-row:span 3;width:36px;height:36px;font-size:12px}
+.fm .de{color:var(--t2);font-weight:500}
+.fm .objet{grid-column:2/4;color:var(--t3)}
+.fm .ext{grid-column:2/4;color:var(--t3);font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+.fm.nonlu .objet{color:var(--t);font-weight:600}
+
+/* lecteur */
+.entete{padding:18px 24px 14px;border-bottom:.5px solid var(--filet);flex:none}
+.entete.centre>div,.entete.centre>h2,.entete.centre>dl{max-width:672px;margin-left:auto;margin-right:auto}
+.entete h2{font-size:18px;color:var(--fort);margin-bottom:10px}
+.entete .haut{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.adr{display:grid;grid-template-columns:28px 1fr;row-gap:4px;font-size:12px}
+.adr dt{color:var(--t2)}
+.bas{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--t3)}
+.seg{display:flex;gap:2px;background:var(--creux);padding:2px;border-radius:12px}
+.seg span{padding:5px 12px;font-size:12px;color:var(--t2);border-radius:12px}
+.seg span.on{background:var(--ctl);color:var(--t)}
+.texte{padding:24px;font-size:15px;line-height:1.55;max-width:720px}
+.texte.centre{margin:0 auto;width:100%}
+.texte p{margin-bottom:16px}
+.pj{display:inline-flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;border-radius:8px;background:var(--ctl);font-size:12px;margin:0 24px 20px}
+.pj em{font-style:normal;width:30px;height:30px;border-radius:6px;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--rouge);background:color-mix(in srgb,var(--rouge) 18%,transparent)}
+.pj small{display:block;color:var(--t2);font-size:11px}
+.repli{height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:.5px solid var(--filet);font-size:12px;color:var(--t2)}
+.repli b{color:var(--fort)}
+
+/* panneau d'écriture */
+.flot{background:var(--flot);display:flex;flex-direction:column;gap:8px;padding:12px}
+.flot header{display:flex;align-items:center;gap:10px;padding:2px 4px 2px 8px;flex:none}
+.flot header h3{font-size:15px;color:var(--fort)}.flot header small{color:var(--t2);font-size:11px}
+.champs{background:var(--champ);border-radius:8px;flex:none}
+.cl{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px}
+.cl+.cl{border-top:.5px solid var(--filet)}
+.cl>label{width:46px;color:var(--t2);font-size:12px;flex:none}
+.jeton{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 3px;border-radius:12px;background:var(--fctl);font-size:12px}
+.jeton b{width:18px;height:18px;border-radius:50%;font-size:9px;display:flex;align-items:center;justify-content:center;color:var(--violet);background:color-mix(in srgb,var(--violet) 22%,transparent)}
+.liste{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--fctl);font-size:12px}
+.format{display:flex;align-items:center;gap:4px;flex:none;padding:0 4px;flex-wrap:wrap}
+.format .btn{height:28px;font-size:12px;padding:0 9px}
+.format .btn.ico{width:28px}
+.format .sepf{width:.5px;height:18px;background:var(--filet);margin:0 4px}
+.corps{flex:1;min-height:0;background:var(--champ);border-radius:8px;padding:16px 18px;overflow:hidden;font-size:13.5px;line-height:1.6}
+.corps .cite{margin-top:14px;padding-left:12px;border-left:2px solid var(--filet);color:var(--t2)}
+.sig{display:flex;gap:12px;align-items:center;margin-top:16px;padding-top:12px;border-top:.5px solid var(--filet)}
+.sig i{width:40px;height:40px;border-radius:50%;font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--logo);background:color-mix(in srgb,var(--logo) 20%,transparent)}
+.sig small{display:block;color:var(--t2);font-size:11px;line-height:1.5}
+.flot footer{display:flex;align-items:center;gap:8px;flex:none;padding:2px}
+.split{display:inline-flex;gap:1px;margin-left:auto}.split .btn:first-child{border-radius:6px 0 0 6px}.split .btn:last-child{border-radius:0 6px 6px 0;padding:0 10px}
+.monte{border-radius:18px 18px 8px 8px;box-shadow:0 -14px 44px var(--ombre),0 0 0 .5px var(--filet)}
+.repli-orig{background:var(--champ);border-radius:8px;flex:none;padding:10px 14px;display:flex;align-items:center;gap:12px;font-size:12px}
+.repli-orig .coupe{flex:1;color:var(--t2)}
+.repli-orig b{color:var(--fort)}
+</style></head><body>
+
+<div class="outils onglets"><div class="groupe" id="dispo"></div></div>
+<div class="outils">
+ <div class="groupe" id="etat"><button data-etat="liste" aria-pressed="false" id="bliste">Liste (B)</button><button data-etat="lecture" aria-pressed="true">Lecture</button><button data-etat="ecriture" aria-pressed="false">Réponse en cours</button></div>
+ <div class="groupe" id="theme"><button data-theme="sombre" aria-pressed="true">Sombre</button><button data-theme="sable" aria-pressed="false">Clair sable</button><button data-theme="deux" aria-pressed="false">Les deux</button></div>
+ <div class="groupe" id="taille"><button data-taille="1440" aria-pressed="true">Fenêtre 1440 × 2560</button><button data-taille="1080" aria-pressed="false">1080 × 1920</button></div>
+ <div class="groupe" id="zoom"><button data-zoom="ajuste" aria-pressed="true">Ajuster</button><button data-zoom="reel" aria-pressed="false">Taille réelle</button></div>
+</div>
+<div class="mise"><div class="cadres" id="cadres"></div><aside class="fiche" id="fiche"></aside></div>
+
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="boite" viewBox="0 0 16 16"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4"/></symbol>
+ <symbol id="envoi" viewBox="0 0 16 16"><path d="M14 2L2 7l5 2 2 5zM7 9l7-7"/></symbol>
+ <symbol id="page" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zM9 2v3h3"/></symbol>
+ <symbol id="archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6 9h4"/></symbol>
+ <symbol id="corbeille" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 10h6.6L12 4"/></symbol>
+ <symbol id="dossier" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14V13H2z"/></symbol>
+ <symbol id="drapeau" viewBox="0 0 16 16"><path d="M3.5 14V2.5M3.5 3h8l-1.5 3 1.5 3h-8"/></symbol>
+ <symbol id="recharger" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M11.5 1.5v3h-3"/></symbol>
+ <symbol id="loupe" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+ <symbol id="laterale" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 3v10"/></symbol>
+ <symbol id="reglages" viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/><circle cx="10" cy="5" r="2" fill="var(--haute)"/><circle cx="6" cy="11" r="2" fill="var(--haute)"/></symbol>
+ <symbol id="epingle" viewBox="0 0 16 16"><path d="M6 2h4l-.5 4.5L12 9H4l2.5-2.5zM8 9v5"/></symbol>
+ <symbol id="crayon" viewBox="0 0 16 16"><path d="M2.5 13.5h3l7.5-7.5-3-3L2.5 10.5zM9 4l3 3"/></symbol>
+ <symbol id="repondre" viewBox="0 0 16 16"><path d="M6.5 4L2.5 8l4 4M2.5 8h7a4 4 0 014 4v1"/></symbol>
+ <symbol id="paraphe" viewBox="0 0 16 16"><path d="M2 12c2-1 3-8 5-8s-1 8 1 8 2-4 3-4 1 2 3 2M2 14.5h12"/></symbol>
+ <symbol id="trombone" viewBox="0 0 16 16"><path d="M13 7.5l-5.5 5.5a3.2 3.2 0 01-4.5-4.5L8.5 3a2.1 2.1 0 013 3l-5.3 5.3a1 1 0 01-1.5-1.5L9.5 5"/></symbol>
+ <symbol id="x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+ <symbol id="bas" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+ <symbol id="gauche" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+ <symbol id="haut" viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></symbol>
+ <symbol id="puces" viewBox="0 0 16 16"><path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.8" cy="4" r=".8"/><circle cx="2.8" cy="8" r=".8"/><circle cx="2.8" cy="12" r=".8"/></symbol>
+ <symbol id="aligne" viewBox="0 0 16 16"><path d="M2 4h12M2 8h8M2 12h12"/></symbol>
+ <symbol id="lien" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004 0l2-2a3 3 0 00-4-4l-1 1M9 7a3 3 0 00-4 0l-2 2a3 3 0 004 4l1-1"/></symbol>
+ <symbol id="pastel" viewBox="0 0 16 16"><path d="M3 13l2-5 6-6 3 3-6 6z"/><path d="M2.5 14.5h11"/></symbol>
+</svg>
+
+<script>
+const $=s=>document.querySelector(s);
+const ic=n=>`<svg class="ic"><use href="#${n}"/></svg>`;
+const nom=`<span class="nom">MA<i>i</i>LS</span>`;
+const feux=(x,y)=>["#ff5f57","#febc2e","#28c840"].map((c,i)=>`<span class="feu" style="left:${x+i*23}px;top:${y}px;background:${c}"></span>`).join("");
+const tuile=(i,c)=>`<span class="tuile" style="--c:var(--${c})">${ic(i)}</span>`;
+
+const boites=[["boite","Réception","bleu",74,1],["drapeau","À traiter","orange",5,0],["envoi","Envoyés","cyan",0,0],["page","Brouillons","orange",3,0],["archive","Archive","indigo",0,0],["corbeille","Corbeille","rouge",0,0]];
+const dossiers=[["ADMINISTRATIONS",73,"violet"],["CLIENTS",18,"cyan"],["EMPLOI",11,"vert"],["PERSONNEL",21,"indigo"],["PROFESSIONNEL",12,"cyan"],["VOYAGES",0,"orange"]];
+const MSG=[
+ ["Chloé Martin","Devis pour la maquette du nouveau site","Voici le devis pour la maquette du nouveau site. Il couvre les écrans principaux, deux séries de retours et la livraison des fichiers sources.",1,"violet","11:39",""],
+ ["Support Facture","Votre facture de novembre","Votre facture n° 2026-1187 est disponible dans votre espace client. Montant : 42,90 €, prélevé le 10 décembre.",1,"orange","10:02",""],
+ ["Anna Rossi","Réunion de jeudi décalée à 15 h","Petit changement : la salle n'est libre qu'à partir de 15 h. Ça te va toujours ?",1,"cyan","09:18","À répondre"],
+ ["Maria García","Photos de la livraison","Je t'envoie les photos prises à la réception des cartons, deux colis sont abîmés sur le coin.",0,"indigo","08:47",""],
+ ["Zoë Müller","Re: Budget de fin d'année","Merci pour le tableau. J'ai ajouté la ligne des licences, on est à 3 % au-dessus de la cible.",0,"vert","Hier",""],
+ ["Newsletter Hebdo","Les nouveautés de la semaine","Cette semaine : trois ateliers en ligne, un guide pour bien démarrer et les dates de janvier.",1,"rouge","Hier","Pub"],
+ ["José Álvarez","Contrat signé, à archiver","Le contrat est signé des deux côtés, je te mets la version finale en pièce jointe.",0,"indigo","Hier",""],
+ ["Renée Léger","Confirmation de rendez-vous","Votre rendez-vous du mardi 15 décembre à 9 h 30 est confirmé. Merci d'arriver dix minutes avant.",0,"cyan","Hier",""],
+ ["Atelier Nord","Commande expédiée","Votre commande n° 58213 a quitté notre atelier. Suivi : Colissimo, livraison prévue jeudi.",0,"orange","Dim.",""],
+ ["Camille Petit","Invitation pour le 12 décembre","On fête les dix ans de l'atelier le samedi 12 à partir de 18 h. Tu viens avec qui tu veux !",0,"violet","Dim.",""],
+ ["Banque Populaire","Relevé de compte disponible","Votre relevé de novembre est disponible dans votre espace en ligne.",0,"bleu","Sam.",""],
+ ["Lucas Bernard","Re: Montage du clip","J'ai repris la séquence 3 avec ta musique, la coupe tombe pile sur le refrain maintenant.",0,"vert","Sam.","Suivi"],
+ ["Inès Dubois","Plans de l'appartement","Voici les plans cotés. Le séjour fait 31 m², la cuisine reste ouverte comme prévu.",0,"rouge","Ven.",""],
+ ["SNCF Connect","Votre e-billet Paris → Lyon","Départ le 18 décembre à 08:04, voiture 12, place 64. Bon voyage !",0,"bleu","Ven.",""],
+ ["Hugo Lefèvre","Question sur la facture 118","Je ne retrouve pas la remise de 10 % sur la facture 118, tu peux vérifier ?",0,"orange","Ven.",""],
+ ["Sarah Cohen","Compte rendu de l'atelier","Merci à tous pour la séance d'hier. Le compte rendu et les prochaines étapes sont ci-dessous.",0,"indigo","Jeu.",""],
+ ["GitHub","[starbudweiser/MAiLS] Release v1.3.8","A new release was published: v1.3.8. Drafts resumed from the server keep their attachments.",0,"gris","Jeu.",""],
+ ["Paul Moreau","Photos du week-end","Les photos de dimanche sont en ligne, le mot de passe est le même que la dernière fois.",0,"vert","Jeu.",""],
+ ["Mutuelle Santé","Remboursement effectué","Un remboursement de 25,00 € a été effectué sur votre compte le 2 décembre.",0,"cyan","Mer.",""],
+ ["Élodie Garnier","Re: Devis du tournage","D'accord pour le 12. Je bloque la journée et je préviens l'équipe lumière.",0,"violet","Mer.",""],
+ ["Thomas Roux","Retour sur la version 2","J'ai testé la version 2 ce matin, tout marche sauf l'export en PDF sur les longs messages.",0,"rouge","Mar.",""],
+ ["Léa Fontaine","Café vendredi ?","Je passe dans ton quartier vendredi midi, ça te dit un café rapide ?",0,"orange","Mar.",""],
+ ["Fnac","Votre commande est prête","Votre commande est disponible en magasin pendant 10 jours.",0,"orange","Lun.",""],
+ ["Claire Martin","Planning de janvier","Je t'envoie le planning de janvier, dis-moi s'il y a des jours où tu n'es pas libre.",0,"indigo","Lun.",""],
+ ["Julien Mercier","Re: Location du matériel","Le matériel est réservé du 11 au 13. Je te laisse passer le récupérer la veille.",0,"vert","Lun.",""]
+];
+const ini=n=>n.split(/[ ']/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+const LABC={"Pub":"rouge","À répondre":"orange","Suivi":"cyan"};
+const lab=l=>l?`<span class="lab" style="--c:var(--${LABC[l]})">${l}</span>`:"";
+const ligne=(m,k,sel)=>`<div class="lg${m[3]?" nonlu":""}${k===sel?" choisie":""}"><span class="av" style="--c:var(--${m[4]})">${ini(m[0])}</span><span class="de coupe">${m[0]}</span><span class="ob coupe">${m[1]} <span>· ${m[2]}</span></span>${lab(m[6])}<span class="date">${m[5]}</span></div>`;
+const fichem=(m,k,sel)=>`<div class="fm${m[3]?" nonlu":""}${k===sel?" choisie":""}"><span class="av" style="--c:var(--${m[4]})">${ini(m[0])}</span><span class="de coupe">${m[0]}</span><span class="date">${m[5]} ${lab(m[6])}</span><span class="objet coupe">${m[1]}</span><span class="ext">${m[2]}</span></div>`;
+
+const rangDossier=(i,n,c,compte,o={})=>`<div class="rang${o.sel?" sel":""}" style="padding-left:${10+(o.prof||0)*14}px">${o.chev!==undefined?`<span class="chev">${o.chev}</span>`:""}${tuile(i,c)}<span class="coupe">${n}</span>${compte?(o.pastille?`<span class="pastille">${compte}</span>`:`<span class="compte">${compte}</span>`):""}</div>`;
+const arbre=()=>dossiers.map(([n,c,coul])=>rangDossier("dossier",n,coul,c,{chev:"›"})).join("");
+const boitesRangs=()=>boites.map(([i,n,c,k,p])=>rangDossier(i,n,c,k,{sel:n==="Réception",pastille:!!p||n==="À traiter"})).join("");
+const panneau=()=>`<aside class="pose panneau"><div class="rangee"><span class="rond" title="Masquer la barre latérale (⌥⌘S)">${ic("laterale")}</span></div><div class="champ">${ic("loupe")}Aller à un dossier…</div><div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column"><div class="titre">Boîtes</div>${boitesRangs()}<div class="titre">Épinglés</div>${rangDossier("epingle","MAIF","violet",2)}${rangDossier("epingle","Atelier Nord","orange",0)}<div class="titre">Dossiers</div>${arbre()}</div><div class="piedp"><div class="capsule">${nom}<small>iCloud · 788 dossiers</small></div><span class="rond" title="Réglages">${ic("reglages")}</span></div></aside>`;
+
+function barre(left,W,o={}){
+ const etroit=W-left<1000;
+ return `<div class="barre" style="left:${left}px;right:8px">${o.retour?`<span class="capsule" style="padding:0 14px 0 10px;height:44px;gap:6px">${ic("gauche")}<b style="font-weight:600;color:var(--fort)">Réception</b></span>`:""}<div class="capsule identite">${tuile("boite","bleu")}<span><b>Réception</b><small>${etroit?"74 non lus":"33 367 messages · 74 non lus"}</small></span></div>
+ <div class="groupeb"><span class="btn pri">${ic("crayon")}${etroit?"Écrire":"Nouveau message"}</span><span class="btn ico">${ic("repondre")}</span></div><span class="pousse"></span>
+ ${etroit?`<span class="rond" title="Signatures" style="color:var(--logo)">${ic("paraphe")}</span>`:`<span class="capsule" style="padding:0 14px 0 8px">${tuile("paraphe","logo")}<b style="font-weight:600;color:var(--fort)">Signatures</b></span>`}
+ <span class="etiq">● À jour</span><div class="cherche" style="width:${etroit?170:260}px">${ic("loupe")}Rechercher<span class="pousse">⌘F</span></div><span class="rond">${ic("recharger")}</span></div>`}
+
+const entete=(o={})=>`<div class="entete${o.centre?" centre":""}">${o.nav?`<div class="haut"><span class="btn">${ic("gauche")}Réception</span><span class="pousse"></span><span class="btn ico" title="Message précédent (↑)">${ic("haut")}</span><span class="btn ico" title="Message suivant (↓)">${ic("bas")}</span></div>`:""}<h2>Devis pour la maquette du nouveau site</h2><dl class="adr"><dt>De</dt><dd>Chloé Martin &lt;chloe@atelier-martin.fr&gt;</dd><dt>À</dt><dd>moi@icloud.com</dd></dl><div class="bas"><span>lundi 7 décembre 2026 à 11:39</span><div class="seg"><span class="on">Lecture</span><span>Original</span></div></div></div>`;
+const texte=(centre)=>`<div class="texte${centre?" centre":""}"><p>Bonjour,</p><p>Voici le devis pour la maquette du nouveau site. Il couvre les écrans principaux, deux séries de retours et la livraison des fichiers sources.</p><p>Pour le calendrier, je peux commencer le lundi 14 et rendre une première version le vendredi 18. La deuxième série de retours tomberait début janvier.</p><p>Dis-moi si ça te convient, je bloque la semaine dès ton accord.</p><p>Bonne journée,<br>Chloé</p></div>`;
+const pj=`<div style="display:flex;justify-content:${"flex-start"}"><span class="pj"><em>PDF</em><span>Devis-maquette-site.pdf<small>84 Ko</small></span></span></div>`;
+const lecteur=(o={})=>entete(o)+texte(o.centre)+(o.centre?`<div style="max-width:720px;margin:0 auto;width:100%">${pj}</div>`:pj);
+
+const ecrire=(o={})=>`<header><h3>Répondre</h3><small>Brouillon enregistré</small><span class="pousse"></span>${o.agrandir?`<span class="btn nu ico" title="Agrandir">${ic("haut")}</span>`:""}<span class="btn nu ico" title="Fermer">${ic("x")}</span></header>
+ ${o.orig?`<div class="repli-orig">${ic("bas")}<b>Chloé Martin</b><span class="coupe">Devis pour la maquette du nouveau site · Voici le devis pour la maquette du nouveau site…</span><span style="color:var(--t3);font-size:11px">11:39</span></div>`:""}
+ <div class="champs"><div class="cl"><label>De</label><span class="liste">moi@icloud.com ${ic("bas")}</span></div><div class="cl"><label>À</label><span class="jeton"><b>CM</b>Chloé Martin <span style="color:var(--t2)">×</span></span><span class="pousse" style="color:var(--t2);font-size:12px">Cc  Cci</span></div><div class="cl"><label>Objet</label><b style="color:var(--fort);font-weight:600">Re: Devis pour la maquette du nouveau site</b></div></div>
+ <div class="format"><span class="btn">Système ${ic("bas")}</span><span class="btn">13 ${ic("bas")}</span><span class="sepf"></span><span class="btn ico"><b>G</b></span><span class="btn ico"><i>I</i></span><span class="btn ico"><u>S</u></span><span class="btn ico">${ic("pastel")}</span><span class="sepf"></span><span class="btn ico">${ic("puces")}</span><span class="btn ico">${ic("aligne")}</span><span class="btn ico">${ic("lien")}</span></div>
+ <div class="corps">Bonjour Chloé,<br><br>merci pour le devis, il me va. On part sur le lundi 14 pour le démarrage et une première version le 18.<br><br>Je t'envoie les textes et les photos d'ici jeudi.<br><br>Bonne journée,
+ <div class="sig"><i>SL</i><div><b>Stéphan</b><small>Atelier · 06 00 00 00 00</small></div></div>${o.cite?`<div class="cite">Le 7 déc. 2026 à 11:39, Chloé Martin a écrit :<br>Voici le devis pour la maquette du nouveau site…</div>`:""}</div>
+ <footer><span class="btn">${ic("trombone")}Joindre</span><span class="btn">${ic("paraphe")}Signature ${ic("bas")}</span><span class="btn ico">${ic("corbeille")}</span><span class="split"><span class="btn pri">${ic("envoi")}Envoyer ⇧⌘D</span><span class="btn pri">${ic("bas")}</span></span></footer>`;
+
+/* ---------- les trois dispositions ---------- */
+const D={
+A:{t:"A. Liste au-dessus",reco:1,
+ resume:"Le plus proche de MAiLS aujourd'hui. On garde la barre latérale ; la liste passe au-dessus du lecteur, sur toute la largeur.",
+ passe:"Automatique dès que la fenêtre est plus haute que large (réglage « Disposition : Auto », par défaut). On peut forcer « Classique » ou « Verticale » dans Réglages › Apparence, ou basculer avec <kbd>⌥⌘O</kbd> (menu Présentation).",
+ lat:"Inchangée : 300 px, masquable avec <kbd>⌥⌘S</kbd>. Avec sa hauteur, l'arbre des dossiers s'affiche presque entier.",
+ liste:"En haut, sur toute la largeur. Une ligne par message : expéditeur, objet, début du texte, étiquette et date. La poignée règle sa hauteur (38 % au départ, retenue).",
+ lect:"En dessous, sur toute la largeur. Le texte est limité à 720 px de large et centré pour garder des lignes faciles à lire.",
+ ecr:"Monte depuis le bas et prend la moitié basse. La liste se replie en une ligne (clic pour la rouvrir) ; le message auquel on répond reste visible au-dessus.",
+ dessin(W,H,e){const left=316,top=60,ch=H-top-8;
+  let carte;
+  if(e==="lecture"){const lh=Math.round(ch*.38);
+   carte=`<div class="pose carte" style="left:${left}px;top:${top}px;right:8px;bottom:8px"><div class="zone" style="height:${lh}px"><div class="lignes">${MSG.map((m,k)=>ligne(m,k,0)).join("")}</div></div><div class="poignee"></div><div class="zone" style="flex:1">${lecteur({centre:1})}</div></div>`;
+  }else{const rh=Math.round(ch*.32);
+   carte=`<div class="pose carte" style="left:${left}px;top:${top}px;right:8px;bottom:8px"><div class="repli">${ic("bas")}<b>Réception</b><span>74 non lus · liste repliée pendant l'écriture</span></div><div class="zone" style="height:${rh}px">${lecteur({centre:1})}</div></div>
+   <div class="pose flot monte" style="left:${left}px;right:8px;bottom:8px;top:${top+40+rh-20}px">${ecrire({agrandir:1})}</div>`}
+  return feux(22,24)+panneau()+barre(left,W)+carte}},
+B:{t:"B. Une colonne",
+ resume:"Une seule chose à la fois, sur toute la hauteur : la liste, puis le message, puis la réponse. La barre latérale devient un rail d'icônes.",
+ passe:"Comme A : automatique quand la fenêtre est plus haute que large, réglage dans Réglages › Apparence, <kbd>⌥⌘O</kbd> pour basculer.",
+ lat:"Un rail de 64 px : boîtes et dossiers épinglés en tuiles, avec leur compteur. Le bouton « Dossiers » ou <kbd>⌥⌘S</kbd> ouvre l'arbre complet par-dessus ; il se referme dès qu'on choisit un dossier.",
+ liste:"Prend toute la carte. Chaque message montre l'expéditeur, l'objet et deux lignes du texte.",
+ lect:"Remplace la liste quand on ouvre un message (Entrée ou clic). « ‹ Réception » ou Échap pour revenir ; ↑ et ↓ passent au message voisin sans revenir à la liste.",
+ ecr:"Occupe toute la carte, comme une page. Le message d'origine est replié en tête (un clic le déplie) et cité sous la signature.",
+ dessin(W,H,e){const left=80,top=60;
+  const rail=`<aside class="pose rail">${boites.map(([i,n,c,k])=>`<span class="r${n==="Réception"?" sel":""}" title="${n}">${tuile(i,c)}${k?`<b>${k}</b>`:""}</span>`).join("")}<hr><span class="r" title="MAIF">${tuile("epingle","violet")}<b>2</b></span><span class="r" title="Atelier Nord">${tuile("epingle","orange")}</span><hr><span class="r texte">${tuile("dossier","gris")}Dossiers</span><span class="pousse" style="margin:auto 0 0"></span><span class="r" title="Réglages" style="color:var(--t2)">${ic("reglages")}</span></aside>`;
+  let carte;
+  if(e==="liste"){
+   carte=`<div class="pose carte" style="left:${left}px;top:${top}px;right:8px;bottom:8px"><div class="lignes">${MSG.map((m,k)=>fichem(m,k,0)).join("")}</div></div>`;
+  }else if(e==="lecture"){
+   carte=`<div class="pose carte" style="left:${left}px;top:${top}px;right:8px;bottom:8px"><div class="zone" style="flex:1">${lecteur({nav:1,centre:1})}</div></div>`;
+  }else{
+   carte=`<div class="pose flot carte" style="left:${left}px;top:${top}px;right:8px;bottom:8px;background:var(--flot)">${ecrire({orig:1,cite:1})}</div>`}
+  return rail+feux(10,24)+barre(left,W)+carte}},
+C:{t:"C. Trois bandes",
+ resume:"Tout en largeur, sans panneau à gauche : les dossiers passent dans une bande sous la barre d'outils. Liste, message et réponse s'empilent et restent visibles ensemble.",
+ passe:"Comme A : automatique quand la fenêtre est plus haute que large, réglage dans Réglages › Apparence, <kbd>⌥⌘O</kbd> pour basculer.",
+ lat:"Remplacée par une bande de 44 px : boîtes en capsules avec compteur, puis les dossiers épinglés ; sous 1200 px de large, les boîtes sans compteur ne gardent que leur tuile. « Dossiers <kbd>⌘J</kbd> » ouvre l'arbre complet en menu déroulant, avec la recherche « Aller à un dossier ».",
+ liste:"Bande du haut, sur toute la largeur de la fenêtre. Une ligne par message, comme en A.",
+ lect:"Bande du milieu, texte centré sur 720 px. Une poignée entre chaque bande règle les hauteurs.",
+ ecr:"S'ouvre en troisième bande, en bas : la liste rétrécit, le message reste lisible au milieu, la réponse s'écrit dessous.",
+ dessin(W,H,e){const top=112,ch=H-top-8;
+  const serre=W<1200;const bande=`<div class="bande">${boites.map(([i,n,c,k,p])=>`<span class="pc${n==="Réception"?" sel":""}" title="${n}">${tuile(i,c)}${serre&&!k?"":n}${k?(p||n==="À traiter"?`<span class="pastille">${k}</span>`:`<span class="compte">${k}</span>`):""}</span>`).join("")}<span class="sep"></span><span class="pc">${tuile("epingle","violet")}MAIF<span class="compte">2</span></span><span class="pc">${tuile("epingle","orange")}Atelier Nord</span><span class="pousse"></span><span class="pc" style="background:var(--ctl)">${tuile("dossier","gris")}Dossiers<span class="compte">⌘J</span>${ic("bas")}</span></div>`;
+  let carte;
+  if(e==="lecture"){const lh=Math.round(ch*.40);
+   carte=`<div class="pose carte" style="left:8px;top:${top}px;right:8px;bottom:8px"><div class="zone" style="height:${lh}px"><div class="lignes">${MSG.map((m,k)=>ligne(m,k,0)).join("")}</div></div><div class="poignee"></div><div class="zone" style="flex:1">${lecteur({centre:1})}</div></div>`;
+  }else{const lh=Math.round(ch*.22),rh=Math.round(ch*.32);
+   carte=`<div class="pose carte" style="left:8px;top:${top}px;right:8px;bottom:8px"><div class="zone" style="height:${lh}px"><div class="lignes">${MSG.map((m,k)=>ligne(m,k,0)).join("")}</div></div><div class="poignee"></div><div class="zone" style="height:${rh}px">${lecteur({centre:1})}</div><div class="poignee"></div><div class="zone flot" style="flex:1;border-radius:0 0 8px 8px">${ecrire()}</div></div>`}
+  return feux(22,24)+barre(96,W)+bande+carte}}
+};
+
+/* ---------- état de la page ---------- */
+const q=new URLSearchParams(location.search);
+let dispo=q.get("d")||"A",etat=q.get("e")||"lecture",theme=q.get("t")||"sombre",taille=+(q.get("w")||1440),zoom="ajuste";
+function cadre(th,W,H,leg){return `<div class="cadre">${leg?`<div class="leg">${leg}</div>`:""}<div class="f ${th}" style="width:${W}px;height:${H}px">${D[dispo].dessin(W,H,etat)}</div></div>`}
+function rendre(){
+ const W=taille,H=Math.round(taille*16/9);
+ $("#dispo").innerHTML=Object.entries(D).map(([k,d])=>`<button data-dispo="${k}" aria-pressed="${k===dispo}">${d.t}${d.reco?'<span class="reco">recommandée</span>':""}</button>`).join("");
+ $("#cadres").innerHTML=theme==="deux"?cadre("",W,H,"Sombre")+cadre("sable",W,H,"Clair sable"):cadre(theme==="sable"?"sable":"",W,H);
+ const d=D[dispo];
+ $("#bliste").style.display=dispo==="B"?"":"none";
+ $("#fiche").innerHTML=`<h2>${d.t}</h2><p class="resume">${d.resume}</p><dl><dt>Comment on y passe</dt><dd>${d.passe}</dd><dt>Barre latérale</dt><dd>${d.lat}</dd><dt>Liste</dt><dd>${d.liste}</dd><dt>Lecteur</dt><dd>${d.lect}</dd><dt>Panneau d'écriture</dt><dd>${d.ecr}</dd><dt>Barre d'outils</dt><dd>Mêmes éléments qu'aujourd'hui. Sous 1000 px de large, « Signatures » devient une tuile seule, « Nouveau message » devient « Écrire » et la recherche passe à 170 px.</dd><dt>Les trois modes</dt><dd>Flux, Personnes et Tableau gardent leur disposition pour l'instant ; on les adaptera dans une maquette à part si besoin.</dd></dl>`;
+ ajuster();
+}
+function ajuster(){document.querySelectorAll(".cadre").forEach(c=>{const f=c.querySelector(".f"),w=f.offsetWidth,h=f.offsetHeight;
+ const k=zoom==="reel"?1:Math.min(1,c.clientWidth/w,(innerHeight-60)/h);f.style.transform=`scale(${k})`;
+ c.style.overflow=zoom==="reel"?"auto":"hidden";c.style.height=zoom==="reel"?(innerHeight-40)+"px":(h*k+(c.querySelector(".leg")?20:0))+"px"})}
+addEventListener("resize",ajuster);
+document.addEventListener("click",ev=>{const b=ev.target.closest(".outils button");if(!b)return;const d=b.dataset;
+ const marquer=g=>document.querySelectorAll(g+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ if(d.dispo){dispo=d.dispo;if(dispo!=="B"&&etat==="liste"){etat="lecture";document.querySelectorAll("#etat button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.etat==="lecture"))}}
+ if(d.etat){etat=d.etat;marquer("#etat")}
+ if(d.theme){theme=d.theme;marquer("#theme")}
+ if(d.taille){taille=+d.taille;marquer("#taille")}
+ if(d.zoom){zoom=d.zoom;marquer("#zoom")}
+ rendre()});
+["etat","theme","taille"].forEach(g=>document.querySelectorAll(`#${g} button`).forEach(x=>x.setAttribute("aria-pressed",x.dataset[g]==String({etat,theme,taille}[g]))));
+rendre();
+</script></body></html>

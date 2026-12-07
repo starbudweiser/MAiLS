@@ -1160,3 +1160,15 @@
 "colors.sidebarTint.none" = "Nessun colore";
 "colors.sidebarTint.level" = "Intensità della tinta";
 "agent.event.trash" = "Spostare nel cestino messaggi (%d) da %@";
+
+/* Disposition verticale */
+"layout.title" = "Disposizione";
+"layout.help" = "Auto: l'elenco passa sopra il messaggio quando la finestra è più alta che larga (⌥⌘O).";
+"layout.auto" = "Auto";
+"layout.classic" = "Classica";
+"layout.vertical" = "Verticale";
+"layout.menu.vertical" = "Disposizione verticale";
+"layout.menu.classic" = "Disposizione classica";
+"layout.handle" = "Altezza dell'elenco";
+"layout.folded" = "Elenco chiuso mentre scrivi";
+"layout.folded.back" = "Torna al messaggio";

@@ -31,6 +31,7 @@ private struct MessageContent: View {
     let message: ReadableMessage
     let summary: MessageSummary
     @State private var webFailure: String?
+    @Environment(\.centeredReader) private var centered
 
     var body: some View {
         VStack(spacing: 0) {
@@ -123,7 +124,8 @@ private struct MessageContent: View {
         .padding(.horizontal, 24)
         .padding(.top, 18)
         .padding(.bottom, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: centered ? LayoutPrefs.readerColumn : .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private var subject: String {
@@ -160,12 +162,13 @@ private struct MessageContent: View {
                     .foregroundStyle(message.readingText.isEmpty ? Theme.textSubtle : Theme.text)
                     .lineSpacing(5)
                     .textSelection(.enabled)
-                    .frame(maxWidth: 600, alignment: .leading)
+                    .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : 600, alignment: .leading)
                 if !message.attachments.isEmpty { AttachmentList(attachments: message.attachments) }
                 if !message.links.isEmpty { links }
             }
             .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: centered ? LayoutPrefs.readerColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 

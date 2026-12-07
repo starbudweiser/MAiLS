@@ -1029,6 +1029,9 @@ final class AppModel {
                 // Comme dans Apple Mail : un message ouvert est lu (M le remet en non lu).
                 if !summary.flags.contains(.seen), !self.hasBulk, self.selectedMessage?.uid == uid { self.toggleRead() }
                 self.prepareInsights(readable, uid: uid)
+                if summary.preview == nil, let preview = MessagePreview.clean(readable.readingText) {
+                    try? await self.store.savePreviewIfMissing(folderID: folderID, uid: uid, preview: preview)
+                }
                 await self.examine(readable, folderID: folderID, uid: uid)
             } catch is CancellationError {
                 return

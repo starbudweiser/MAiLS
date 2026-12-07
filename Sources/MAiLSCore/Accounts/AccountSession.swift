@@ -476,11 +476,9 @@ public actor AccountSession {
             try await completeSignals(session, inbox: inbox, current: &current)
             try await applyFilter()
         }
-        for role in MailStore.attachmentRoles {
-            if let path = FolderRole(rawValue: role).flatMap({ folderPaths[$0] }), targets.contains(where: { $0.path == path }),
-               !scanQueue.contains(path), !scanRefused.contains(path) {
-                scanQueue.append(path)
-            }
+        // Structure des messages (pièces jointes, aperçu) de chaque dossier synchronisé ; la boîte « Pièces jointes » ne montre que ses rôles.
+        for target in targets where !scanQueue.contains(target.path) && !scanRefused.contains(target.path) {
+            scanQueue.append(target.path)
         }
         if syncQueue.isEmpty, bodyRequests.isEmpty { setState(.online(since: Date())) }
     }
@@ -500,7 +498,18 @@ public actor AccountSession {
         scanRefused.insert(path)
         let found = try await session.fetchAttachmentList(uids: low...high)
         scanRefused.remove(path)
-        try await store.saveAttachments(found, scanned: uids, folderID: folderID)
+        // L'aperçu : seulement le début de la partie de texte, une commande par numéro de section.
+        var previews: [UInt32: String] = [:]
+        let wanted = Set(uids)
+        let groups = Dictionary(grouping: found.texts.filter { wanted.contains($0.key) }, by: { $0.value.section })
+        for (section, members) in groups {
+            let limit = members.map(\.value.byteLimit).max() ?? 2048
+            guard let bytes = try? await session.fetchPartStart(uids: members.map(\.key), section: section, bytes: limit) else { continue }
+            for (uid, part) in members {
+                if let raw = bytes[uid], let text = MessagePreview.make(from: Array(raw.prefix(part.byteLimit)), part: part) { previews[uid] = text }
+            }
+        }
+        try await store.saveAttachments(found.attachments, previews: previews, scanned: uids, folderID: folderID)
     }
 
     /// Les messages synchronisés avant le filtrage n'ont pas tous leurs en-têtes : on complète les plus récents de la Réception.

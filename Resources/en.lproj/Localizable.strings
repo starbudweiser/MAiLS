@@ -1160,3 +1160,15 @@
 "colors.sidebarTint.none" = "No colour";
 "colors.sidebarTint.level" = "Tint strength";
 "agent.event.trash" = "Move messages (%d) from %@ to the trash";
+
+/* Disposition verticale */
+"layout.title" = "Layout";
+"layout.help" = "Auto: the list moves above the message when the window is taller than it is wide (⌥⌘O).";
+"layout.auto" = "Auto";
+"layout.classic" = "Classic";
+"layout.vertical" = "Vertical";
+"layout.menu.vertical" = "Vertical Layout";
+"layout.menu.classic" = "Classic Layout";
+"layout.handle" = "List height";
+"layout.folded" = "List folded while you write";
+"layout.folded.back" = "Back to the message";

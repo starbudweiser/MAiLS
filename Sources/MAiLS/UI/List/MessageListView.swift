@@ -5,11 +5,13 @@ import SwiftUI
 /// Colonne de gauche de la carte : la liste des messages (ou « aucun message »).
 struct MessageColumn: View {
     @Environment(AppModel.self) private var model
+    /// Lignes larges sur une seule ligne (disposition verticale).
+    var wide = false
 
     var body: some View {
         ZStack {
             MessageListView(model: model, query: model.query, revision: model.listRevision, role: currentRole,
-                            colors: "\(ColorPrefs.shared.signature)-\(IconPrefs.shared.size)")
+                            colors: "\(ColorPrefs.shared.signature)-\(IconPrefs.shared.size)-\(wide)", wide: wide)
                 .padding(6)
             if model.listCount == 0, model.query != nil {
                 Text(model.query?.search == nil ? L("list.empty") : L("list.noResults"))
@@ -32,6 +34,7 @@ struct MessageListView: NSViewRepresentable {
     let role: String?
     /// Change quand les couleurs changent : les cellules se redessinent.
     let colors: String
+    var wide = false
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
@@ -45,7 +48,8 @@ struct MessageListView: NSViewRepresentable {
         column.resizingMask = .autoresizingMask
         table.addTableColumn(column)
         table.headerView = nil
-        table.rowHeight = MessageCellView.height
+        table.rowHeight = MessageCellView.height(wide: wide)
+        context.coordinator.wide = wide
         table.intercellSpacing = NSSize(width: 0, height: 2)
         table.style = .plain
         table.backgroundColor = .clear
@@ -70,13 +74,14 @@ struct MessageListView: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.sync(query: query, revision: revision, role: role)
+        context.coordinator.wide = wide
         if context.coordinator.colors != colors {
             context.coordinator.colors = colors
             guard let table = context.coordinator.table else { return }
             // Nouvelle couleur ou taille : la ligne choisie le reste, sans rouvrir le message.
             let selected = table.selectedRowIndexes
             context.coordinator.suppressSelection = true
-            table.rowHeight = MessageCellView.height
+            table.rowHeight = MessageCellView.height(wide: wide)
             table.reloadData()
             table.selectRowIndexes(selected, byExtendingSelection: false)
             table.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
@@ -90,6 +95,7 @@ struct MessageListView: NSViewRepresentable {
         let model: AppModel
         weak var table: NSTableView?
         var colors = ""
+        var wide = false
         private var query: MessageQuery?
         private var revision = -1
         private var role: String?
@@ -365,6 +371,7 @@ struct MessageListView: NSViewRepresentable {
             let id = NSUserInterfaceItemIdentifier("cell")
             let cell = (tableView.makeView(withIdentifier: id, owner: nil) as? MessageCellView) ?? MessageCellView()
             cell.identifier = id
+            cell.wide = wide
             let page = row / Self.pageSize
             ensurePage(page)
             if row % Self.pageSize > Self.pageSize - 40 { ensurePage(page + 1) }
@@ -474,7 +481,14 @@ private final class MessageRowView: NSTableRowView {
 
 /// Rangée d'un message : avatar aux initiales (point d'accent si non lu), expéditeur et date, objet.
 final class MessageCellView: NSTableCellView {
-    static var height: CGFloat { max(58, IconPrefs.shared.size.avatar + 26) }
+    static var height: CGFloat { height(wide: false) }
+    /// Ligne large (disposition verticale) : tout sur une ligne.
+    static func height(wide: Bool) -> CGFloat {
+        wide ? max(44, IconPrefs.shared.size.avatar + 12) : max(58, IconPrefs.shared.size.avatar + 26)
+    }
+    var wide = false { didSet { if wide != oldValue { tint(); needsLayout = true } } }
+    private var subjectText = ""
+    private var previewText: String?
     private let avatar = AvatarView()
     private let fromField = MessageCellView.label()
     private let dateField = MessageCellView.label()
@@ -499,6 +513,19 @@ final class MessageCellView: NSTableCellView {
             fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
             subjectField.textColor = NSColor(unread ? Theme.text : Theme.textSubtle)
             dateField.textColor = NSColor(Theme.textSubtle)
+        }
+        // Ligne large : « objet · début du texte », le début du texte plus discret.
+        if wide, let previewText {
+            let line = NSMutableAttributedString(string: subjectText, attributes: [
+                .font: NSFont.systemFont(ofSize: 13, weight: unread ? .semibold : .regular),
+                .foregroundColor: subjectField.textColor ?? .labelColor,
+            ])
+            let quiet = chosen ? ColorPrefs.shared.selection.ink.withAlphaComponent(0.6) : NSColor(Theme.textSubtle).withAlphaComponent(0.8)
+            line.append(NSAttributedString(string: "  ·  " + previewText, attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: quiet]))
+            subjectField.attributedStringValue = line
+        } else {
+            subjectField.stringValue = subjectText
+            subjectField.font = .systemFont(ofSize: 13, weight: wide && unread ? .semibold : .regular)
         }
     }
 
@@ -533,6 +560,8 @@ final class MessageCellView: NSTableCellView {
     func clear() {
         fromField.stringValue = ""
         dateField.stringValue = ""
+        subjectText = ""
+        previewText = nil
         subjectField.stringValue = ""
         avatar.isHidden = true
         badge.show(.normal)
@@ -555,7 +584,8 @@ final class MessageCellView: NSTableCellView {
         let date = Self.dateText(s.sentAt)
         // Le nombre de messages réunis suit le nom.
         fromField.stringValue = s.threadCount > 1 ? "\(who)  (\(s.threadCount))" : who
-        subjectField.stringValue = subject
+        subjectText = subject
+        previewText = s.preview
         dateField.stringValue = date
         fromField.font = .systemFont(ofSize: 13, weight: unread ? .bold : .medium)
         subjectField.font = .systemFont(ofSize: 13)
@@ -574,6 +604,7 @@ final class MessageCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
+        if wide { layoutWide(); return }
         let side = IconPrefs.shared.size.avatar + 4  // marge du point de non lu
         let textX: CGFloat = 8 + side + 8
         let top = (bounds.height - side) / 2
@@ -593,6 +624,30 @@ final class MessageCellView: NSTableCellView {
         labelPill.frame = NSRect(x: subjectX, y: 32, width: pillWidth, height: 16)
         if pillWidth > 0 { subjectX += pillWidth + 6 }
         subjectField.frame = NSRect(x: subjectX, y: 31, width: max(0, width - subjectX - pad), height: 18)
+    }
+
+    /// Une seule ligne : avatar, expéditeur (200 px), « Pub », objet et début du texte, étiquette, date.
+    private func layoutWide() {
+        let h = bounds.height, width = bounds.width, pad: CGFloat = 12
+        let side = IconPrefs.shared.size.avatar + 4
+        stripe.frame = NSRect(x: 1, y: (h - 30) / 2, width: 4, height: 30)
+        avatar.frame = NSRect(x: 8, y: (h - side) / 2, width: side, height: side)
+        avatar.needsDisplay = true
+        let textX = 8 + side + 10
+        let dateWidth = max(56, min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6))
+        let dateX = width - pad - dateWidth
+        dateField.frame = NSRect(x: dateX, y: (h - 15) / 2, width: dateWidth, height: 15)
+        let fromWidth = min(200, max(0, (dateX - textX) * 0.35))
+        fromField.frame = NSRect(x: textX, y: (h - 18) / 2, width: fromWidth, height: 18)
+        var x = textX + fromWidth + 12
+        let badgeWidth = badge.fittingWidth
+        badge.frame = NSRect(x: x, y: (h - 16) / 2, width: badgeWidth, height: 16)
+        if badgeWidth > 0 { x += badgeWidth + 6 }
+        let pillWidth = min(labelPill.fittingWidth, max(0, (dateX - x) * 0.4))
+        let pillX = dateX - 10 - pillWidth
+        labelPill.frame = NSRect(x: pillX, y: (h - 16) / 2, width: pillWidth, height: 16)
+        let end = pillWidth > 0 ? pillX - 10 : dateX - 10
+        subjectField.frame = NSRect(x: x, y: (h - 18) / 2, width: max(0, end - x), height: 18)
     }
 
     // MARK: Dates (aujourd'hui : heure ; hier ; cette semaine : jour ; sinon : date courte)

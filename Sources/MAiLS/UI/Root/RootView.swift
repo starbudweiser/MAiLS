@@ -50,7 +50,10 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             // Le panneau d'écriture glisse depuis la droite ; le courrier reste lisible à gauche.
             ZStack {
-                if model.compose.isOpen { ComposeSheet().transition(.move(edge: .trailing)) }
+                if model.compose.isOpen {
+                    let vertical = LayoutPrefs.shared.vertical && !model.inMode
+                    ComposeSheet(vertical: vertical).transition(.move(edge: vertical ? .bottom : .trailing))
+                }
             }
             .animation(reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.38), value: model.compose.isOpen)
             if let received = model.mailto { MailtoSheet(link: received.link, url: received.url) }
@@ -82,6 +85,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { LayoutPrefs.shared.window = $0 }
         .background(WindowConfigurator(sidebarHidden: model.sidebarHidden, modeHeader: model.inMode))
         .quickLookPreview($model.previewURL)
         .sheet(isPresented: $model.showSetup) {
@@ -122,6 +126,13 @@ struct RootView: View {
 private struct ToolbarRow: View {
     @Environment(AppModel.self) private var model
     @FocusState private var searchFocused: Bool
+
+    /// Disposition verticale dans une fenêtre étroite : « Écrire », Signatures en tuile seule, recherche plus courte.
+    private var compact: Bool {
+        let layout = LayoutPrefs.shared
+        let leading = model.sidebarHidden ? Theme.M.margin + 88 : Theme.M.margin * 2 + Theme.M.panelWidth
+        return layout.vertical && layout.window.width - leading - Theme.M.margin < LayoutPrefs.compactToolbar
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -175,15 +186,16 @@ private struct ToolbarRow: View {
             Button { model.openSignatures() } label: {
                 HStack(spacing: 8) {
                     Tile(symbol: "signature", color: Brand.logoColor, size: 28, maxSize: Theme.M.toolbarHeight - 12)
-                    Text(L("sig.title")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize()
+                    if !compact { Text(L("sig.title")).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).fixedSize() }
                 }
-                .padding(.leading, 8).padding(.trailing, 14)
+                .padding(.leading, 8).padding(.trailing, compact ? 8 : 14)
                 .frame(height: Theme.M.toolbarHeight)
                 .surface(Theme.panel, radius: Theme.R.capsule)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(L("sig.open.help"))
+            .accessibilityLabel(L("sig.title"))
             SyncPill().layoutPriority(1)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
@@ -202,7 +214,7 @@ private struct ToolbarRow: View {
             }
             .font(Theme.font(13))
             .padding(.horizontal, 12)
-            .frame(minWidth: 110, idealWidth: 260, maxWidth: 260)
+            .frame(minWidth: 110, idealWidth: compact ? 170 : 260, maxWidth: compact ? 170 : 260)
             .frame(height: 36)
             .surface(Theme.panel, radius: Theme.R.capsule)
             .overlay(RoundedRectangle(cornerRadius: Theme.R.capsule, style: .continuous)
@@ -315,6 +327,16 @@ private struct ContentCard: View {
     @State private var dragStart: Double?
 
     var body: some View {
+        Group {
+            if LayoutPrefs.shared.vertical { VerticalCard() } else { classic }
+        }
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous)
+            .strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false))
+    }
+
+    private var classic: some View {
         GeometryReader { zone in
             let maxList = max(Theme.M.listMin, min(Theme.M.listMax, zone.size.width - Theme.M.readerMin))
             let width = min(max(CGFloat(storedWidth), Theme.M.listMin), maxList)
@@ -336,10 +358,88 @@ private struct ContentCard: View {
                 ReaderView().frame(maxWidth: .infinity)
             }
         }
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous)
-            .strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false))
+    }
+}
+
+/// Disposition verticale (maquette `maquettes/affichage_vertical.html`, A) : la liste au-dessus, sur toute la largeur, le lecteur dessous.
+/// Pendant l'écriture, la liste se replie en une ligne et le panneau d'écriture monte sous le message.
+private struct VerticalCard: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage("listShare") private var storedShare = LayoutPrefs.listShareDefault
+    @State private var dragStart: Double?
+    /// Pendant l'écriture : la ligne repliée rouvre la liste à la place du message.
+    @State private var listDuringWriting = false
+
+    var body: some View {
+        GeometryReader { zone in
+            let height = zone.size.height
+            if model.compose.isOpen {
+                VStack(spacing: 0) {
+                    foldedRow
+                    Group {
+                        if listDuringWriting { MessageColumn(wide: true) } else { ReaderView().environment(\.centeredReader, true) }
+                    }
+                    .frame(height: LayoutPrefs.writingReaderHeight(card: height))
+                    Spacer(minLength: 0)
+                }
+            } else {
+                let maxList = max(LayoutPrefs.listMinHeight, height - LayoutPrefs.readerMinHeight)
+                let list = min(max(CGFloat(storedShare) * height, LayoutPrefs.listMinHeight), maxList)
+                VStack(spacing: 0) {
+                    MessageColumn(wide: true).frame(height: list)
+                    handle(height: height, maxList: maxList, list: list)
+                    ReaderView().environment(\.centeredReader, true).frame(maxHeight: .infinity)
+                }
+            }
+        }
+        .onChange(of: model.compose.isOpen) { listDuringWriting = false }
+    }
+
+    /// Poignée entre la liste et le lecteur : règle la hauteur de la liste, retenue en proportion.
+    private func handle(height: CGFloat, maxList: CGFloat, list: CGFloat) -> some View {
+        Rectangle().fill(Theme.separator).frame(height: 0.5)
+            .overlay {
+                ZStack {
+                    Color.clear.frame(height: 9).contentShape(Rectangle())
+                    Capsule().fill(Theme.separator).frame(width: 36, height: 4).offset(y: 3)
+                }
+                .pointerStyle(.rowResize)
+                .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let start = dragStart ?? Double(list)
+                        dragStart = start
+                        let wanted = min(max(start + drag.translation.height, LayoutPrefs.listMinHeight), maxList)
+                        storedShare = Double(wanted / max(height, 1))
+                    }
+                    .onEnded { _ in dragStart = nil })
+                .accessibilityLabel(L("layout.handle"))
+            }
+            .zIndex(1)
+    }
+
+    private var listTitle: String {
+        if let folder = model.selectedFolder { return model.displayName(for: folder) }
+        if let box = model.box { return box.title }
+        if let role = model.unified { return L("folder.\(role.rawValue)") }
+        return ""
+    }
+
+    /// La liste repliée pendant l'écriture : un clic la montre à la place du message, un autre rend le message.
+    private var foldedRow: some View {
+        Button { listDuringWriting.toggle() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: listDuringWriting ? "chevron.up" : "chevron.down")
+                    .font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+                Text(listTitle).font(Theme.font(13, .semibold)).foregroundStyle(Theme.textStrong).lineLimit(1)
+                Text(listDuringWriting ? L("layout.folded.back") : L("layout.folded")).font(Theme.font(12)).foregroundStyle(Theme.textMuted).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: LayoutPrefs.foldedListHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
     }
 }
 

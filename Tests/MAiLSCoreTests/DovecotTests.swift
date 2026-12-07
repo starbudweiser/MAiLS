@@ -46,6 +46,56 @@ struct DovecotTests {
         #expect(try await count(second.messageID) == 0)
     }
 
+    @Test func apercuLuParSectionSansToutTelecharger() async throws {
+        let id = "apercu-\(UUID().uuidString)@exemple.fr"
+        let plain = Data("Réunion décalée à 15 h, la salle n'est libre qu'après.\r\n\r\n> ancien message\r\n".utf8).base64EncodedString()
+        let raw = """
+            From: Anna <anna@exemple.fr>\r
+            To: moi@exemple.fr\r
+            Subject: Réunion\r
+            Message-ID: <\(id)>\r
+            MIME-Version: 1.0\r
+            Content-Type: multipart/mixed; boundary="ext"\r
+            \r
+            --ext\r
+            Content-Type: multipart/alternative; boundary="alt"\r
+            \r
+            --alt\r
+            Content-Type: text/plain; charset=utf-8\r
+            Content-Transfer-Encoding: base64\r
+            \r
+            \(plain)\r
+            --alt\r
+            Content-Type: text/html; charset=utf-8\r
+            \r
+            <p>Version HTML</p>\r
+            --alt--\r
+            --ext\r
+            Content-Type: application/pdf; name="devis.pdf"\r
+            Content-Disposition: attachment; filename="devis.pdf"\r
+            Content-Transfer-Encoding: base64\r
+            \r
+            JVBERi0xLjQK\r
+            --ext--\r
+
+            """
+        try await IMAPSession.withSession(endpoint: endpoint) { session in
+            try await session.login(username: "test", password: "test")
+            try await session.append(Data(raw.utf8), to: "Sent")
+            _ = try await session.examine("Sent")
+            let uid = try #require(try await session.uids(withMessageID: id).first)
+            let found = try await session.fetchAttachmentList(uids: uid...uid)
+            #expect(found.attachments[uid]?.map(\.name) == ["devis.pdf"])
+            let part = try #require(found.texts[uid])
+            #expect(part.section == [1, 1])
+            #expect(!part.html)
+            let bytes = try await session.fetchPartStart(uids: [uid], section: part.section, bytes: 40)
+            #expect(bytes[uid]?.count == 40)  // seulement le début
+            let preview = try #require(MessagePreview.make(from: bytes[uid] ?? [], part: part))
+            #expect(preview.hasPrefix("Réunion décalée"))
+        }
+    }
+
     @Test func rolesDesDossiersViaSpecialUse() async throws {
         let folders = try await IMAPSession.withSession(endpoint: endpoint) { session in
             try await session.login(username: "test", password: "test")

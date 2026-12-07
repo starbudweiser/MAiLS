@@ -59,6 +59,8 @@ public struct MessageSummary: Sendable, Equatable {
     public var threadCount: Int = 1
     /// Échéance de l'étiquette (secondes depuis 1970), notée sur ce Mac.
     public var due: Int64?
+    /// Début du texte, sur une ligne (lu en tâche de fond).
+    public var preview: String?
 }
 
 /// Base locale (SQLite, WAL) : dossiers, messages, index plein texte FTS5.
@@ -266,6 +268,13 @@ public final class MailStore: Sendable {
         m.registerMigration("v15") { db in
             // Échéance des étiquettes : par Message-ID, sur ce Mac seulement.
             try db.execute(sql: "CREATE TABLE label_dues (message_id TEXT PRIMARY KEY, due INTEGER NOT NULL)")
+        }
+        m.registerMigration("v16") { db in
+            // Début du texte pour la liste en lignes larges ; la structure de chaque message est relue une fois pour l'obtenir.
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN preview TEXT;
+                UPDATE messages SET scanned = 0;
+                """)
         }
         return m
     }

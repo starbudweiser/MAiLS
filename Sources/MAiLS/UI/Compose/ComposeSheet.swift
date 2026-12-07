@@ -15,6 +15,8 @@ final class TextViewHandle {
 /// Écrire, répondre, transférer (maquette `maquettes/redaction.html`, disposition A « Cartes »).
 struct ComposeSheet: View {
     @Environment(AppModel.self) private var model
+    /// Disposition verticale : le panneau monte du bas, sous le message (maquette `affichage_vertical.html`, A).
+    var vertical = false
     @FocusState private var focus: ComposeField?
     private var state: ComposeState { model.compose }
     @State private var showCopies = false
@@ -33,9 +35,30 @@ struct ComposeSheet: View {
     @State private var bodyView = TextViewHandle()
     @FocusState private var findFocus: FindField?
 
+    private var shape: UnevenRoundedRectangle {
+        vertical
+            ? UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.panel,
+                                     bottomTrailingRadius: Theme.R.panel, topTrailingRadius: Theme.R.sheet, style: .continuous)
+            : UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
+    }
+
+    /// Sous la ligne repliée de la liste et le message (32 % de la carte), avec un léger recouvrement.
+    private var verticalHeight: CGFloat {
+        let window = LayoutPrefs.shared.window.height
+        let card = window - Theme.M.cardTop - Theme.M.margin
+        let top = Theme.M.cardTop + LayoutPrefs.foldedListHeight + LayoutPrefs.writingReaderHeight(card: card) - 12
+        // Dans une fenêtre basse, le panneau garde de quoi écrire (560 pt) et recouvre alors une part du message.
+        return min(max(560, window - Theme.M.margin - top), window - Theme.M.cardTop - Theme.M.margin)
+    }
+
+    private var verticalLeading: CGFloat {
+        model.sidebarHidden ? Theme.M.margin : Theme.M.margin * 2 + Theme.M.panelWidth
+    }
+
     var body: some View {
-        ZStack(alignment: .trailing) {
-            Color.black.opacity(0.18).contentShape(Rectangle()).ignoresSafeArea()
+        ZStack(alignment: vertical ? .bottom : .trailing) {
+            // En vertical, pas de voile : le message auquel on répond reste lisible et défilable au-dessus.
+            if !vertical { Color.black.opacity(0.18).contentShape(Rectangle()).ignoresSafeArea() }
             VStack(spacing: 8) {
                 header
                 fields.zIndex(1)
@@ -53,13 +76,14 @@ struct ComposeSheet: View {
             .opacity(dropping ? 0.18 : 1)
             .animation(.easeOut(duration: 0.15), value: dropping)
             .padding(12)
-            .frame(width: 640)
-            .frame(maxHeight: .infinity)
-            .background(UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
-                .fill(Theme.floating))
+            .frame(width: vertical ? nil : 640)
+            .frame(maxWidth: vertical ? .infinity : nil, maxHeight: vertical ? nil : .infinity)
+            .frame(height: vertical ? verticalHeight : nil, alignment: .top)
+            .clipped()
+            .background(shape.fill(Theme.floating))
             .overlay {
                 if dropping {
-                    UnevenRoundedRectangle(topLeadingRadius: Theme.R.sheet, bottomLeadingRadius: Theme.R.sheet, style: .continuous)
+                    shape
                         .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
                         .overlay {
                             Label(L("compose.drop"), systemImage: "paperclip")
@@ -79,7 +103,9 @@ struct ComposeSheet: View {
                 }
                 return true
             }
-            .shadow(color: .black.opacity(0.35), radius: 24, x: -6)
+            .shadow(color: .black.opacity(0.35), radius: 24, x: vertical ? 0 : -6, y: vertical ? -6 : 0)
+            .padding(.leading, vertical ? verticalLeading : 0)
+            .padding([.trailing, .bottom], vertical ? Theme.M.margin : 0)
             if let asked = state.askingAttachment {
                 ConfirmDialog(title: L("outbox.attachment.title"), message: L("outbox.attachment.message"), confirm: L("outbox.attachment.confirm"),
                               cancel: L("remove.cancel"),
@@ -87,7 +113,7 @@ struct ComposeSheet: View {
                               onCancel: { state.askingAttachment = nil })
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: vertical ? .bottom : .trailing)
         .task {
             showCopies = !(state.draft?.cc.isEmpty ?? true) || !(state.draft?.bcc ?? "").isEmpty
             focus = state.draft?.to.isEmpty == true ? .to : .body

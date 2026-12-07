@@ -126,7 +126,7 @@ extension MailStore {
     public func page(_ query: MessageQuery, offset: Int, limit: Int) async throws -> [MessageSummary] {
         let grouped = Self.groups(query)
         // Groupé : SQLite rend les colonnes du message qui porte MAX(sent_at), le plus récent de la conversation.
-        let columns = "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.flags, "
+        let columns = "m.folder_id, m.uid, m.subject, m.from_name, m.from_email, m.to_text, m.flags, m.preview, "
             + "COALESCE(m.user_verdict, m.verdict, 0) AS verdict, m.thread_id, "
             + (grouped ? "MAX(m.sent_at) AS sent_at, COUNT(*) AS thread_count, SUM(m.flags & 1 = 0) AS thread_unread" : "m.sent_at")
             + ", (SELECT d.due FROM label_dues d WHERE d.message_id = m.message_id) AS due"
@@ -189,6 +189,7 @@ extension MailStore {
             folderID: row.hasColumn("folder_id") ? row["folder_id"] : nil)
         if row.hasColumn("thread_id") { summary.threadID = row["thread_id"] }
         if row.hasColumn("due") { summary.due = row["due"] }
+        if row.hasColumn("preview") { summary.preview = row["preview"] }
         if row.hasColumn("thread_count") {
             summary.threadCount = row["thread_count"]
             // Un seul non lu suffit pour que la ligne le soit.

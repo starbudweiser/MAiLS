@@ -48,6 +48,8 @@ struct MAiLSApp: App {
             CommandGroup(replacing: .sidebar) {
                 Button(model.sidebarHidden ? L("sidebar.show") : L("sidebar.hide")) { model.toggleSidebar() }
                     .keyboardShortcut("s", modifiers: [.command, .option])
+                Button(LayoutPrefs.shared.vertical ? L("layout.menu.classic") : L("layout.menu.vertical")) { LayoutPrefs.shared.toggle() }
+                    .keyboardShortcut("o", modifiers: [.command, .option]).disabled(model.inMode)
                 if !model.modes.enabled.isEmpty {
                     Divider()
                     ForEach(Array(model.modes.choices.enumerated()), id: \.element) { index, mode in

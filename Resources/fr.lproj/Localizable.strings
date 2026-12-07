@@ -1160,3 +1160,15 @@
 "colors.sidebarTint.none" = "Aucune couleur";
 "colors.sidebarTint.level" = "Intensité de la teinte";
 "agent.event.trash" = "Mettre à la corbeille des messages (%d) de %@";
+
+/* Disposition verticale */
+"layout.title" = "Disposition";
+"layout.help" = "Auto : la liste passe au-dessus du message quand la fenêtre est plus haute que large (⌥⌘O).";
+"layout.auto" = "Auto";
+"layout.classic" = "Classique";
+"layout.vertical" = "Verticale";
+"layout.menu.vertical" = "Disposition verticale";
+"layout.menu.classic" = "Disposition classique";
+"layout.handle" = "Hauteur de la liste";
+"layout.folded" = "Liste repliée pendant l'écriture";
+"layout.folded.back" = "Revenir au message";
