@@ -79,11 +79,17 @@ struct ComposeToolsTests {
     }
 
     @Test func autresCouleursIntactes() {
-        let html = ##"<div style="background:#1a1a1a"><p style="background-color:#f0f0f0">x</p><td bgcolor="#ffcc00"></td><i style="background:#ffffff80 url(x.png)"></i><b style="background:rgba(255,255,255,0.5)"></b></div>"##
+        let html = ##"<div style="background:#1a1a1a"><p style="background-color:#e0e0e0">x</p><p style="background:#eaf4ff">y</p><td bgcolor="#ffcc00"></td><i style="background:#ffffff80 url(x.png)"></i><b style="background:rgba(255,255,255,0.5)"></b></div>"##
         #expect(PaperTint.apply(html, paper: "#F7F1E3") == html)
     }
 
+    @Test func grisClairsTeintesSelonLeurClarte() {
+        // Bande gris-bleu d'une lettre d'information : teintée, un peu plus foncée que le blanc.
+        let out = PaperTint.apply(##"<td bgcolor="#F4F6F9"><p style="background:#ffffff">"##, paper: "#F7F1E3")
+        #expect(out == ##"<td bgcolor="#ECE8DE"><p style="background:#F7F1E3">"##)
+    }
+
     @Test func presqueBlancTeinte() {
-        #expect(PaperTint.apply(##"<td style="background:#FDFDFD">"##, paper: "#ECE3D0") == ##"<td style="background:#ECE3D0">"##)
+        #expect(PaperTint.apply(##"<td style="background:#FDFDFD">"##, paper: "#ECE3D0") == ##"<td style="background:#EAE1CE">"##)
     }
 }
