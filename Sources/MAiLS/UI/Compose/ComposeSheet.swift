@@ -321,7 +321,8 @@ struct ComposeSheet: View {
             FormatBar(format: state.format) { model.autoFormat() }
             Rectangle().fill(Theme.separator).frame(height: 0.5)
             ZStack(alignment: .topLeading) {
-                RichEditor(handle: bodyView, format: state.format, prompt: L("compose.body.prompt"))
+                RichEditor(handle: bodyView, format: state.format, prompt: L("compose.body.prompt"),
+                           onFileDrag: { dropping = $0 }, onFiles: { model.attach($0) })
                 if state.draft?.body.isEmpty ?? true {
                     Text(L("compose.body.prompt")).font(Theme.font(13.5)).foregroundStyle(Theme.textMuted)
                         .padding(.leading, 5).padding(.top, 4).allowsHitTesting(false).accessibilityHidden(true)

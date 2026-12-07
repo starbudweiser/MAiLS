@@ -209,16 +209,88 @@ enum RichConvert {
 // MARK: Vue de texte
 
 /// Vue de texte du message : raccourcis de mise en forme, listes qui se prolongent, collage nettoyé.
+/// Défilement du texte qui prend les fichiers glissés sous les dernières lignes.
+final class DropScrollView: NSScrollView {
+    var onFileDrag: ((Bool) -> Void)?
+    var onFiles: (([URL]) -> Void)?
+
+    private func files(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !files(sender).isEmpty else { return [] }
+        onFileDrag?(true)
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { files(sender).isEmpty ? [] : .copy }
+    override func draggingExited(_ sender: NSDraggingInfo?) { onFileDrag?(false) }
+    override func draggingEnded(_ sender: NSDraggingInfo) { onFileDrag?(false) }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { !files(sender).isEmpty }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = files(sender)
+        onFileDrag?(false)
+        guard !urls.isEmpty else { return false }
+        onFiles?(urls)
+        return true
+    }
+}
+
 final class RichTextView: NSTextView {
     weak var format: FormatState?
     var onCommand: (() -> Void)?
 
-    /// Les fichiers glissés ne vont pas dans le texte : tout le panneau les reçoit comme pièces jointes.
+    /// Fichiers glissés sur le texte : ils ne s'y collent pas, ils deviennent des pièces jointes (le panneau s'encadre et se floute).
+    var onFileDrag: ((Bool) -> Void)?
+    var onFiles: (([URL]) -> Void)?
+
     override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
-        let files: Set<NSPasteboard.PasteboardType> = [.fileURL, .URL, .tiff, .png, .pdf, .fileContents,
-                                                       NSPasteboard.PasteboardType("NSFilenamesPboardType"),
-                                                       NSPasteboard.PasteboardType("com.apple.pasteboard.promised-file-url")]
-        return super.acceptableDragTypes.filter { !files.contains($0) }
+        var types = super.acceptableDragTypes
+        if !types.contains(.fileURL) { types.append(.fileURL) }
+        return types
+    }
+
+    private func files(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !files(sender).isEmpty else { return super.draggingEntered(sender) }
+        onFileDrag?(true)
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        files(sender).isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        onFileDrag?(false)
+        super.draggingExited(sender)
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        files(sender).isEmpty ? super.prepareForDragOperation(sender) : true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = files(sender)
+        guard !urls.isEmpty else { return super.performDragOperation(sender) }
+        onFileDrag?(false)
+        onFiles?(urls)
+        return true
+    }
+
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+        if let sender, !files(sender).isEmpty { return }
+        super.concludeDragOperation(sender)
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        onFileDrag?(false)
+        super.draggingEnded(sender)
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -512,11 +584,18 @@ struct RichEditor: NSViewRepresentable {
     let handle: TextViewHandle
     let format: FormatState
     let prompt: String
+    var onFileDrag: (Bool) -> Void = { _ in }
+    var onFiles: ([URL]) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model, format: format) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
+        // Sous le texte, la zone vide appartient au défilement : lui aussi reçoit les fichiers.
+        let scroll = DropScrollView()
+        scroll.borderType = .noBorder
+        scroll.onFileDrag = onFileDrag
+        scroll.onFiles = onFiles
+        scroll.registerForDraggedTypes([.fileURL])
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -540,6 +619,8 @@ struct RichEditor: NSViewRepresentable {
         textView.typingAttributes = RichConvert.typing(font: ComposeDefaults.font, size: ComposeDefaults.size)
         textView.delegate = context.coordinator
         textView.format = format
+        textView.onFileDrag = onFileDrag
+        textView.onFiles = onFiles
         textView.onCommand = { [weak coordinator = context.coordinator] in coordinator?.changed() }
         textView.setAccessibilityLabel(L("mailto.body"))
         scroll.documentView = textView
