@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réglages allégés</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--win:#1c1c1f;--side:#232327;--card:#232327;--ctl:#2c2c31;--sel:#35353a;--sunk:#0c0c0e;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#9CC3F0;--accSoft:#9CC3F02e;--sw:#ACD6B4;--peach:#EFBFA2}
+body.clair{--bg:#ece3d0;--win:#ece3d0;--side:#f7f1e3;--card:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--sunk:#e6dcc4;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#2f5f8f;--accSoft:#2f5f8f22;--sw:#4F8A5B}
+body{background:var(--bg);color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+.top{max-width:2200px;margin:0 auto 14px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:inline-flex;gap:2px;background:var(--sunk);border-radius:8px;padding:2px}
+.seg button,.seg span{background:none;border:0;color:var(--mut);padding:4px 10px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.seg .on{background:var(--ctl);color:var(--t)}
+.grid{display:flex;flex-wrap:wrap;gap:26px;max-width:2200px;margin:auto;align-items:flex-start}
+.grid>section:nth-child(1){width:760px}.grid>section:nth-child(2){width:620px}.grid>section:nth-child(3){width:700px}
+h2{font-size:13px;color:var(--strong);margin-bottom:4px}
+p.note{color:var(--mut);font-size:12px;line-height:1.5;margin-bottom:10px;min-height:54px}
+/* Fenêtre */
+.win{background:var(--win);border-radius:12px;box-shadow:0 18px 50px #0007;overflow:hidden;border:1px solid var(--sep)}
+.bar{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--sep)}
+.dots{display:flex;gap:7px}.dots i{width:12px;height:12px;border-radius:50%;background:#ffffff22;display:block}
+body.clair .dots i{background:#0000001c}
+.bar b{font-size:13px;color:var(--strong);margin-left:10px}
+.dim{color:var(--mut);font-size:11px;margin-left:auto}
+/* Piste A */
+.a{display:grid;grid-template-columns:190px 1fr;height:500px}
+.side{background:var(--side);padding:10px 8px;display:flex;flex-direction:column;gap:1px;border-right:1px solid var(--sep)}
+.side small{color:var(--mut);font-size:10.5px;font-weight:600;padding:10px 8px 4px}
+.side a{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:6px;color:var(--t);text-decoration:none;cursor:pointer;font-size:12.5px}
+.side a.on{background:var(--sel);color:var(--strong);font-weight:600}
+.ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;flex:none}
+.ic svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.c1{background:#9CC3F02e;color:#9CC3F0}.c2{background:#EFBFA22e;color:#EFBFA2}.c3{background:#ACD6B42e;color:#ACD6B4}.c4{background:#BCB9EC2e;color:#BCB9EC}.c5{background:#E8C99633;color:#E8C996}.c6{background:#EEB0AD2e;color:#EEB0AD}
+body.clair .c1{color:#2f5f8f}body.clair .c2{color:#9a5a33}body.clair .c3{color:#3f7a4c}body.clair .c4{color:#5b55a8}body.clair .c5{color:#8A6220}body.clair .c6{color:#9e4a45}
+.page{padding:18px 22px;overflow:hidden}
+.page h3{font-size:17px;color:var(--strong);margin-bottom:14px}
+.group{color:var(--mut);font-size:11px;font-weight:600;margin:14px 2px 6px}
+.card{background:var(--card);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 12px}
+.row+.row{border-top:1px solid var(--sep)}
+.row .l{flex:1;min-width:150px}
+.row .seg,.row .sw,.row .pop,.row .btn,.row .dotsC{flex:none}
+.row .l span{display:block;color:var(--mut);font-size:11px;margin-top:1px}
+.sw{width:30px;height:18px;border-radius:9px;background:var(--ctl);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.on{background:var(--sw)}.sw.on::after{left:14px}
+.pop{height:24px;padding:0 9px;border-radius:6px;background:var(--ctl);font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.pop::after{content:"";width:5px;height:5px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg) translateY(-2px)}
+.btn{height:26px;padding:0 11px;border-radius:6px;background:var(--ctl);font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.dotsC{display:flex;gap:5px}.dotsC i{width:14px;height:14px;border-radius:50%;display:block}
+.dotsC i.on{box-shadow:0 0 0 2px var(--win),0 0 0 3.5px var(--acc)}
+.foot{color:var(--mut);font-size:11px;margin-top:12px}
+/* Piste B */
+.b{height:500px;padding:16px 22px;overflow:hidden}
+.acc{border-radius:8px;background:var(--card);margin-top:8px}
+.acc .h{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;font-weight:600;color:var(--strong)}
+.acc .h small{color:var(--mut);font-weight:400;font-size:11px;margin-left:auto}
+.acc .h .chev{width:7px;height:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);margin-left:8px}
+/* Piste C */
+.tb{display:flex;justify-content:center;gap:2px;padding:6px 10px 8px;border-bottom:1px solid var(--sep)}
+.tb a{display:flex;flex-direction:column;align-items:center;gap:3px;width:68px;padding:5px 0;border-radius:7px;font-size:10.5px;color:var(--mut)}
+.tb a.on{background:var(--sel);color:var(--strong)}
+.tb .ic{width:24px;height:24px;border-radius:6px}
+.tb .ic svg{width:14px;height:14px}
+.c{height:460px;padding:16px 22px;overflow:hidden}
+footer.choix{max-width:2200px;margin:22px auto 0;color:var(--mut);font-size:12px;line-height:1.7}
+footer.choix b{color:var(--t)}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Réglages : une fenêtre plus légère</h1>
+  <div class="seg"><button class="on" onclick="document.body.classList.remove('clair');this.classList.add('on');this.nextElementSibling.classList.remove('on')">Sombre</button><button onclick="document.body.classList.add('clair');this.classList.add('on');this.previousElementSibling.classList.remove('on')">Clair sable</button></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-pal" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6" r=".8"/><circle cx="10" cy="6" r=".8"/><circle cx="6" cy="10" r=".8"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M2 8l12-5-5 12-2-5z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3 14V2.5h8l-1.5 3 1.5 3H3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3.5-2.5 5.8-5 7-2.5-1.2-5-3.5-5-7v-4z"/></symbol>
+  <symbol id="i-block" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M4 12l8-8"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="M2 4h12M4 8h8M6 12h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 14c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 16 16"><path d="M6 2v3M10 2v3M4 5h8v3a4 4 0 01-8 0zM8 12v2.5"/></symbol>
+  <symbol id="i-app" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M2.5 6h11"/></symbol>
+</svg>
+
+<div class="grid">
+  <!-- A -->
+  <section>
+    <h2>A · Barre latérale</h2>
+    <p class="note">Une fenêtre de 760 × 540 au lieu de 920 × 1076. Les dix onglets deviennent douze pages courtes, rangées dans la colonne de gauche en quatre familles. « Général » est coupé en trois : Apparence, Couleurs, MAiLS. Chaque page tient sans défiler.</p>
+    <div class="win">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>Réglages</b><span class="dim">760 × 540</span></div>
+      <div class="a">
+        <nav class="side" id="nav">
+          <small>Lecture</small>
+          <a class="on" data-p="ap"><span class="ic c1"><svg><use href="#i-eye"/></svg></span>Apparence</a>
+          <a data-p="co"><span class="ic c2"><svg><use href="#i-pal"/></svg></span>Couleurs</a>
+          <a><span class="ic c4"><svg><use href="#i-grid"/></svg></span>Modes</a>
+          <small>Écriture</small>
+          <a data-p="en"><span class="ic c1"><svg><use href="#i-send"/></svg></span>Envoi</a>
+          <a><span class="ic c5"><svg><use href="#i-flag"/></svg></span>Étiquettes et sons</a>
+          <small>Tri et sécurité</small>
+          <a><span class="ic c6"><svg><use href="#i-shield"/></svg></span>Filtrage</a>
+          <a><span class="ic c6"><svg><use href="#i-block"/></svg></span>Expéditeurs bloqués</a>
+          <a><span class="ic c3"><svg><use href="#i-sort"/></svg></span>Classement</a>
+          <small>Système</small>
+          <a><span class="ic c3"><svg><use href="#i-user"/></svg></span>Comptes</a>
+          <a><span class="ic c5"><svg><use href="#i-bell"/></svg></span>Notifications</a>
+          <a><span class="ic c4"><svg><use href="#i-plug"/></svg></span>Agent</a>
+          <a data-p="ma"><span class="ic c2"><svg><use href="#i-app"/></svg></span>MAiLS</a>
+        </nav>
+        <div class="page" id="pages">
+          <div data-page="ap">
+            <h3>Apparence</h3>
+            <div class="card">
+              <div class="row"><div class="l">Thème</div><div class="seg"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div></div>
+              <div class="row"><div class="l">Disposition<span>Auto : liste au-dessus dans une fenêtre plus haute que large (⌥⌘O)</span></div><div class="seg"><span class="on">Auto</span><span>Classique</span><span>Verticale</span></div></div>
+              <div class="row"><div class="l">Taille des icônes</div><div class="seg"><span>Normale</span><span>Grande</span><span class="on">Très grande</span></div></div>
+              <div class="row"><div class="l">Regrouper en conversations</div><div class="sw on"></div></div>
+              <div class="row"><div class="l">Fond des messages<span>À l'écran seulement : l'impression reste en blanc</span></div><div class="seg"><span>Blanc</span><span class="on">Crème</span><span>Beige</span></div></div>
+            </div>
+          </div>
+          <div data-page="co" hidden>
+            <h3>Couleurs</h3>
+            <div class="card">
+              <div class="row"><div class="l">Jeu de couleurs</div><div class="seg"><span class="on">Doux</span><span>Mat</span><span>Sobre</span></div></div>
+              <div class="row"><div class="l">Régler zone par zone</div><div class="sw"></div></div>
+              <div class="row"><div class="l">Message sélectionné</div><div class="dotsC"><i style="background:#9CC3F0"></i><i style="background:#ACD6B4"></i><i style="background:#BCB9EC"></i><i class="on" style="background:#EFBFA2"></i><i style="background:#E8C996"></i></div></div>
+              <div class="row"><div class="l">Fond de la colonne de gauche</div><div class="dotsC"><i style="background:var(--ctl)"></i><i class="on" style="background:#9CC3F0"></i><i style="background:#ACD6B4"></i><i style="background:#BCB9EC"></i></div></div>
+              <div class="row"><div class="l">Intensité de la teinte</div><span class="pop" style="padding-right:12px">32 %</span></div>
+            </div>
+          </div>
+          <div data-page="en" hidden>
+            <h3>Envoi</h3>
+            <div class="card">
+              <div class="row"><div class="l">Délai pour annuler un envoi</div><div class="seg"><span>Aucun</span><span class="on">10 s</span><span>20 s</span><span>30 s</span></div></div>
+              <div class="row"><div class="l">Avertir si une pièce jointe semble oubliée</div><div class="sw on"></div></div>
+              <div class="row"><div class="l">Message cité dans les réponses</div><div class="seg"><span class="on">Carte</span><span>En relief</span><span>Extraits</span></div></div>
+            </div>
+            <div class="group">Mise en page</div>
+            <div class="card">
+              <div class="row"><div class="l">Petite barre sur la sélection</div><div class="sw"></div></div>
+              <div class="row"><div class="l">Police</div><span class="pop">Système</span></div>
+              <div class="row"><div class="l">Taille</div><span class="pop">14</span></div>
+            </div>
+          </div>
+          <div data-page="ma" hidden>
+            <h3>MAiLS</h3>
+            <div class="card">
+              <div class="row"><div class="l">Application par défaut pour les e-mails<span>Aujourd'hui : MAiLS</span></div><span class="btn">Choisir MAiLS…</span></div>
+              <div class="row"><div class="l">Pastille des non-lus quand MAiLS est quittée</div><div class="sw"></div></div>
+            </div>
+            <div class="group">Mises à jour</div>
+            <div class="card">
+              <div class="row"><div class="l">Rechercher automatiquement<span>Version installée : 1.4.4</span></div><div class="sw on"></div></div>
+              <div class="row"><div class="l"></div><span class="btn">Rechercher maintenant</span></div>
+            </div>
+          </div>
+          <p class="foot">Cliquez Apparence, Couleurs, Envoi ou MAiLS dans la colonne.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section>
+    <h2>B · L'essentiel, le reste replié</h2>
+    <p class="note">Une seule page avec les réglages qu'on change vraiment. Tout le reste est rangé en sections repliées, qu'on ouvre au besoin. Plus rien ne défile tant qu'on n'ouvre pas une section.</p>
+    <div class="win">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>Réglages</b><span class="dim">620 × 540</span></div>
+      <div class="b">
+        <div class="group" style="margin-top:0">L'essentiel</div>
+        <div class="card">
+          <div class="row"><div class="l">Thème</div><div class="seg"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div></div>
+          <div class="row"><div class="l">Disposition</div><div class="seg"><span class="on">Auto</span><span>Classique</span><span>Verticale</span></div></div>
+          <div class="row"><div class="l">Fond des messages</div><div class="seg"><span>Blanc</span><span class="on">Crème</span><span>Beige</span></div></div>
+          <div class="row"><div class="l">Délai pour annuler un envoi</div><div class="seg"><span>Aucun</span><span class="on">10 s</span><span>20 s</span></div></div>
+          <div class="row"><div class="l">Prévenir à l'arrivée d'un message</div><div class="sw on"></div></div>
+        </div>
+        <div class="group">Plus de réglages</div>
+        <div class="acc"><div class="h"><span class="ic c2"><svg><use href="#i-pal"/></svg></span>Couleurs<small>Doux · pêche</small><span class="chev"></span></div></div>
+        <div class="acc"><div class="h"><span class="ic c1"><svg><use href="#i-send"/></svg></span>Écriture et envoi<small>6 réglages</small><span class="chev"></span></div></div>
+        <div class="acc"><div class="h"><span class="ic c6"><svg><use href="#i-shield"/></svg></span>Filtrage et expéditeurs bloqués<small>12 bloqués</small><span class="chev"></span></div></div>
+        <div class="acc"><div class="h"><span class="ic c3"><svg><use href="#i-user"/></svg></span>Comptes, modes, agent<small>2 comptes</small><span class="chev"></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section>
+    <h2>C · Barre d'icônes</h2>
+    <p class="note">Le modèle des réglages d'Apple Mail : une rangée d'icônes avec leur nom, regroupée en sept pages au lieu de dix. La fenêtre prend la hauteur de la page affichée, sans jamais dépasser 560 points.</p>
+    <div class="win">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>Apparence</b><span class="dim">700 × 500</span></div>
+      <div class="tb">
+        <a class="on"><span class="ic c1"><svg><use href="#i-eye"/></svg></span>Apparence</a>
+        <a><span class="ic c1"><svg><use href="#i-send"/></svg></span>Écriture</a>
+        <a><span class="ic c5"><svg><use href="#i-flag"/></svg></span>Étiquettes</a>
+        <a><span class="ic c6"><svg><use href="#i-shield"/></svg></span>Filtrage</a>
+        <a><span class="ic c3"><svg><use href="#i-user"/></svg></span>Comptes</a>
+        <a><span class="ic c5"><svg><use href="#i-bell"/></svg></span>Alertes</a>
+        <a><span class="ic c4"><svg><use href="#i-plug"/></svg></span>Avancé</a>
+      </div>
+      <div class="c">
+        <div class="card">
+          <div class="row"><div class="l">Thème</div><div class="seg"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div></div>
+          <div class="row"><div class="l">Disposition</div><div class="seg"><span class="on">Auto</span><span>Classique</span><span>Verticale</span></div></div>
+          <div class="row"><div class="l">Taille des icônes</div><div class="seg"><span>Normale</span><span>Grande</span><span class="on">Très grande</span></div></div>
+          <div class="row"><div class="l">Fond des messages</div><div class="seg"><span>Blanc</span><span class="on">Crème</span><span>Beige</span></div></div>
+        </div>
+        <div class="group">Couleurs</div>
+        <div class="card">
+          <div class="row"><div class="l">Jeu de couleurs</div><div class="seg"><span class="on">Doux</span><span>Mat</span><span>Sobre</span></div></div>
+          <div class="row"><div class="l">Message sélectionné</div><div class="dotsC"><i style="background:#9CC3F0"></i><i style="background:#ACD6B4"></i><i class="on" style="background:#EFBFA2"></i><i style="background:#E8C996"></i></div></div>
+          <div class="row"><div class="l">Fond de la colonne de gauche</div><div class="dotsC"><i style="background:var(--ctl)"></i><i class="on" style="background:#9CC3F0"></i><i style="background:#ACD6B4"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer class="choix">
+  <b>Ma recommandation : A.</b> C'est la piste qui allège le plus sans rien cacher. Chaque page est courte, la colonne montre d'un coup d'œil où se trouve chaque réglage, et la fenêtre fait moins de la moitié de sa taille actuelle. B est la plus légère à l'ouverture, mais elle cache des réglages dans des sections repliées. C suit le modèle d'Apple Mail, avec moins de place pour sept noms d'onglets dans quatre langues.<br>
+  Pour toutes les pistes : textes d'aide en une ligne sous le libellé, pas de grands aplats, et la fenêtre s'ouvre centrée sur celle de MAiLS.
+</footer>
+<script>
+document.querySelectorAll('#nav a[data-p]').forEach(a=>a.onclick=()=>{
+  document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('on'));a.classList.add('on');
+  document.querySelectorAll('#pages [data-page]').forEach(p=>p.hidden=p.dataset.page!==a.dataset.p);
+});
+</script>
+</body>
+</html>

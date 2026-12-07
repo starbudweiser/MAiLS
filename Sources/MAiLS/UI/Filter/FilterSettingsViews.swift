@@ -190,9 +190,9 @@ struct BlockedSendersTab: View {
                 TextField(model.blockedSenders.count > 1 ? L("filter.blocked.search", model.blockedSenders.count) : L("toolbar.search"), text: $search)
                     .modifier(CapsuleField(height: 34, focused: searchFocused))
                     .focused($searchFocused)
-                Button { adding.toggle() } label: { Label(L("filter.entry.add"), systemImage: "plus") }.buttonStyle(FlatButtonStyle())
+                Button { adding.toggle() } label: { Label(L("filter.entry.add"), systemImage: "plus") }.buttonStyle(FlatButtonStyle()).fixedSize()
                 Button { chooseBlockList() } label: { Label(L("filter.blocked.import"), systemImage: "square.and.arrow.down") }
-                    .buttonStyle(FlatButtonStyle())
+                    .buttonStyle(FlatButtonStyle()).fixedSize()
             }
             if adding { AddressEntry { model.addBlocked($0) } }
             if let message { Text(message).font(Theme.font(12)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true) }

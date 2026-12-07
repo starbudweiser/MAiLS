@@ -7,7 +7,8 @@ struct LabelSoundSettingsTab: View {
     @State private var names: [FlagLabel: String] = Dictionary(uniqueKeysWithValues: FlagLabel.allCases.map { ($0, LabelNames.name($0)) })
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        // Une colonne : la page tient dans la fenêtre de réglages de 760 pt (maquette `reglages.html`).
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 title(L("label.settings"))
                 VStack(spacing: 0) {

@@ -1193,3 +1193,9 @@
 "settings.quote.folded" = "Tarjeta plegada";
 "settings.quote.shown" = "En relieve";
 "settings.quote.excerpts" = "Extractos";
+
+"settings.side.reading" = "Lectura";
+"settings.side.writing" = "Escritura";
+"settings.side.sorting" = "Orden y seguridad";
+"settings.side.system" = "Sistema";
+"colors.paper.help" = "Solo en pantalla: la impresión sigue en blanco";

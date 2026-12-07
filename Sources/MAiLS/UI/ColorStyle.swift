@@ -194,7 +194,7 @@ extension EnvironmentValues {
     @Entry var colorZone: ColorZone = .interface
 }
 
-/// Réglages › Général : les couleurs.
+/// Réglages › Couleurs.
 struct ColorSettingsRows: View {
     @State private var prefs = ColorPrefs.shared
 
@@ -215,11 +215,6 @@ struct ColorSettingsRows: View {
             }
             separator
             line(L("colors.selection")) { selectionPicker }
-            separator
-            line(L("colors.paper")) {
-                Segmented(options: PaperChoice.allCases, selection: prefs.paper,
-                          label: { L("colors.paper.\($0.rawValue)") }, onSelect: { prefs.paper = $0 })
-            }
             separator
             line(L("colors.sidebarTint")) { sidebarPicker }
             if prefs.sidebarTint != nil {

@@ -1193,3 +1193,9 @@
 "settings.quote.folded" = "Collapsed card";
 "settings.quote.shown" = "Shown";
 "settings.quote.excerpts" = "Excerpts";
+
+"settings.side.reading" = "Reading";
+"settings.side.writing" = "Writing";
+"settings.side.sorting" = "Sorting and safety";
+"settings.side.system" = "System";
+"colors.paper.help" = "On screen only: printing stays white";

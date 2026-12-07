@@ -1193,3 +1193,9 @@
 "settings.quote.folded" = "Carte repliée";
 "settings.quote.shown" = "En relief";
 "settings.quote.excerpts" = "Extraits";
+
+"settings.side.reading" = "Lecture";
+"settings.side.writing" = "Écriture";
+"settings.side.sorting" = "Tri et sécurité";
+"settings.side.system" = "Système";
+"colors.paper.help" = "À l'écran seulement : l'impression reste en blanc";

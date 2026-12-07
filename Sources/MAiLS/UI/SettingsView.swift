@@ -1,73 +1,179 @@
 import MAiLSCore
 import SwiftUI
 
-/// Réglages (⌘,) : sept onglets.
+/// Réglages (⌘,), maquette `maquettes/reglages.html`, A : une colonne de douze pages courtes en quatre familles,
+/// dans une fenêtre de 760 × 540.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    private enum Tab: String, CaseIterable { case general, modes, accounts, sending, labels, filtering, blocked, sorting, notifications, agent }
-    @State private var tab = Tab.general
+    enum Page: String, CaseIterable {
+        case appearance, colors, modes, sending, labels, filtering, blocked, sorting, accounts, notifications, agent, app
+
+        var title: String {
+            switch self {
+            case .appearance: L("appearance.title")
+            case .colors: L("colors.title")
+            case .app: Brand.name
+            default: L("settings.tab.\(rawValue)")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .appearance: "eye"
+            case .colors: "paintpalette"
+            case .modes: "square.grid.2x2"
+            case .sending: "paperplane"
+            case .labels: "flag"
+            case .filtering: "shield"
+            case .blocked: "nosign"
+            case .sorting: "line.3.horizontal.decrease"
+            case .accounts: "person"
+            case .notifications: "bell"
+            case .agent: "powerplug"
+            case .app: "macwindow"
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .appearance, .sending: Theme.blue
+            case .colors, .app: Theme.orange
+            case .modes, .agent: Theme.indigo
+            case .labels, .notifications: Theme.palette[4]
+            case .filtering, .blocked: Theme.red
+            case .sorting, .accounts: Theme.green
+            }
+        }
+    }
+
+    /// Les quatre familles de la colonne.
+    private static let families: [(title: String, pages: [Page])] = [
+        ("settings.side.reading", [.appearance, .colors, .modes]),
+        ("settings.side.writing", [.sending, .labels]),
+        ("settings.side.sorting", [.filtering, .blocked, .sorting]),
+        ("settings.side.system", [.accounts, .notifications, .agent, .app]),
+    ]
+
+    @State private var page = Page.appearance
     @State private var appearance = Appearance.saved
     @State private var updater = Updater.shared
     @State private var auto = Updater.shared.autoCheck
 
     var body: some View {
-        VStack(spacing: 8) {
-            Segmented(options: Tab.allCases, selection: tab, label: { L("settings.tab.\($0.rawValue)") }, onSelect: { tab = $0 })
-            switch tab {
-            case .general: general
-            case .modes: ModeSettingsTab()
-            case .accounts: AccountsSettingsTab()
-            case .sending: SendingSettingsTab()
-            case .labels: LabelSoundSettingsTab()
-            case .filtering: FilterSettingsTab()
-            case .blocked: BlockedSendersTab()
-            case .sorting: SortingSettingsTab()
-            case .notifications: NotificationSettingsTab()
-            case .agent: AgentSettingsTab()
+        HStack(spacing: 0) {
+            sidebar
+            Rectangle().fill(Theme.separator).frame(width: 0.5)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(branded: page.title).font(Theme.font(17, .bold)).foregroundStyle(Theme.textStrong).padding(.bottom, 6)
+                    content
+                }
+                .padding(.horizontal, 22).padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .id(page)
         }
-        .padding(20)
-        .frame(width: 920, alignment: .top)
+        .frame(width: 760, height: 540)
         .font(Theme.font(13))
         .foregroundStyle(Theme.text)
         .background(Theme.bg)
     }
 
-    private var general: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            group(L("appearance.title")) {
-                row {
-                    Text(L("appearance.theme"))
-                    Spacer()
-                    Segmented(options: Appearance.allCases, selection: appearance, label: { $0.label }, onSelect: { appearance = $0; $0.apply() })
-                }
-                divider
-                row {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("layout.title"))
-                        Text(L("layout.help")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(Self.families, id: \.title) { family in
+                Text(L(family.title)).font(Theme.font(10.5, .semibold)).foregroundStyle(Theme.textMuted)
+                    .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 3)
+                ForEach(family.pages, id: \.self) { item in
+                    Button { page = item } label: {
+                        HStack(spacing: 9) {
+                            Tile(symbol: item.symbol, color: item.color, size: 20, meaningful: true, maxSize: 22)
+                            Text(branded: item.title).font(Theme.font(12.5, page == item ? .semibold : .regular))
+                                .foregroundStyle(page == item ? Theme.textStrong : Theme.text).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 8).frame(height: 30)
+                        .background(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous).fill(page == item ? Theme.selected : .clear))
+                        .contentShape(Rectangle())
                     }
-                    Spacer()
-                    Segmented(options: LayoutChoice.allCases, selection: LayoutPrefs.shared.choice, label: { $0.label },
-                              onSelect: { LayoutPrefs.shared.choice = $0 })
-                }
-                divider
-                row {
-                    Text(L("icons.size"))
-                    Spacer()
-                    Segmented(options: IconSize.allCases, selection: IconPrefs.shared.size, label: { $0.label },
-                              onSelect: { IconPrefs.shared.size = $0 })
-                }
-                divider
-                row {
-                    Text(L("thread.group"))
-                    Spacer()
-                    Toggle(L("thread.group"), isOn: Binding(get: { model.groupThreads }, set: { model.groupThreads = $0 }))
-                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(page == item ? .isSelected : [])
                 }
             }
-            group(L("colors.title")) { ColorSettingsRows() }
-            group(L("default.group")) { DefaultClientRows() }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(width: 206)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.panel)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .appearance: appearanceRows
+        case .colors: VStack(spacing: 0) { ColorSettingsRows() }.surface(Theme.card, radius: Theme.R.panel)
+        case .modes: ModeSettingsTab()
+        case .sending: SendingSettingsTab()
+        case .labels: LabelSoundSettingsTab()
+        case .filtering: FilterSettingsTab()
+        case .blocked: BlockedSendersTab()
+        case .sorting: SortingSettingsTab()
+        case .accounts: AccountsSettingsTab()
+        case .notifications: NotificationSettingsTab()
+        case .agent: AgentSettingsTab()
+        case .app: appRows
+        }
+    }
+
+    private var appearanceRows: some View {
+        VStack(spacing: 0) {
+            row {
+                Text(L("appearance.theme"))
+                Spacer()
+                Segmented(options: Appearance.allCases, selection: appearance, label: { $0.label }, onSelect: { appearance = $0; $0.apply() })
+            }
+            divider
+            row {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("layout.title"))
+                    Text(L("layout.help")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Segmented(options: LayoutChoice.allCases, selection: LayoutPrefs.shared.choice, label: { $0.label },
+                          onSelect: { LayoutPrefs.shared.choice = $0 })
+            }
+            divider
+            row {
+                Text(L("icons.size"))
+                Spacer()
+                Segmented(options: IconSize.allCases, selection: IconPrefs.shared.size, label: { $0.label },
+                          onSelect: { IconPrefs.shared.size = $0 })
+            }
+            divider
+            row {
+                Text(L("thread.group"))
+                Spacer()
+                Toggle(L("thread.group"), isOn: Binding(get: { model.groupThreads }, set: { model.groupThreads = $0 }))
+                    .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
+            }
+            divider
+            row {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("colors.paper"))
+                    Text(L("colors.paper.help")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Segmented(options: PaperChoice.allCases, selection: ColorPrefs.shared.paper, label: { L("colors.paper.\($0.rawValue)") },
+                          onSelect: { ColorPrefs.shared.paper = $0 })
+            }
+        }
+        .surface(Theme.card, radius: Theme.R.panel)
+    }
+
+    /// Page « MAiLS » : client par défaut, pastille quand l'appli est quittée, mises à jour.
+    private var appRows: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) { DefaultClientRows() }.surface(Theme.card, radius: Theme.R.panel)
             group(L("badge.group")) { badgeRows }
             group(L("upd.title")) {
                 row {

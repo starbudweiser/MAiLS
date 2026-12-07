@@ -1193,3 +1193,9 @@
 "settings.quote.folded" = "Scheda compressa";
 "settings.quote.shown" = "In rilievo";
 "settings.quote.excerpts" = "Estratti";
+
+"settings.side.reading" = "Lettura";
+"settings.side.writing" = "Scrittura";
+"settings.side.sorting" = "Ordine e sicurezza";
+"settings.side.system" = "Sistema";
+"colors.paper.help" = "Solo sullo schermo: la stampa resta bianca";
