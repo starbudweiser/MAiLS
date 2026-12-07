@@ -50,7 +50,7 @@ struct ComposeSheet: View {
                 footer
             }
             // Pendant un dépôt, le contenu se floute derrière l'invitation (demandé par Stéphan le 06/12/2026).
-            .blur(radius: dropping ? 3 : 0)
+            .blur(radius: dropping ? 1.5 : 0)
             .animation(.easeOut(duration: 0.15), value: dropping)
             .padding(12)
             .frame(width: 640)
