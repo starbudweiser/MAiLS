@@ -89,6 +89,11 @@ struct ComposeToolsTests {
         #expect(out == ##"<td bgcolor="#ECE8DE"><p style="background:#F7F1E3">"##)
     }
 
+    @Test func hexaAvecOpacite() {
+        let out = PaperTint.apply(##"<a style="background-color:#ffff"><b style="background:#FFFFFFFF"><i style="background:#fff8"><u style="background:#ffffff80">"##, paper: "#F7F1E3")
+        #expect(out == ##"<a style="background-color:#F7F1E3"><b style="background:#F7F1E3"><i style="background:#fff8"><u style="background:#ffffff80">"##)
+    }
+
     @Test func presqueBlancTeinte() {
         #expect(PaperTint.apply(##"<td style="background:#FDFDFD">"##, paper: "#ECE3D0") == ##"<td style="background:#EAE1CE">"##)
     }

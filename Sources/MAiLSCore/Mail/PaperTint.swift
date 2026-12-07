@@ -7,7 +7,7 @@ public enum PaperTint {
     /// `background-color` (styles en ligne et feuilles `<style>`). Les autres couleurs, le texte et les images ne changent pas.
     public static func apply(_ html: String, paper: String) -> String {
         var out = replace(in: html, pattern: #"(?i)(\bbgcolor\s*=\s*["']?)([#a-z0-9(),.\s]+?)(?=["'\s>])"#, paper: paper)
-        out = replace(in: out, pattern: #"(?i)(\bbackground(?:-color)?\s*:[^;"'}<]*?)(#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|\b(?:white|snow|ghostwhite|whitesmoke|aliceblue)\b|rgba?\([^)]*\))"#, paper: paper)
+        out = replace(in: out, pattern: #"(?i)(\bbackground(?:-color)?\s*:[^;"'}<]*?)(#[0-9a-f]{8}\b|#[0-9a-f]{6}\b|#[0-9a-f]{4}\b|#[0-9a-f]{3}\b|\b(?:white|snow|ghostwhite|whitesmoke|aliceblue)\b|rgba?\([^)]*\))"#, paper: paper)
         return out
     }
 
@@ -19,7 +19,12 @@ public enum PaperTint {
         var channels: [Int]?
         if let hex = named[v] ?? (v.hasPrefix("#") ? v : nil) {
             var digits = String(hex.dropFirst())
-            if digits.count == 3 { digits = digits.map { "\($0)\($0)" }.joined() }
+            // #rgb, #rgba, #rrggbb, #rrggbbaa : une couleur avec transparence n'est pas un fond plein.
+            if digits.count == 3 || digits.count == 4 { digits = digits.map { "\($0)\($0)" }.joined() }
+            if digits.count == 8 {
+                guard digits.hasSuffix("ff") else { return nil }
+                digits = String(digits.prefix(6))
+            }
             if digits.count == 6, let n = Int(digits, radix: 16) { channels = [(n >> 16) & 0xFF, (n >> 8) & 0xFF, n & 0xFF] }
         } else if v.hasPrefix("rgb"), let open = v.firstIndex(of: "("), let close = v.lastIndex(of: ")") {
             let parts = v[v.index(after: open)..<close].split(separator: ",").map(String.init)
