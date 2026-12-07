@@ -146,7 +146,7 @@ private struct UnifiedRow: View {
             }
             .padding(.horizontal, 10)
             .frame(height: IconPrefs.shared.size.row)
-            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .rounded(selected ? ColorPrefs.shared.sidebarSelected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }
@@ -209,7 +209,7 @@ private struct OutboxRow: View {
             }
             .padding(.horizontal, 10)
             .frame(height: IconPrefs.shared.size.row)
-            .rounded(model.compose.outboxShown ? Theme.selected : .clear, radius: Theme.R.row)
+            .rounded(model.compose.outboxShown ? ColorPrefs.shared.sidebarSelected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }
@@ -240,7 +240,7 @@ private struct AttachmentsRow: View {
             }
             .padding(.horizontal, 10)
             .frame(height: IconPrefs.shared.size.row)
-            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .rounded(selected ? ColorPrefs.shared.sidebarSelected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }
@@ -265,7 +265,7 @@ private struct BoxRow: View {
             }
             .padding(.horizontal, 10)
             .frame(height: IconPrefs.shared.size.row)
-            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .rounded(selected ? ColorPrefs.shared.sidebarSelected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }
@@ -492,7 +492,7 @@ private struct RowChrome: ViewModifier {
             .frame(height: height ?? IconPrefs.shared.size.row)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .rounded(selected ? Theme.selected : (hovering ? Theme.selected.opacity(0.55) : .clear), radius: Theme.R.row)
+            .rounded(selected ? ColorPrefs.shared.sidebarSelected : (hovering ? ColorPrefs.shared.sidebarSelected.opacity(0.55) : .clear), radius: Theme.R.row)
             .padding(.horizontal, 10)
     }
 }

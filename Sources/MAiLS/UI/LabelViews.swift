@@ -56,7 +56,7 @@ struct LabelRows: View {
             }
             .padding(.horizontal, 10)
             .frame(height: IconPrefs.shared.size.row)
-            .rounded(selected ? Theme.selected : .clear, radius: Theme.R.row)
+            .rounded(selected ? ColorPrefs.shared.sidebarSelected : .clear, radius: Theme.R.row)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }

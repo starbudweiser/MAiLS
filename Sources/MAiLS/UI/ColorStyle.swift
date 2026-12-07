@@ -104,6 +104,14 @@ enum SelectionTint: String, CaseIterable {
     var label: String { L("colors.selection.\(rawValue)") }
 
     /// Voile léger sur la colonne de gauche : une teinte, pas un aplat (interfaces reposantes).
+    /// Ligne choisie sur une colonne teintée : la même teinte, plus soutenue (le gris neutre jurerait).
+    var chosenRow: Color {
+        let c = codes
+        return Color(nsColor: NSColor(name: nil) { a in
+            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(0.34) : Theme.hex(c.dark).withAlphaComponent(0.62)
+        })
+    }
+
     /// `level` de 0 à 1 (réglage « Intensité ») ; 0,5 donne 21 % en sombre et 58 % en sable.
     func wash(level: Double) -> Color {
         let c = codes
@@ -155,6 +163,9 @@ final class ColorPrefs {
     var sidebarTintLevel = UserDefaults.standard.object(forKey: "colors.sidebarTintLevel") as? Double ?? 0.5 {
         didSet { UserDefaults.standard.set(sidebarTintLevel, forKey: "colors.sidebarTintLevel") }
     }
+
+    /// Fond de la ligne choisie dans la colonne de gauche.
+    var sidebarSelected: Color { sidebarTint?.chosenRow ?? Theme.selected }
 
     /// Change à chaque réglage : la liste (AppKit) se redessine.
     var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
