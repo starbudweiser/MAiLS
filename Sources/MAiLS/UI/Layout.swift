@@ -15,6 +15,10 @@ final class LayoutPrefs {
     var choice = UserDefaults.standard.string(forKey: "layout").flatMap(LayoutChoice.init) ?? .auto {
         didSet { UserDefaults.standard.set(choice.rawValue, forKey: "layout") }
     }
+    /// Fenêtre en plein écran : macOS masque les boutons de fenêtre, leur place n'est plus réservée.
+    var fullScreen = false
+    /// Place laissée aux boutons de fenêtre devant un titre (0 en plein écran).
+    func lightsRoom(_ width: CGFloat) -> CGFloat { fullScreen ? 0 : width }
     /// Taille de la fenêtre, tenue par `RootView`.
     var window = CGSize(width: 1200, height: 800)
 

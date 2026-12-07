@@ -10,8 +10,9 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                // Le nom sur l'axe des boutons de fenêtre (centre à 31 px du haut), 20 px après le bouton vert.
-                AppName().padding(.leading, 84)
+                // Le nom sur l'axe des boutons de fenêtre (centre à 31 px du haut), 20 px après le bouton vert ;
+                // en plein écran, sans boutons, aligné sur les icônes des dossiers.
+                AppName().padding(.leading, 8 + LayoutPrefs.shared.lightsRoom(76))
                 Spacer()
                 IconButton(symbol: "sidebar.left", label: L("sidebar.hide"), size: 30, radius: Theme.R.button, fill: nil) { model.toggleSidebar() }
             }

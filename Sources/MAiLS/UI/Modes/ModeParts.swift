@@ -180,7 +180,7 @@ struct ModeRoot: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 // Place des boutons de fenêtre.
-                Color.clear.frame(width: 70, height: 1)
+                Color.clear.frame(width: LayoutPrefs.shared.lightsRoom(70), height: 1)
                 AppName()
                 ModeSwitcher().padding(.leading, 8)
                 Button { model.modes.explaining = model.modes.current } label: { Text(verbatim: "?") }

@@ -39,6 +39,11 @@ struct WindowConfigurator: NSViewRepresentable {
                          NSWindow.didExitFullScreenNotification] {
                 center.addObserver(self, selector: #selector(windowChanged), name: name, object: window)
             }
+            for name in [NSWindow.willEnterFullScreenNotification, NSWindow.didEnterFullScreenNotification,
+                         NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification] {
+                center.addObserver(self, selector: #selector(fullScreenChanged(_:)), name: name, object: window)
+            }
+            LayoutPrefs.shared.fullScreen = window.styleMask.contains(.fullScreen)
             // Fin d'un redimensionnement à la souris, ou changement d'un coup (bouton vert, menu Fenêtre).
             for name in [NSWindow.didEndLiveResizeNotification, NSWindow.didResizeNotification] {
                 center.addObserver(self, selector: #selector(saveSize), name: name, object: window)
@@ -70,6 +75,12 @@ struct WindowConfigurator: NSViewRepresentable {
         @objc private func saveSize() {
             guard let window, !window.inLiveResize, !window.styleMask.contains(.fullScreen) else { return }
             UserDefaults.standard.set(NSStringFromSize(window.contentRect(forFrameRect: window.frame).size), forKey: Self.sizeKey)
+        }
+
+        /// Les titres reprennent la place des boutons dès l'entrée en plein écran, et la rendent dès la sortie.
+        @objc private func fullScreenChanged(_ note: Notification) {
+            let entering = note.name == NSWindow.willEnterFullScreenNotification || note.name == NSWindow.didEnterFullScreenNotification
+            if LayoutPrefs.shared.fullScreen != entering { LayoutPrefs.shared.fullScreen = entering }
         }
 
         @objc private func windowChanged() {

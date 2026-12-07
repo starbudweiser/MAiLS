@@ -112,7 +112,7 @@ struct RootView: View {
                 .accessibilityHidden(hidden)
                 .disabled(hidden)
             VStack(spacing: Theme.M.margin) {
-                ToolbarRow().padding(.leading, hidden ? 88 : 0)
+                ToolbarRow().padding(.leading, hidden ? LayoutPrefs.shared.lightsRoom(88) : 0)
                 if model.showsOutbox { OutboxView() } else if model.attachmentsShown { AttachmentsBox() } else { ContentCard() }
             }
             .padding(.leading, leading)
@@ -130,7 +130,7 @@ private struct ToolbarRow: View {
     /// Disposition verticale dans une fenêtre étroite : « Écrire », Signatures en tuile seule, recherche plus courte.
     private var compact: Bool {
         let layout = LayoutPrefs.shared
-        let leading = model.sidebarHidden ? Theme.M.margin + 88 : Theme.M.margin * 2 + Theme.M.panelWidth
+        let leading = model.sidebarHidden ? Theme.M.margin + LayoutPrefs.shared.lightsRoom(88) : Theme.M.margin * 2 + Theme.M.panelWidth
         return layout.vertical && layout.window.width - leading - Theme.M.margin < LayoutPrefs.compactToolbar
     }
 
