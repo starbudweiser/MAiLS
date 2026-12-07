@@ -56,9 +56,13 @@ enum AutoLayout {
                 if out.last.map({ !$0.text.isEmpty }) ?? false { out.append(RichParagraph()) }
                 continue
             }
-            guard let style = byLine[index], let kind = RichParagraph.Kind(rawValue: style.kind) else {
+            guard let style = byLine[index], var kind = RichParagraph.Kind(rawValue: style.kind) else {
                 out.append(RichText.autoKinds(raw).first ?? RichParagraph(runs: [RichRun(raw)]))
                 continue
+            }
+            // Ligne numérotée : titre ou élément de liste, ce sont les règles qui tranchent (le modèle s'y trompe).
+            if RichText.numberedContent(line) != nil {
+                kind = RichText.numberedIsHeading(lines, at: index) ? .subtitle : .numbered
             }
             var text = raw
             if kind == .bullet { text = RichText.bulletContent(line) ?? line }

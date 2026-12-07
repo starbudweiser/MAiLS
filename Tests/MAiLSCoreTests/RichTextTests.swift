@@ -67,4 +67,16 @@ struct RichTextTests {
         #expect(out.runs.map(\.bold) == [false, true, false])
         #expect(out.runs[1].text == "nuancier numérique")
     }
+
+    @Test func titresNumerotes() {
+        let mail = ["Bonjour Julie,", "", "1. Vos fils à broder", "L'application choisit le fil le plus proche.", "- La marque", "",
+                    "2. Le nuancier", "Il suit chaque couleur.", "", "Étapes :", "1. Ouvrir", "2. Choisir", "3. Broder"]
+        #expect(RichText.numberedIsHeading(mail, at: 2))
+        #expect(RichText.numberedIsHeading(mail, at: 6))
+        #expect(!RichText.numberedIsHeading(mail, at: 10))
+        #expect(!RichText.numberedIsHeading(mail, at: 12))  // dernière ligne : rien ne suit
+        let kinds = RichText.autoKinds(mail.joined(separator: "\n")).map(\.kind)
+        #expect(kinds.filter { $0 == .subtitle }.count == 2)
+        #expect(kinds.filter { $0 == .numbered }.count == 3)
+    }
 }

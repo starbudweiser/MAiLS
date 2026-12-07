@@ -191,8 +191,7 @@ public enum RichText {
             if let rest = bulletContent(line) {
                 out.append(RichParagraph(.bullet, runs: [RichRun(rest)]))
             } else if let rest = numberedContent(line) {
-                // « 1. Vos fils » suivi d'un paragraphe : c'est un titre, pas une liste.
-                if isHeadingLike(line), let next, bulletContent(next) == nil, numberedContent(next) == nil {
+                if numberedIsHeading(lines, at: i) {
                     out.append(RichParagraph(.subtitle, runs: [RichRun(line)]))
                 } else {
                     out.append(RichParagraph(.numbered, runs: [RichRun(rest)]))
@@ -207,6 +206,17 @@ public enum RichText {
         }
         while out.last?.text.isEmpty == true { out.removeLast() }
         return out
+    }
+
+    /// « 1. Vos fils à broder » suivi d'un paragraphe est un titre de section, pas un élément de liste : une ligne courte, sans
+    /// ponctuation finale, dont la ligne suivante n'est pas un autre élément de liste. Décidé ici, jamais par le modèle.
+    public static func numberedIsHeading(_ lines: [String], at index: Int) -> Bool {
+        guard lines.indices.contains(index) else { return false }
+        let line = lines[index].trimmingCharacters(in: .whitespaces)
+        guard numberedContent(line) != nil, isHeadingLike(line) else { return false }
+        guard let next = lines[(index + 1)...].first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })?
+            .trimmingCharacters(in: .whitespaces) else { return false }
+        return bulletContent(next) == nil && numberedContent(next) == nil
     }
 
     public static func bulletContent(_ line: String) -> String? {
