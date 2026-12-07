@@ -86,3 +86,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.3.0, publiée le 06/12/2026** (maquette `maquettes/priorites_sons.html`, B et Feutre) : étiquettes d’action (`Store/FlagLabel.swift`, `Store/MailStore+Labels.swift`, migration v15 `label_dues`, action `.label` envoyée en `\Flagged` + `$MailFlagBit0..2`), boîte « À traiter », suggestion prudente, touches F / ⇧F / ⌥F et ⌥⌘1 à 7 (`App/AppModel+Labels.swift`, `UI/LabelViews.swift`) ; sons fabriqués à la volée (`Sounds/SoundSynth.swift`, `App/Sounds.swift`) ; onglet Réglages › Étiquettes et sons (fenêtre élargie à 920 px). Pas essayés : les sons à l’oreille, la couleur sur l’iPhone, un vrai clavier AZERTY, le retour d’une échéance passée.
 
 **v1.3.1, publiée le 06/12/2026** : dans la liste, l’étiquette passe sur la ligne de l’objet (le nom garde toute sa largeur) ; pastilles de la barre du haut plafonnées à 32 px en très grandes icônes (`Tile.maxSize`).
+
+**v1.3.2, publiée le 07/12/2026** : un fichier glissé sur le texte ou sur l’aperçu de signature va aux pièces jointes (`RichTextView.acceptableDragTypes`, `PassiveWebView` sans dépôt). Pas essayé à l’écran depuis le Finder.
