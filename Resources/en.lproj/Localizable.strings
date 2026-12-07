@@ -1177,3 +1177,19 @@
 "colors.paper.white" = "White";
 "colors.paper.cream" = "Cream";
 "colors.paper.beige" = "Beige";
+
+"compose.quote.card" = "%1$@ · %2$@";
+"compose.quote.fold" = "Collapse";
+"compose.quote.unfold" = "Show";
+"compose.quote.all" = "Whole message";
+"compose.quote.less" = "Less";
+"compose.quote.remove" = "Remove the quote";
+"compose.excerpt.hint" = "Click a passage from %@ to quote it";
+"compose.excerpt.cite" = "Quote this passage";
+"compose.excerpt.by" = "%1$@, %2$@";
+"compose.excerpt.bubble" = "Quote and reply";
+"settings.quote" = "Quoted message in replies";
+"settings.quote.detail" = "How the message you reply to appears while you write.";
+"settings.quote.folded" = "Collapsed card";
+"settings.quote.shown" = "Shown";
+"settings.quote.excerpts" = "Excerpts";

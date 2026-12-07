@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Répondre : le message cité</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--card:#1c1c1f;--float:#2c2c31;--field:#1c1c1f;--sunk:#232327;--ctl:#ffffff17;--sep:#ffffff17;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0a84ff;--accSoft:#9CC3F02e;--accInk:#9CC3F0;--bar:#9CC3F0;--title:#EEB0AD;--green:#ACD6B4;--paper:#F7F1E3;--paperInk:#2b2619}
+body.clair{--bg:#ece3d0;--card:#f7f1e3;--float:#f7f1e3;--field:#fffaf0;--sunk:#efe7d4;--ctl:#e1d6bd;--sep:#d6c9ab;--strong:#1c180e;--t:#2b2619;--mut:#5c533d;--acc:#2f5f8f;--accSoft:#2f5f8f22;--accInk:#2f5f8f;--bar:#7FA6CF;--title:#B5524C;--green:#4F8A5B}
+body{background:var(--bg);color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px}
+.top{max-width:1560px;margin:0 auto 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--mut);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--t)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1560px;margin:auto}
+@media(max-width:1300px){.grid{grid-template-columns:1fr}}
+h2{font-size:13px;color:var(--strong);margin-bottom:4px}
+p.note{color:var(--mut);font-size:12px;margin-bottom:10px;line-height:1.5;min-height:54px}
+.panel{background:var(--float);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;height:720px;box-shadow:0 18px 50px #0006}
+.panel header{display:flex;align-items:center;gap:10px;padding:0 0 0 8px;height:30px}
+.panel header b{font-size:15px;color:var(--strong)}.panel header small{color:var(--mut);font-size:11px;margin-right:auto}
+.champs{background:var(--field);border-radius:8px}
+.ligne{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 12px}
+.ligne+.ligne{border-top:1px solid var(--sep)}
+.ligne label{width:46px;color:var(--mut);font-size:12px;flex:none}
+.jeton{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 3px;border-radius:12px;background:var(--ctl);font-size:12px}
+.jeton i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;background:#BCB9EC2e;color:#BCB9EC}
+.corps{flex:1;min-height:0;background:var(--field);border-radius:8px;padding:16px;line-height:1.6;font-size:13.5px;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.mine{color:var(--strong)}
+.caret{display:inline-block;width:1px;height:15px;background:var(--strong);vertical-align:middle}
+.sig{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--sunk);width:max-content;font-size:11.5px;color:var(--mut)}
+.sig b{display:block;color:var(--t);font-size:12.5px}
+.sig i{width:30px;height:30px;border-radius:6px;background:#E8C99644;display:block}
+/* Carte du message cité */
+.cite{border-radius:8px;background:var(--sunk);border-left:3px solid var(--bar);padding:10px 12px;font-size:12.5px;line-height:1.55}
+.cite .h{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:11.5px}
+.cite .h .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:8.5px;font-weight:700;background:#EFBFA233;color:#EFBFA2}
+.cite .h b{color:var(--t);font-weight:600}
+.cite .h .act{margin-left:auto;display:flex;gap:4px}
+.mini{height:24px;padding:0 8px;border-radius:6px;background:var(--ctl);font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--t);white-space:nowrap}
+.mini.ic{width:24px;padding:0;justify-content:center}
+.cite .apercu{color:var(--mut);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cite .doc{margin-top:8px;color:var(--t)}
+.cite .doc h4{font-size:13px;color:var(--title);margin:10px 0 2px}
+.cite .doc h3{font-size:14.5px;color:var(--title);margin:12px 0 2px}
+.cite .doc a{color:var(--accInk)}
+.cite .doc .g{color:var(--green);font-weight:600}
+.cite .fondu{position:relative;max-height:250px;overflow:hidden}
+.cite .fondu{border-bottom:1px dashed var(--sep);padding-bottom:6px}
+.plus{margin-top:6px;color:var(--accInk);font-size:11.5px;font-weight:600}
+/* Extraits (piste C) */
+.extrait{border-left:3px solid var(--bar);padding:2px 0 2px 10px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.extrait small{display:block;color:var(--mut);font-size:10.5px;margin-bottom:2px;opacity:.8}
+.reponse{color:var(--strong)}
+.foot{display:flex;gap:8px;align-items:center}
+.btn{height:32px;padding:0 14px;white-space:nowrap;border-radius:6px;background:var(--ctl);font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:var(--t)}
+.btn.pri{background:var(--accSoft);color:var(--accInk);margin-left:auto}
+/* Lecteur au-dessus (piste C) */
+.lect{background:var(--paper);color:var(--paperInk);border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.55;position:relative}
+.lect mark{background:#9CC3F066;color:inherit;border-radius:2px}
+.bulle{align-self:flex-end;margin-top:-4px;display:flex;gap:4px;background:var(--float);padding:4px;border-radius:8px;box-shadow:0 8px 24px #0006}
+.bulle span{height:26px;padding:0 10px;border-radius:6px;background:var(--accSoft);color:var(--accInk);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center}
+/* Rendu chez le destinataire */
+.recu{max-width:1560px;margin:22px auto 0}
+.recu .box{background:#fff;color:#222;border-radius:10px;padding:18px 22px;font:14px/1.5 -apple-system,sans-serif;max-width:760px}
+.recu blockquote{margin:14px 0 0;padding:4px 0 4px 14px;border-left:3px solid #9CB8D6;color:#444}
+.recu blockquote .q{color:#777;font-size:12.5px;margin-bottom:6px}
+.recu blockquote h4{color:#C0392B;margin:8px 0 2px;font-size:14px}
+.recu blockquote a{color:#1a5fb4}
+footer.choix{max-width:1560px;margin:18px auto 0;color:var(--mut);font-size:12px;line-height:1.7}
+footer.choix b{color:var(--t)}
+svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Répondre : le message cité, mieux intégré</h1>
+  <div class="seg"><button class="on" onclick="document.body.classList.remove('clair');this.classList.add('on');this.nextElementSibling.classList.remove('on')">Sombre</button><button onclick="document.body.classList.add('clair');this.classList.add('on');this.previousElementSibling.classList.remove('on')">Clair sable</button></div>
+</div>
+
+<div class="grid">
+  <!-- A -->
+  <section>
+    <h2>A · Carte repliée</h2>
+    <p class="note">La réponse commence sur une page nette. Le message cité est replié en une carte (auteur, date, deux lignes). Un clic la déplie avec sa mise en page d'origine. La signature reste au-dessus de la citation.</p>
+    <div class="panel">
+      <header><b>Nouveau message</b><small>Brouillon enregistré sur ce Mac</small></header>
+      <div class="champs">
+        <div class="ligne"><label>À</label><span class="jeton"><i>LM</i>Léa Moreau</span></div>
+        <div class="ligne"><label>Objet</label><b>Re: Vector Broidery Pro, première version d'essai</b></div>
+      </div>
+      <div class="corps">
+        <div class="mine">Bonjour Léa,<br><br>Petite précision sur l'installation : le module se télécharge une seule fois.<span class="caret"></span></div>
+        <div class="sig"><i></i><div><b>Stéphan</b>Vidéographiste · Photographe</div></div>
+        <div class="cite">
+          <div class="h"><span class="av">S</span><span><b>Stéphan</b> · lun. 7 déc. à 17:40</span>
+            <span class="act"><span class="mini"><svg viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5"/></svg>Afficher</span><span class="mini ic" title="Retirer la citation"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></span></span></div>
+          <div class="apercu">Bonjour Léa, voici la première version d'essai de Vector Broidery Pro. Le programme d'installation : tu peux le télécharger ici…</div>
+        </div>
+      </div>
+      <div class="foot"><span class="btn">Joindre…</span><span class="btn pri">Envoyer</span></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section>
+    <h2>B · Citation en relief</h2>
+    <p class="note">Le message cité reste visible, avec ses titres, ses couleurs et ses liens, dans un encadré en retrait marqué d'un filet. Au-delà de quelques lignes, il s'arrête net, avec un lien pour tout afficher. On peut écrire au-dessus, ou entre deux paragraphes cités.</p>
+    <div class="panel">
+      <header><b>Nouveau message</b><small>Brouillon enregistré sur ce Mac</small></header>
+      <div class="champs">
+        <div class="ligne"><label>À</label><span class="jeton"><i>LM</i>Léa Moreau</span></div>
+        <div class="ligne"><label>Objet</label><b>Re: Vector Broidery Pro, première version d'essai</b></div>
+      </div>
+      <div class="corps">
+        <div class="mine">Bonjour Léa,<br><br>Petite précision sur l'installation : le module se télécharge une seule fois.<span class="caret"></span></div>
+        <div class="sig"><i></i><div><b>Stéphan</b>Vidéographiste · Photographe</div></div>
+        <div class="cite">
+          <div class="h"><span class="av">S</span><span><b>Stéphan</b> a écrit, lun. 7 déc. à 17:40</span>
+            <span class="act"><span class="mini"><svg viewBox="0 0 12 12"><path d="M3 7.5 6 4.5 9 7.5"/></svg>Replier</span><span class="mini ic" title="Retirer la citation"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></span></span></div>
+          <div class="doc fondu">
+            Bonjour Léa,<br><br><b>Voici la première version d'essai de Vector Broidery Pro.</b>
+            <h4>Le programme d'installation</h4>Tu peux le télécharger ici : <a>drive.google.com/file/d/…/view</a><br>
+            Le fichier s'appelle « <span class="g">Vector Broidery Pro_2.1.0_x64-setup.exe</span> » et pèse 38 Mo.
+            <h3>L'installation</h3>
+            <h4>Double-cliquez sur le fichier téléchargé</h4>Windows va sans doute afficher « Windows a protégé votre ordinateur ». C'est normal pour une application faite sur mesure…
+          </div>
+          <div class="plus">Tout le message (12 paragraphes)</div>
+        </div>
+      </div>
+      <div class="foot"><span class="btn">Joindre…</span><span class="btn pri">Envoyer</span></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section>
+    <h2>C · Citer seulement l'essentiel</h2>
+    <p class="note">On sélectionne une phrase dans le message ouvert, puis « Citer et répondre ». Chaque extrait arrive avec sa réponse dessous, comme dans une conversation. Le reste du message n'est pas recopié. Cette piste se combine avec A ou B.</p>
+    <div class="panel">
+      <div class="lect">Merci pour l'envoi ! L'installation s'est bien passée.<br><br><mark>Le module de 148 Mo, je peux le copier depuis un autre poste ?</mark> L'atelier n'a pas toujours internet.<br><br>Et pour les fils, vous voulez le nuancier complet ou seulement nos références courantes ?</div>
+      <div class="bulle"><span>Citer et répondre</span></div>
+      <header><b>Nouveau message</b><small>2 extraits cités</small></header>
+      <div class="corps">
+        <div class="mine">Bonjour Léa,</div>
+        <div class="extrait"><small>Léa, mar. 8 déc. à 09:12</small>Le module de 148 Mo, je peux le copier depuis un autre poste ?</div>
+        <div class="reponse">Oui : copiez le dossier « Modules » et l'application le trouvera au lancement.</div>
+        <div class="extrait">Vous voulez le nuancier complet ou seulement nos références courantes ?</div>
+        <div class="reponse">Seulement les références courantes, ce sera plus rapide.<span class="caret"></span></div>
+      </div>
+      <div class="foot"><span class="btn">Joindre…</span><span class="btn pri">Envoyer</span></div>
+    </div>
+  </section>
+</div>
+
+<div class="recu">
+  <h2>Ce que reçoit le destinataire (A et B)</h2>
+  <p class="note" style="min-height:0">Envoi en HTML : la citation part en <code>blockquote type="cite"</code> avec la mise en page d'origine, ce qu'Apple Mail, Gmail et Outlook affichent comme une citation repliable. La version texte garde les « &gt; » habituels. Toujours en blanc, quel que soit le fond choisi à l'écran.</p>
+  <div class="box">
+    Bonjour Léa,<br><br>Petite précision sur l'installation : le module se télécharge une seule fois.<br><br>Stéphan
+    <blockquote>
+      <div class="q">Le lun. 7 déc. 2026 à 17:40, Stéphan a écrit :</div>
+      Bonjour Léa,<br><br><b>Voici la première version d'essai de Vector Broidery Pro.</b>
+      <h4>Le programme d'installation</h4>Tu peux le télécharger ici : <a>drive.google.com/file/d/…/view</a>
+    </blockquote>
+  </div>
+</div>
+
+<footer class="choix">
+  <b>Ma recommandation : A + C.</b> La carte repliée garde le panneau d'écriture net (aujourd'hui, la citation brute occupe tout l'espace). « Citer et répondre » permet de ne reprendre que ce qui compte. B convient si vous voulez toujours voir le message d'origine en écrivant.<br>
+  Pour toutes les pistes : citation avec sa mise en page d'origine (titres, couleurs, liens), filet bleu pastel, signature au-dessus de la citation, retrait de la citation en un clic. Le transfert (« Transférer ») garde le comportement actuel.
+</footer>
+</body>
+</html>

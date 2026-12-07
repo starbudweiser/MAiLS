@@ -36,6 +36,14 @@ extension Draft {
                 return OutgoingAttachment(filename: "signature-\(index + 1).\(ext)", mimeType: image.mimeType, data: image.png, contentID: image.contentID)
             }
         }
+        // Message cité à part : il part en citation HTML avec sa mise en page, après la signature.
+        let cited = quote.flatMap { $0.included ? $0 : nil }
+        if let cited {
+            var page = html.map { String($0.dropLast("</body></html>".count)) } ?? "<!doctype html><html><body>\(writtenPart)"
+            page += "<br>\(cited.blockquote)"
+            html = page + "</body></html>"
+            text += "\n\n\(cited.plainQuoted)"
+        }
         // Texte mis en forme sans signature : la version HTML part quand même.
         if html == nil, writtenHTML != nil {
             var page = "<!doctype html><html><body>\(writtenPart)"

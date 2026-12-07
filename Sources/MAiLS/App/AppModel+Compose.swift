@@ -37,6 +37,8 @@ final class ComposeState {
     var findWithReplace = false
     /// Avancé à chaque ⌘F / ⌥⌘F : le champ de recherche reprend le focus.
     var findTick = 0
+    /// Passage à citer dès que le panneau d'écriture est prêt (« Citer et répondre » sans réponse ouverte).
+    var pendingExcerpt: String?
     /// Mise en forme sous le curseur et commandes de l'éditeur.
     let format = FormatState()
 
@@ -128,14 +130,41 @@ extension AppModel {
     func answer(_ kind: Draft.Kind) {
         guard canAnswer, case .ready(let message, let summary) = reader else { return }
         let author = message.headers.from.map { $0.name ?? $0.email } ?? "?"
-        let date = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? 0))
+        let date = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? summary.sentAt))
             .formatted(date: .abbreviated, time: .shortened)
         let header = kind == .forward
             ? L("compose.quote.forward", author, date)
             : L("compose.quote.reply", date, author)
-        var draft = Draft.answering(message.headers, text: message.readingText, kind: kind, ownAddress: account?.emailAddress ?? "", quoteHeader: header)
+        // Réponse : le message cité reste à part, en carte (ou source des extraits) ; le transfert garde le texte repris.
+        let style = ComposeDefaults.quoteStyle
+        let quote = kind == .forward ? nil : QuotedMessage(
+            header: header, author: author, date: date, text: message.readingText,
+            originalHTML: message.hasHTML ? message.originalHTML : nil, included: style != .excerpts)
+        var draft = Draft.answering(message.headers, text: message.readingText, kind: kind, ownAddress: account?.emailAddress ?? "",
+                                    quoteHeader: header, quote: quote)
         draft.accountKey = account?.secretKey
         open(draft, key: "\(kind):\(message.headers.messageID ?? "\(messageFolderID ?? 0)/\(summary.uid)")")
+    }
+
+    /// « Citer et répondre » (maquette `citation.html`, C) : le passage va dans la réponse ouverte, ou en ouvre une.
+    func quoteExcerpt(_ text: String) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        if compose.draft != nil, let editor = compose.format.editor {
+            editor.insertExcerpt(clean, attribution: excerptAttribution)
+        } else {
+            compose.pendingExcerpt = clean
+            answer(.reply)
+        }
+    }
+
+    /// « Léa, 7 déc. 2026 à 17:40 », au-dessus du premier extrait.
+    var excerptAttribution: String? {
+        if let quote = compose.draft?.quote { return L("compose.excerpt.by", quote.author, quote.date) }
+        guard case .ready(let message, let summary) = reader else { return nil }
+        let author = message.headers.from.map { $0.name ?? $0.email } ?? "?"
+        let date = Date(timeIntervalSince1970: TimeInterval(message.headers.sentAt ?? summary.sentAt)).formatted(date: .abbreviated, time: .shortened)
+        return L("compose.excerpt.by", author, date)
     }
 
     private func open(_ fresh: Draft, key: String, signature: Int64? = nil) {

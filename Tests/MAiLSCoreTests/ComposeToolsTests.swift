@@ -98,3 +98,44 @@ struct ComposeToolsTests {
         #expect(PaperTint.apply(##"<td style="background:#FDFDFD">"##, paper: "#ECE3D0") == ##"<td style="background:#EAE1CE">"##)
     }
 }
+
+@Suite("Message cité") struct QuotedMessageTests {
+    private let original = ##"<!doctype html><html><head><style>body{background:#fff}</style></head><body><style>p{color:red}</style><h2>Bonjour</h2><p>Voici <b>la version</b>.</p><img src="data:image/png;base64,AAAA"></body></html>"##
+
+    @Test func corpsNettoye() {
+        let quote = QuotedMessage(header: "Le 7 déc., Léa a écrit :", author: "Léa", date: "7 déc.", text: "Bonjour\n\nVoici la version.", originalHTML: original)
+        #expect(quote.html == ##"<h2>Bonjour</h2><p>Voici <b>la version</b>.</p><img src="data:image/png;base64,AAAA">"##)
+        #expect(quote.paragraphs == ["Bonjour", "Voici la version."])
+        #expect(quote.plainQuoted == "Le 7 déc., Léa a écrit :\n> Bonjour\n> \n> Voici la version.")
+    }
+
+    @Test func imageTropLourdeRetiree() {
+        let big = "<body><p>a</p><img src=\"data:image/png;base64," + String(repeating: "A", count: 120_000) + "\"></body>"
+        #expect(QuotedMessage(header: "h", author: "a", date: "d", text: "a", originalHTML: big).html == "<p>a</p>")
+    }
+
+    @Test func reponseAvecCitationAPart() {
+        var headers = ParsedHeaders()
+        headers.subject = "Essai"
+        headers.from = MailAddress(name: "Léa", email: "lea@example.com")
+        let quote = QuotedMessage(header: "Le 7 déc., Léa a écrit :", author: "Léa", date: "7 déc.", text: "Bonjour", originalHTML: original)
+        var draft = Draft.answering(headers, text: "Bonjour", kind: .reply, ownAddress: "moi@example.com", quoteHeader: "x", quote: quote)
+        #expect(draft.body.isEmpty)
+        #expect(draft.quoteHeader == nil)
+        draft.body = "Merci !"
+        let message = draft.message(from: MailAddress(name: nil, email: "moi@example.com"), signature: nil)
+        #expect(message.text == "Merci !\n\nLe 7 déc., Léa a écrit :\n> Bonjour")
+        #expect(message.html?.contains(##"<blockquote type="cite""##) == true)
+        #expect(message.html?.contains("<h2>Bonjour</h2>") == true)
+        #expect(message.html?.contains("Merci !") == true)
+    }
+
+    @Test func extraitsSeulsNeCitentPasToutLeMessage() {
+        var draft = Draft()
+        draft.body = "Oui."
+        draft.quote = QuotedMessage(header: "h", author: "Léa", date: "d", text: "Bonjour", originalHTML: original, included: false)
+        let message = draft.message(from: MailAddress(name: nil, email: "moi@example.com"), signature: nil)
+        #expect(message.text == "Oui.")
+        #expect(message.html == nil)
+    }
+}

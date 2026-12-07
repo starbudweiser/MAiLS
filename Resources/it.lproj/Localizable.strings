@@ -1177,3 +1177,19 @@
 "colors.paper.white" = "Bianco";
 "colors.paper.cream" = "Crema";
 "colors.paper.beige" = "Beige";
+
+"compose.quote.card" = "%1$@ · %2$@";
+"compose.quote.fold" = "Comprimi";
+"compose.quote.unfold" = "Mostra";
+"compose.quote.all" = "Tutto il messaggio";
+"compose.quote.less" = "Meno";
+"compose.quote.remove" = "Rimuovi la citazione";
+"compose.excerpt.hint" = "Fai clic su un passaggio di %@ per citarlo";
+"compose.excerpt.cite" = "Cita questo passaggio";
+"compose.excerpt.by" = "%1$@, %2$@";
+"compose.excerpt.bubble" = "Cita e rispondi";
+"settings.quote" = "Messaggio citato nelle risposte";
+"settings.quote.detail" = "Come appare il messaggio a cui rispondi mentre scrivi.";
+"settings.quote.folded" = "Scheda compressa";
+"settings.quote.shown" = "In rilievo";
+"settings.quote.excerpts" = "Estratti";

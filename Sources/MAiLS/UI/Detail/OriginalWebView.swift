@@ -12,6 +12,8 @@ struct OriginalWebView: NSViewRepresentable {
     var linksEnabled = true
     /// Teinte posée à l'écran sur les fonds blancs (« #rrggbb »), ou rien pour le blanc d'origine.
     var paper: String?
+    /// « Citer et répondre » : une bulle sous la sélection faite à la souris ; `nil`, pas de bulle.
+    var onQuote: ((String) -> Void)?
     /// Appelé si l'affichage sûr est impossible (règle de blocage refusée par WebKit) : on n'affiche alors rien d'autre qu'un message.
     var onFailure: @MainActor (String) -> Void = { _ in }
 
@@ -22,7 +24,7 @@ struct OriginalWebView: NSViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.isFraudulentWebsiteWarningEnabled = true
-        let web = WKWebView(frame: .zero, configuration: configuration)
+        let web = SelectingWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.setValue(false, forKey: "drawsBackground")
         context.coordinator.web = web
@@ -32,6 +34,7 @@ struct OriginalWebView: NSViewRepresentable {
     func updateNSView(_ web: WKWebView, context: Context) {
         context.coordinator.onFailure = onFailure
         context.coordinator.linksEnabled = linksEnabled
+        (web as? SelectingWebView)?.onQuote = onQuote
         // Fond papier à l'écran seulement : le message, l'impression et le PDF gardent leur blanc.
         context.coordinator.show(paper.map { PaperTint.apply(html, paper: $0) } ?? html)
     }
@@ -97,6 +100,35 @@ struct OriginalWebView: NSViewRepresentable {
         private func open(_ url: URL) {
             guard let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return }
             NSWorkspace.shared.open(url)
+        }
+    }
+}
+
+/// Vue web qui propose « Citer et répondre » sous la sélection faite à la souris. La bulle est une sous-vue AppKit (une
+/// surcouche SwiftUI ne recevrait pas le clic) ; le script qui lit la sélection vient de l'appli, dans son propre monde,
+/// le JavaScript du message reste coupé.
+final class SelectingWebView: WKWebView {
+    var onQuote: ((String) -> Void)? { didSet { if onQuote == nil { bubble.hide() } } }
+    private let bubble = QuoteBubbleHost()
+
+    override func mouseDown(with event: NSEvent) {
+        bubble.hide()
+        super.mouseDown(with: event)
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { bubble.hide() }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        super.mouseUp(with: event)
+        guard onQuote != nil else { return }
+        let local = convert(event.locationInWindow, from: nil)
+        evaluateJavaScript("String(window.getSelection())", in: nil, in: .defaultClient) { [weak self] result in
+            let text = ((try? result.get()) as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let self, !text.isEmpty else { return }
+            self.bubble.show(in: self, at: local) { [weak self] in self?.onQuote?(text) }
         }
     }
 }

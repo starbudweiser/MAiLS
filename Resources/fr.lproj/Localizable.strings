@@ -1177,3 +1177,19 @@
 "colors.paper.white" = "Blanc";
 "colors.paper.cream" = "Crème";
 "colors.paper.beige" = "Beige";
+
+"compose.quote.card" = "%1$@ · %2$@";
+"compose.quote.fold" = "Replier";
+"compose.quote.unfold" = "Afficher";
+"compose.quote.all" = "Tout le message";
+"compose.quote.less" = "Moins";
+"compose.quote.remove" = "Retirer la citation";
+"compose.excerpt.hint" = "Cliquez un passage de %@ pour le citer";
+"compose.excerpt.cite" = "Citer ce passage";
+"compose.excerpt.by" = "%1$@, %2$@";
+"compose.excerpt.bubble" = "Citer et répondre";
+"settings.quote" = "Message cité dans les réponses";
+"settings.quote.detail" = "Comment le message auquel vous répondez s'affiche pendant l'écriture.";
+"settings.quote.folded" = "Carte repliée";
+"settings.quote.shown" = "En relief";
+"settings.quote.excerpts" = "Extraits";

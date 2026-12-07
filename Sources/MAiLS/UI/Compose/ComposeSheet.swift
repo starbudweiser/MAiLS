@@ -368,9 +368,26 @@ struct ComposeSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityLabel(L("compose.signature"))
             }
+            // Le message auquel on répond, sous la signature (maquette `citation.html`).
+            if let quote = state.draft?.quote {
+                QuoteCard(quote: quote).padding([.horizontal, .bottom], 10).layoutPriority(1)
+            }
         }
         .frame(maxHeight: .infinity)
         .rounded(Theme.field, radius: Theme.R.row)
+        // « Citer et répondre » sans réponse ouverte : l'extrait attend que le texte soit prêt.
+        .task(id: state.pendingExcerpt) {
+            guard let text = state.pendingExcerpt else { return }
+            for _ in 0..<40 {
+                if state.draft != nil, let editor = state.format.editor, editor.window != nil {
+                    state.pendingExcerpt = nil
+                    editor.insertExcerpt(text, attribution: model.excerptAttribution)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            state.pendingExcerpt = nil
+        }
     }
 
     /// « Mise en page appliquée sur ce Mac » avec « Annuler » (maquette `mise_en_page.html`).

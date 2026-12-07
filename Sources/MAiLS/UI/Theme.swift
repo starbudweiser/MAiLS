@@ -17,6 +17,8 @@ enum Theme {
     static let selected = pair(0x35353A, 0xDBCDAE)      // ligne choisie
     static let sunken = pair(0x0C0C0E, 0xE6DCC4)        // fond d'un choix segmenté
     static let field = pair(0x1C1C1F, 0xFFFAF0)         // carte de saisie sur une surface flottante
+    static let quoteCard = pair(0x232327, 0xEFE7D4)     // message cité dans le panneau d'écriture
+    static let quoteBar = pair(0x9CC3F0, 0x7FA6CF)      // filet pastel de la citation
     static let separator = pair(0x303035, 0xD6C9AB)
     static let textStrong = pair(0xFFFFFF, 0x1C180E)
     static let text = pair(0xF5F5F7, 0x2B2619)

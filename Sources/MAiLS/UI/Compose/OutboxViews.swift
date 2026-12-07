@@ -176,6 +176,14 @@ struct SendingSettingsTab: View {
                         .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
+                Rectangle().fill(Theme.separator).frame(height: 0.5)
+                HStack(spacing: 12) {
+                    label("settings.quote", "settings.quote.detail")
+                    Spacer(minLength: 12)
+                    Segmented(options: QuoteStyle.allCases, selection: quoteStyle, label: { L("settings.quote.\($0.rawValue)") },
+                              onSelect: { quoteStyle = $0; ComposeDefaults.quoteStyle = $0 })
+                }
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
             }
             .surface(Theme.card, radius: Theme.R.panel)
             // Mise en page (maquette `maquettes/mise_en_page.html`).
@@ -215,6 +223,7 @@ struct SendingSettingsTab: View {
     }
 
     @State private var floating = ComposeDefaults.floatingBar
+    @State private var quoteStyle = ComposeDefaults.quoteStyle
     @State private var font = ComposeDefaults.font
     @State private var size = ComposeDefaults.size
 

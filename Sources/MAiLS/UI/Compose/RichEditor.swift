@@ -28,6 +28,16 @@ enum ComposeDefaults {
         set { UserDefaults.standard.set(newValue, forKey: "compose.floatingBar") }
     }
     static func label(_ font: String) -> String { font == "system" ? L("format.font.system") : font }
+    /// Présentation du message cité dans une réponse (maquette `maquettes/citation.html`) ; carte repliée par défaut.
+    static var quoteStyle: QuoteStyle {
+        get { UserDefaults.standard.string(forKey: "compose.quoteStyle").flatMap(QuoteStyle.init) ?? .folded }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "compose.quoteStyle") }
+    }
+}
+
+/// A : carte repliée, B : citation en relief, C : extraits seulement.
+enum QuoteStyle: String, CaseIterable {
+    case folded, shown, excerpts
 }
 
 /// Couleurs du texte : lisibles sur le fond blanc du destinataire comme sur le panneau sombre.
@@ -378,6 +388,36 @@ final class RichTextView: NSTextView {
             if kind == .title || kind == .subtitle { paragraphs[i].runs = paragraphs[i].runs.map { var r = $0; r.size = nil; return r } }
         }
         rebuild(paragraphs)
+    }
+
+    /// Cite un passage au curseur (maquette `citation.html`, C) : la ligne d'attribution la première fois, l'extrait,
+    /// puis une ligne vide où répondre.
+    func insertExcerpt(_ text: String, attribution: String?) {
+        var paragraphs = model()
+        let at = locate(selectedRange().location).index
+        let currentEmpty = !paragraphs.indices.contains(at) || paragraphs[at].text.trimmingCharacters(in: .whitespaces).isEmpty
+        var added: [RichParagraph] = []
+        if let attribution, !paragraphs.contains(where: { $0.kind == .quote }) {
+            added.append(RichParagraph(.small, runs: [RichRun(attribution)]))
+        }
+        for line in text.components(separatedBy: .newlines) {
+            let clean = line.trimmingCharacters(in: .whitespaces)
+            if !clean.isEmpty { added.append(RichParagraph(.quote, runs: [RichRun(clean)])) }
+        }
+        guard !added.isEmpty else { return }
+        added.append(RichParagraph(.paragraph, runs: [RichRun("")]))
+        let start: Int
+        if currentEmpty, paragraphs.indices.contains(at) {
+            paragraphs.replaceSubrange(at...at, with: added)
+            start = at
+        } else {
+            start = min(at + 1, paragraphs.count)
+            paragraphs.insert(contentsOf: added, at: start)
+        }
+        rebuild(paragraphs)
+        setSelectedRange(NSRange(location: position(start + added.count - 1, 0), length: 0))
+        scrollRangeToVisible(selectedRange())
+        window?.makeFirstResponder(self)
     }
 
     func setAlign(_ align: RichParagraph.Align) {

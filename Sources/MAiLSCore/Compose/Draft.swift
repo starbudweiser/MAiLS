@@ -21,6 +21,8 @@ public struct Draft: Sendable, Equatable, Codable {
     public var serverMessageID: String?
     /// Texte mis en forme (RTF), si la mise en page a servi ; `body` en garde la version texte.
     public var bodyRich: Data?
+    /// Message auquel on répond, gardé hors du texte écrit (carte du panneau, citation HTML à l'envoi).
+    public var quote: QuotedMessage?
 
     public init() {}
 
@@ -34,7 +36,9 @@ public struct Draft: Sendable, Equatable, Codable {
     public enum Kind: Sendable { case reply, replyAll, forward }
 
     /// Brouillon de réponse ou de transfert. `quoteHeader` est la ligne qui introduit le texte repris, déjà traduite.
-    public static func answering(_ headers: ParsedHeaders, text: String, kind: Kind, ownAddress: String, quoteHeader: String) -> Draft {
+    /// Avec `quote`, une réponse garde le message cité à part : le texte commence vide.
+    public static func answering(_ headers: ParsedHeaders, text: String, kind: Kind, ownAddress: String, quoteHeader: String,
+                                 quote: QuotedMessage? = nil) -> Draft {
         var draft = Draft()
         draft.quoteHeader = quoteHeader
         let own = ownAddress.lowercased()
@@ -47,7 +51,12 @@ public struct Draft: Sendable, Equatable, Codable {
             draft.body = "\n\n\(quoteHeader)\n\(quoted.joined(separator: "\n"))"
         case .reply, .replyAll:
             draft.subject = prefixed("Re:", headers.subject, known: ["re:"])
-            draft.body = "\n\n\(quoteHeader)\n" + quoted.map { $0.hasPrefix(">") ? ">\($0)" : "> \($0)" }.joined(separator: "\n")
+            if let quote {
+                draft.quote = quote
+                draft.quoteHeader = nil
+            } else {
+                draft.body = "\n\n\(quoteHeader)\n" + quoted.map { $0.hasPrefix(">") ? ">\($0)" : "> \($0)" }.joined(separator: "\n")
+            }
             // Répondre à son propre message : on écrit à ses destinataires, pas à soi.
             let mine = headers.from?.email.lowercased() == own
             let first = mine ? headers.to : [headers.replyTo ?? headers.from].compactMap { $0 }

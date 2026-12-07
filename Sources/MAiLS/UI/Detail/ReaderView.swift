@@ -31,6 +31,7 @@ private struct MessageContent: View {
     let message: ReadableMessage
     let summary: MessageSummary
     @State private var webFailure: String?
+    private var quoting: Bool { ComposeDefaults.quoteStyle == .excerpts && model.canAnswer }
     @Environment(\.centeredReader) private var centered
 
     var body: some View {
@@ -46,7 +47,10 @@ private struct MessageContent: View {
                     // Le bandeau de traduction reste visible au-dessus de la mise en page traduite.
                     if model.translation != .none { InsightCards().padding(.horizontal, 12).padding(.top, 12) }
                     // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
-                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled, paper: ColorPrefs.shared.paper.hex) { webFailure = $0 }
+                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled,
+                                    paper: ColorPrefs.shared.paper.hex,
+                                    onQuote: quoting ? { model.quoteExcerpt($0) } : nil,
+                                    onFailure: { webFailure = $0 })
                         .background(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
                         .padding(12)
@@ -56,6 +60,7 @@ private struct MessageContent: View {
             }
         }
         .modifier(TranslationRunner(text: message.readingText, html: message.originalHTML))
+
     }
 
     /// Message du dossier Brouillons : on le reprend dans le panneau d'écriture (maquette `redaction_outils.html`, 4).
@@ -157,11 +162,8 @@ private struct MessageContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 InsightCards()
-                Text(verbatim: shownText)
-                    .font(Theme.font(15))
-                    .foregroundStyle(message.readingText.isEmpty ? Theme.textSubtle : Theme.text)
-                    .lineSpacing(5)
-                    .textSelection(.enabled)
+                ReadingText(text: shownText, color: message.readingText.isEmpty ? Theme.textSubtle : Theme.text,
+                            onQuote: quoting ? { model.quoteExcerpt($0) } : nil)
                     .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : 600, alignment: .leading)
                 if !message.attachments.isEmpty { AttachmentList(attachments: message.attachments) }
                 if !message.links.isEmpty { links }
