@@ -90,3 +90,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.3.2, publiée le 07/12/2026** : un fichier glissé sur le texte ou sur l’aperçu de signature va aux pièces jointes (`RichTextView.acceptableDragTypes`, `PassiveWebView` sans dépôt). Pas essayé à l’écran depuis le Finder.
 
 **v1.3.3, publiée le 07/12/2026** : la zone de texte reçoit elle-même les fichiers glissés (`RichTextView`, `DropScrollView` pour l’espace vide dessous), validé par Stéphan ; le panneau s’efface (opacité 18 %) au lieu de se flouter ; teinte pastel facultative de la colonne de gauche (`ColorPrefs.sidebarTint`, voile léger `SelectionTint.wash`).
+
+**v1.3.4, publiée le 07/12/2026** : teinte de la colonne de gauche plus marquée et réglable (curseur « Intensité de la teinte », `ColorPrefs.sidebarTintLevel`, 50 % par défaut).
