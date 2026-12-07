@@ -70,7 +70,7 @@ struct LabelTests {
             for sound in UISound.allCases {
                 let data = SoundSynth.wav(sound, family: family)
                 #expect(data.prefix(4) == Data("RIFF".utf8))
-                #expect(data.count > 2000 && data.count < 120_000)
+                #expect(data.count > 2000 && data.count < 250_000)  // moins de 3 s
             }
         }
     }

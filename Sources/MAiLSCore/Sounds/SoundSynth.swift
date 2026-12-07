@@ -185,11 +185,11 @@ public enum SoundSynth {
         for i in samples.indices { samples[i] *= peak / top }
     }
 
-    /// Coupe le silence final (sous -60 dB) et adoucit les 20 dernières ms.
+    /// Coupe la queue inaudible (sous -50 dB) et adoucit les 40 dernières ms.
     private static func trimmed(_ samples: [Double]) -> [Double] {
-        let end = (samples.lastIndex { abs($0) > 0.001 } ?? 0) + 1
+        let end = (samples.lastIndex { abs($0) > 0.0025 } ?? 0) + 1
         var out = Array(samples.prefix(end))
-        let fade = min(out.count, Int(0.02 * rate))
+        let fade = min(out.count, Int(0.04 * rate))
         for k in 0..<fade { out[out.count - fade + k] *= 1 - Double(k) / Double(fade) }
         return out
     }
