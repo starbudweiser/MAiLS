@@ -92,3 +92,5 @@ Tous les lots du plan sont codés : la 1.0.0 attend les vérifications de Stéph
 **v1.3.3, publiée le 07/12/2026** : la zone de texte reçoit elle-même les fichiers glissés (`RichTextView`, `DropScrollView` pour l’espace vide dessous), validé par Stéphan ; le panneau s’efface (opacité 18 %) au lieu de se flouter ; teinte pastel facultative de la colonne de gauche (`ColorPrefs.sidebarTint`, voile léger `SelectionTint.wash`).
 
 **v1.3.4, publiée le 07/12/2026** : teinte de la colonne de gauche plus marquée et réglable (curseur « Intensité de la teinte », `ColorPrefs.sidebarTintLevel`, 50 % par défaut).
+
+**v1.3.5, publiée le 07/12/2026** : ligne choisie de la colonne teintée dans la même teinte (`ColorPrefs.sidebarSelected`) ; agent : `trash_messages` (et `delete_messages`, même effet) met à la corbeille, annulable, jamais d’effacement définitif ; `move_messages` accepte la Corbeille. Demandé pour CareerDesk et Horizons ; pas essayé avec eux.
