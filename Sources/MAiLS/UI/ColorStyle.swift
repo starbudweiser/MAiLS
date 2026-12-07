@@ -107,7 +107,7 @@ enum SelectionTint: String, CaseIterable {
     var wash: Color {
         let c = codes
         return Color(nsColor: NSColor(name: nil) { a in
-            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(0.13) : Theme.hex(c.light).withAlphaComponent(0.42)
+            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(0.21) : Theme.hex(c.light).withAlphaComponent(0.58)
         })
     }
 }
