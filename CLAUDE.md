@@ -12,7 +12,7 @@ Avant d'écrire la moindre ligne de code, lis et applique strictement :
 
 ## 2. Règles strictes d'implémentation
 1. **Esthétique : Flat Round de Socle, arrondis « Doux » (8 px)** (décision du 01/12/2026) :
-   - **INTERDICTION ABSOLUE** de `.ultraThinMaterial`, `.regularMaterial`, `NSVisualEffectView`, flous et dégradés. Ombre seulement pour les surfaces flottantes (feuille, confirmation). Seule exception, demandée par Stéphan le 06/12/2026 : le contenu du panneau d'écriture se floute pendant un dépôt de fichiers.
+   - **INTERDICTION ABSOLUE** de `.ultraThinMaterial`, `.regularMaterial`, `NSVisualEffectView`, flous et dégradés. Ombre seulement pour les surfaces flottantes (feuille, confirmation). Pendant un dépôt de fichiers, le contenu du panneau d'écriture s'efface (opacité 18 %, demandé par Stéphan le 07/12/2026, à la place du flou).
    - Couleurs, rayons et textes dans `Sources/MAiLS/UI/Theme.swift` ; composants dans `UI/Components/Flat.swift`. Aucune valeur hexadécimale dans les vues.
    - La maquette validée `maquettes/detail.html` fait loi (voir `docs/DESIGN_SYSTEM.md`) : tout écart ou nouvel écran se maquette et se valide avant d'être codé.
    - Le nom s'écrit « MAiLS » avec le « i » dans la couleur du logo (`Text(branded:)`), sauf dans les menus, titres de fenêtre et notifications.

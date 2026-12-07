@@ -35,6 +35,7 @@ struct SidebarView: View {
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background { if let tint = ColorPrefs.shared.sidebarTint { tint.wash } }
         .surface(Theme.panel, radius: Theme.R.panel)
         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
     }

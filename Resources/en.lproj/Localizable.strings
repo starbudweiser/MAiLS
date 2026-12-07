@@ -1156,3 +1156,5 @@
 "sound.group.labels" = "Labels and undo";
 "sound.group.errors" = "Errors and server refusals";
 "sound.listen" = "Listen";
+"colors.sidebarTint" = "Left column background";
+"colors.sidebarTint.none" = "No colour";

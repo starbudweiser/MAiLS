@@ -1156,3 +1156,5 @@
 "sound.group.labels" = "Etichette e annulla";
 "sound.group.errors" = "Errori e rifiuti del server";
 "sound.listen" = "Ascolta";
+"colors.sidebarTint" = "Sfondo della colonna sinistra";
+"colors.sidebarTint.none" = "Nessun colore";

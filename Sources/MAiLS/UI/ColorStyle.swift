@@ -102,6 +102,14 @@ enum SelectionTint: String, CaseIterable {
     }
     var ink: NSColor { Theme.hex(codes.ink) }
     var label: String { L("colors.selection.\(rawValue)") }
+
+    /// Voile léger sur la colonne de gauche : une teinte, pas un aplat (interfaces reposantes).
+    var wash: Color {
+        let c = codes
+        return Color(nsColor: NSColor(name: nil) { a in
+            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(c.dark).withAlphaComponent(0.13) : Theme.hex(c.light).withAlphaComponent(0.42)
+        })
+    }
 }
 
 enum ColorZone: String, CaseIterable {
@@ -136,6 +144,11 @@ final class ColorPrefs {
         didSet { UserDefaults.standard.set(selection.rawValue, forKey: "colors.selection") }
     }
 
+    /// Teinte de fond de la colonne de gauche ; aucune par défaut.
+    var sidebarTint = UserDefaults.standard.string(forKey: "colors.sidebarTint").flatMap(SelectionTint.init) {
+        didSet { UserDefaults.standard.set(sidebarTint?.rawValue, forKey: "colors.sidebarTint") }
+    }
+
     /// Change à chaque réglage : la liste (AppKit) se redessine.
     var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
 }
@@ -165,6 +178,37 @@ struct ColorSettingsRows: View {
             }
             separator
             line(L("colors.selection")) { selectionPicker }
+            separator
+            line(L("colors.sidebarTint")) { sidebarPicker }
+        }
+    }
+
+    private var sidebarPicker: some View {
+        HStack(spacing: 6) {
+            let none = prefs.sidebarTint == nil
+            Button { prefs.sidebarTint = nil } label: {
+                Image(systemName: "circle.slash").font(.system(size: 14)).foregroundStyle(Theme.textMuted)
+                    .frame(width: 18, height: 18).padding(3)
+                    .overlay(Circle().strokeBorder(none ? Theme.accent : .clear, lineWidth: 2))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(L("colors.sidebarTint.none")).accessibilityLabel(L("colors.sidebarTint.none"))
+            .accessibilityAddTraits(none ? .isSelected : [])
+            ForEach(SelectionTint.allCases, id: \.self) { tint in
+                let on = prefs.sidebarTint == tint
+                Button { prefs.sidebarTint = tint } label: {
+                    Circle().fill(Color(nsColor: tint.fill))
+                        .frame(width: 18, height: 18)
+                        .padding(3)
+                        .overlay(Circle().strokeBorder(on ? Theme.accent : .clear, lineWidth: 2))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(tint.label)
+                .accessibilityLabel(tint.label)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
         }
     }
 
