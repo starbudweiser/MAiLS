@@ -490,14 +490,14 @@
 "agent.read.title" = "Leer y buscar";
 "agent.read.detail" = "Carpetas, mensajes, adjuntos enumerados (no descargados).";
 "agent.organize.title" = "Ordenar";
-"agent.organize.detail" = "Marcar como leído o no leído, archivar, mover. Un traslado se puede deshacer durante unos segundos.";
+"agent.organize.detail" = "Marcar leído o no leído, archivar, mover, mover a la papelera. Cada movimiento se puede deshacer durante unos segundos.";
 "agent.confirm.title" = "Preguntarme antes de cada acción";
 "agent.confirm.detail" = "MAiLS muestra lo que el agente quiere hacer y usted acepta o rechaza.";
 "agent.folders" = "Carpetas visibles";
 "agent.folders.none" = "Ninguna carpeta";
 "agent.folders.more" = "%@ y %d más";
 "agent.folders.search" = "Buscar carpeta";
-"agent.never.title" = "Eliminar, enviar, leer contraseñas";
+"agent.never.title" = "Borrar definitivamente, enviar, leer contraseñas";
 "agent.never" = "Nunca";
 "agent.connect" = "Conectar el agente";
 "agent.copy" = "Copiar";
@@ -1159,3 +1159,4 @@
 "colors.sidebarTint" = "Fondo de la columna izquierda";
 "colors.sidebarTint.none" = "Sin color";
 "colors.sidebarTint.level" = "Intensidad del tono";
+"agent.event.trash" = "Mover a la papelera mensajes (%d) de %@";

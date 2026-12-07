@@ -490,14 +490,14 @@
 "agent.read.title" = "Lire et chercher";
 "agent.read.detail" = "Dossiers, messages, pièces jointes listées (pas téléchargées).";
 "agent.organize.title" = "Ranger";
-"agent.organize.detail" = "Marquer lu ou non lu, archiver, déplacer. Un déplacement reste annulable quelques secondes.";
+"agent.organize.detail" = "Marquer lu ou non lu, archiver, déplacer, mettre à la corbeille. Chaque déplacement reste annulable quelques secondes.";
 "agent.confirm.title" = "Me demander avant chaque action";
 "agent.confirm.detail" = "MAiLS affiche ce que l’agent veut faire, vous acceptez ou refusez.";
 "agent.folders" = "Dossiers visibles";
 "agent.folders.none" = "Aucun dossier";
 "agent.folders.more" = "%@ et %d autres";
 "agent.folders.search" = "Chercher un dossier";
-"agent.never.title" = "Supprimer, envoyer, lire les mots de passe";
+"agent.never.title" = "Effacer pour de bon, envoyer, lire les mots de passe";
 "agent.never" = "Jamais";
 "agent.connect" = "Brancher l’agent";
 "agent.copy" = "Copier";
@@ -1159,3 +1159,4 @@
 "colors.sidebarTint" = "Fond de la colonne de gauche";
 "colors.sidebarTint.none" = "Aucune couleur";
 "colors.sidebarTint.level" = "Intensité de la teinte";
+"agent.event.trash" = "Mettre à la corbeille des messages (%d) de %@";

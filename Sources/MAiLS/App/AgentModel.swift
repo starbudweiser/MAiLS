@@ -194,6 +194,7 @@ extension AgentEvent {
         case .markRead: L("agent.event.markRead", count, detail)
         case .markUnread: L("agent.event.markUnread", count, detail)
         case .archive: L("agent.event.archive", count, detail)
+        case .trash: L("agent.event.trash", count, detail)
         case .move: L("agent.event.move", count, detail)
         case .connect: L("agent.event.connect")
         }

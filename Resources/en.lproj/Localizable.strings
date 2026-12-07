@@ -490,14 +490,14 @@
 "agent.read.title" = "Read and search";
 "agent.read.detail" = "Folders, messages, attachments listed (not downloaded).";
 "agent.organize.title" = "Organise";
-"agent.organize.detail" = "Mark read or unread, archive, move. A move can be undone for a few seconds.";
+"agent.organize.detail" = "Mark read or unread, archive, move, move to the trash. Each move can be undone for a few seconds.";
 "agent.confirm.title" = "Ask me before each action";
 "agent.confirm.detail" = "MAiLS shows what the agent wants to do, and you accept or decline.";
 "agent.folders" = "Visible folders";
 "agent.folders.none" = "No folder";
 "agent.folders.more" = "%@ and %d more";
 "agent.folders.search" = "Search folders";
-"agent.never.title" = "Delete, send, read passwords";
+"agent.never.title" = "Delete for good, send, read passwords";
 "agent.never" = "Never";
 "agent.connect" = "Connect the agent";
 "agent.copy" = "Copy";
@@ -1159,3 +1159,4 @@
 "colors.sidebarTint" = "Left column background";
 "colors.sidebarTint.none" = "No colour";
 "colors.sidebarTint.level" = "Tint strength";
+"agent.event.trash" = "Move messages (%d) from %@ to the trash";

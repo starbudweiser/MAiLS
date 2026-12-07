@@ -86,6 +86,7 @@ private struct EchoMailbox: AgentMailbox {
         // L'utilisateur refuse : rien ne part.
         #expect(await mail(rights).call("archive_messages", arguments: ["folder": .string("INBOX"), "uids": .numbers([1])]).isError)
         #expect(await mail(rights).tools().contains { $0.name.contains("delete") || $0.name.contains("send") } == false)
+        #expect(await mail(rights).tools().contains { $0.name == "trash_messages" })
     }
 
     @Test func theRawSourceIsReadOnlyInVisibleFolders() async throws {

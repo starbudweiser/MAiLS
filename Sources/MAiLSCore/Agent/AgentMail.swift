@@ -64,7 +64,9 @@ public actor AgentMail: AgentMailbox {
                           schema: "{\"type\":\"object\",\"properties\":{\(folder),\(uids),\"read\":{\"type\":\"boolean\"}},\"required\":[\"folder\",\"uids\",\"read\"]}"),
                 AgentTool(name: "archive_messages", description: "Move messages to the archive. The user can undo.",
                           schema: "{\"type\":\"object\",\"properties\":{\(folder),\(uids)},\"required\":[\"folder\",\"uids\"]}"),
-                AgentTool(name: "move_messages", description: "Move messages to a visible folder. Trash and junk are refused.",
+                AgentTool(name: "trash_messages", description: "Move messages to the trash (not a permanent deletion). The user can undo.",
+                          schema: "{\"type\":\"object\",\"properties\":{\(folder),\(uids)},\"required\":[\"folder\",\"uids\"]}"),
+                AgentTool(name: "move_messages", description: "Move messages to a visible folder, the trash included. Junk is refused.",
                           schema: "{\"type\":\"object\",\"properties\":{\(folder),\(uids),\"to\":{\"type\":\"string\"}},\"required\":[\"folder\",\"uids\",\"to\"]}"),
             ]
         }
@@ -138,7 +140,7 @@ public actor AgentMail: AgentMailbox {
                 ])
             }
 
-            // Actions : bornées, confirmées, jamais vers la corbeille.
+            // Actions : bornées, confirmées. La corbeille est permise (annulable) ; l'effacement définitif jamais.
             guard case .numbers(let raw)? = arguments["uids"], !raw.isEmpty, raw.count <= Self.maxUIDs else {
                 return AgentReply("Give 1 to \(Self.maxUIDs) uids.", isError: true)
             }
@@ -152,8 +154,14 @@ public actor AgentMail: AgentMailbox {
             case "archive_messages":
                 guard let target = all.first(where: { $0.role == "archive" }) else { return AgentReply("No archive folder.", isError: true) }
                 action = .move(to: target.path)
+            case "trash_messages", "delete_messages":
+                guard let target = all.first(where: { $0.role == "trash" }) else { return AgentReply("No trash folder.", isError: true) }
+                guard source.role != "trash" else { return AgentReply("Already in the trash.", isError: true) }
+                event.detail = source.displayPath
+                action = .move(to: target.path)
             default:
-                guard let target = folder("to"), target.role != "trash", target.role != "junk" else {
+                let wanted = folder("to") ?? (arguments["to"] == .string("Trash") ? all.first { $0.role == "trash" } : nil)
+                guard let target = wanted, target.role != "junk" else {
                     return await refuse(&event, .hidden, "Destination not allowed.")
                 }
                 event.detail = target.displayPath
@@ -182,6 +190,8 @@ public actor AgentMail: AgentMailbox {
         case "read_message", "read_message_source": .readMessage
         case "mark_read": arguments["read"] == .bool(false) ? .markUnread : .markRead
         case "archive_messages": .archive
+        // « delete_messages » n'efface jamais : il met à la corbeille, comme le geste de l'utilisateur.
+        case "trash_messages", "delete_messages": .trash
         case "move_messages": .move
         default: nil
         }
