@@ -181,6 +181,24 @@ struct FilterStoreTests {
         #expect(Set(existing[rig.inbox] ?? []) == [4, 5])  // rien n'a encore été mis en file
     }
 
+    @Test func blocageVersLaCorbeilleRepriseDansLesIndesirables() async throws {
+        let rig = try await makeRig()
+        let junk = try await rig.store.ensureFolder(accountID: rig.account, path: "Junk", role: "junk").id
+        try await rig.store.block([BlockedSender(pattern: "@bark.example", action: .trash)], now: 10)
+        try await rig.store.upsert([
+            message(7, from: "Bark <team@bark.example>", subject: "Devis", at: 20),
+            message(8, from: "Autre <x@ailleurs.example>", subject: "Pub", at: 20),
+            message(9, from: "Bark <team@bark.example>", subject: "Ancien", at: 5),
+        ], folderID: junk)
+        #expect(try await rig.store.runFilter(accountID: rig.account).contains(FilterMove(folderID: junk, target: "Trash", uids: [7])))
+        try await rig.store.block([BlockedSender(pattern: "@lumen.example", action: .junk)], now: 10)
+        try await rig.store.upsert([message(10, from: "offres@lumen.example", subject: "Promo", at: 30)], folderID: junk)
+        #expect(try await rig.store.runFilter(accountID: rig.account).allSatisfy { $0.folderID != junk || $0.uids == [7] })
+        // Déjà reçus : les Indésirables comptent seulement pour un blocage vers la Corbeille.
+        #expect(try await rig.store.messagesFrom("@bark.example", accountID: rig.account)[junk] == nil)
+        #expect(Set(try await rig.store.messagesFrom("@bark.example", accountID: rig.account, includingJunk: true)[junk] ?? []) == [7, 9])
+    }
+
     @Test func adresseDeConfiancePasseOutreLeBlocageDuDomaine() async throws {
         let rig = try await makeRig()
         try await rig.store.block([BlockedSender(pattern: "@autre.example", action: .trash)], now: 10)

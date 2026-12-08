@@ -227,3 +227,53 @@ struct WindowDragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Handle() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
+
+/// Nom d'un bouton à pictogramme, montré au survol au-dessus du bouton (les bulles `.help` ne sortent pas toujours).
+struct HoverHint: ViewModifier {
+    let text: String
+    @State private var hovering = false
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                hovering = inside
+                if inside {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(350))
+                        if hovering { withAnimation(.easeOut(duration: 0.12)) { shown = true } }
+                    }
+                } else {
+                    shown = false
+                }
+            }
+            .overlay(alignment: .top) {
+                if shown {
+                    Text(text)
+                        .font(Theme.font(11, .medium)).foregroundStyle(Theme.text)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 8).frame(height: 22)
+                        .background(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous).fill(Theme.floating))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.R.button, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+                        .offset(y: -28)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
+            .zIndex(shown ? 1 : 0)
+    }
+}
+
+extension View {
+    func hoverHint(_ text: String) -> some View { modifier(HoverHint(text: text)) }
+}
+
+/// Étiquette de survol seulement quand le bouton n'affiche que son pictogramme.
+struct OptionalHint: ViewModifier {
+    let text: String?
+    func body(content: Content) -> some View {
+        if let text { content.hoverHint(text) } else { content }
+    }
+}

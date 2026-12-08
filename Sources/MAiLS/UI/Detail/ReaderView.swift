@@ -203,7 +203,7 @@ private struct MessageContent: View {
             LaterButtons(iconOnly: true)
             InsightButtons(iconOnly: true)
             Button { model.exporting = true } label: { Label(L("pdf.menu"), systemImage: "arrow.down.doc") }
-                .buttonStyle(FlatButtonStyle(compact: true, iconOnly: true)).help(L("pdf.menu") + " (⇧⌘E)")
+                .buttonStyle(FlatButtonStyle(compact: true, iconOnly: true)).hoverHint(L("pdf.menu") + "  ⇧⌘E")
                 .accessibilityLabel(L("pdf.menu"))
         }
     }
@@ -307,7 +307,7 @@ private struct LaterButtons: View {
             }
             .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true, iconOnly: iconOnly))
             .menuIndicator(iconOnly ? .hidden : .visible).fixedSize()
-            .help(model.selectedLabel.map { LabelNames.name($0) } ?? L("label.menu"))
+            .modifier(OptionalHint(text: iconOnly ? (model.selectedLabel.map { LabelNames.name($0) } ?? L("label.menu")) : nil))
             menu(L("later.snooze"), "moon.zzz") { SnoozeItems() }
             menu(L("later.remind"), "bell") { FollowUpItems() }
         }
@@ -317,7 +317,7 @@ private struct LaterButtons: View {
         Menu(content: items) { Label(title, systemImage: symbol) }
             .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true, iconOnly: iconOnly))
             .menuIndicator(iconOnly ? .hidden : .visible).fixedSize()
-            .help(title)
+            .modifier(OptionalHint(text: iconOnly ? title : nil))
     }
 }
 

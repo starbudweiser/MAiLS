@@ -166,9 +166,10 @@ struct BlockSheet: View {
         }
         // Un correspondant connu : rien d'ancien n'est déplacé sans qu'on le demande.
         .onAppear { includeExisting = !request.isCorrespondent }
-        .task(id: pattern) {
+        .task(id: "\(pattern)|\(chosenAction.rawValue)") {
             guard let id = model.account?.id else { return }
-            existing = (try? await model.store.messagesFrom(pattern, accountID: id))?.values.reduce(0) { $0 + $1.count } ?? 0
+            existing = (try? await model.store.messagesFrom(pattern, accountID: id, includingJunk: chosenAction == .trash))?
+                .values.reduce(0) { $0 + $1.count } ?? 0
         }
     }
 

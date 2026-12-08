@@ -475,6 +475,10 @@ public actor AccountSession {
         if let inbox = folderPaths[.inbox], targets.contains(where: { $0.path == inbox }) {
             try await completeSignals(session, inbox: inbox, current: &current)
             try await applyFilter()
+        } else if targets.contains(where: { $0.role == nil }) {
+            // Un autre dossier, dont les Indésirables (synchronisés une fois ouverts) : les expéditeurs bloqués vers la
+            // Corbeille y sont repris.
+            try await applyFilter()
         }
         // Structure des messages (pièces jointes, aperçu) de chaque dossier synchronisé ; la boîte « Pièces jointes » ne montre que ses rôles.
         for target in targets where !scanQueue.contains(target.path) && !scanRefused.contains(target.path) {
@@ -552,7 +556,7 @@ public actor AccountSession {
         let role: String = sender.action == .trash ? "trash" : "junk"
         let folders = try await store.folderSummaries(accountID: accountID)
         guard let target = folders.first(where: { $0.role == role })?.path else { return }
-        for (folderID, uids) in try await store.messagesFrom(sender.pattern, accountID: accountID) {
+        for (folderID, uids) in try await store.messagesFrom(sender.pattern, accountID: accountID, includingJunk: sender.action == .trash) {
             try await store.enqueue(.move(to: target), accountID: accountID, folderID: folderID, uids: uids)
         }
         signalWork()

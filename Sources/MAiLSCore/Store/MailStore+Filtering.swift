@@ -147,7 +147,9 @@ extension MailStore {
     }
 
     /// Les messages déjà reçus (hors Envoyés, Brouillons, Corbeille, Indésirables) d'un expéditeur, par dossier.
-    public func messagesFrom(_ pattern: String, accountID: Int64) async throws -> [Int64: [UInt32]] {
+    /// Messages reçus de `pattern` hors Envoyés, Brouillons et Corbeille ; les Indésirables comptent quand on les vide vers
+    /// la Corbeille (`includingJunk`).
+    public func messagesFrom(_ pattern: String, accountID: Int64, includingJunk: Bool = false) async throws -> [Int64: [UInt32]] {
         guard let normalized = BlockedSender.normalize(pattern) else { return [:] }
         return try await pool.read { db in
             let isDomain = normalized.hasPrefix("@")
@@ -155,9 +157,9 @@ extension MailStore {
             var result: [Int64: [UInt32]] = [:]
             let rows = try Row.fetchAll(db, sql: """
                 SELECT m.folder_id, m.uid FROM messages m JOIN folders f ON f.id = m.folder_id
-                WHERE f.account_id = ? AND m.hidden = 0 AND IFNULL(f.role, '') NOT IN ('sent', 'drafts', 'trash', 'junk')
+                WHERE f.account_id = ? AND m.hidden = 0 AND IFNULL(f.role, '') NOT IN ('sent', 'drafts', 'trash', ?)
                 AND (lower(m.from_email) = ? OR (? AND (lower(m.from_email) LIKE ? OR lower(m.from_email) LIKE ?)))
-                """, arguments: [accountID, normalized, isDomain, "%@" + domain, "%@%." + domain])
+                """, arguments: [accountID, includingJunk ? "trash" : "junk", normalized, isDomain, "%@" + domain, "%@%." + domain])
             for row in rows {
                 result[row["folder_id"], default: []].append(UInt32(truncatingIfNeeded: row["uid"] as Int64))
             }
@@ -314,6 +316,24 @@ extension MailStore {
                     move(UInt32(truncatingIfNeeded: row["uid"] as Int64), to: found.action == .trash ? trash : junk)
                 }
             }
+            // Le serveur range souvent lui-même ces messages dans les Indésirables : ceux d'un blocage « Corbeille » y sont repris.
+            var fromJunk: [FilterMove] = []
+            if let trash, let junkID = try Int64.fetchOne(
+                db, sql: "SELECT id FROM folders WHERE account_id = ? AND role = 'junk'", arguments: [accountID]),
+               let since = blocked.values.filter({ $0.action == .trash }).map(\.createdAt).min() {
+                var uids: [UInt32] = []
+                for row in try Row.fetchAll(db, sql: """
+                    SELECT uid, from_email, internal_at FROM messages
+                    WHERE folder_id = ? AND hidden = 0 AND internal_at >= ? AND from_email IS NOT NULL
+                    """, arguments: [junkID, since]) {
+                    guard !trustedAddresses.contains((row["from_email"] as String? ?? "").lowercased()),
+                          let found = BlockedSender.match(row["from_email"], in: blocked), found.action == .trash,
+                          (row["internal_at"] as Int64) >= found.createdAt
+                    else { continue }
+                    uids.append(UInt32(truncatingIfNeeded: row["uid"] as Int64))
+                }
+                if !uids.isEmpty { fromJunk.append(FilterMove(folderID: junkID, target: trash, uids: uids.sorted())) }
+            }
 
             // 2. Analyse des messages jamais examinés.
             let rows = try Row.fetchAll(db, sql: """
@@ -321,7 +341,7 @@ extension MailStore {
                 FROM messages WHERE folder_id = ? AND verdict IS NULL ORDER BY uid DESC LIMIT ?
                 """, arguments: [inbox, batch])
             guard !rows.isEmpty else {
-                return (targets.map { FilterMove(folderID: inbox, target: $0.key, uids: $0.value.sorted()) }, false, inbox)
+                return (targets.map { FilterMove(folderID: inbox, target: $0.key, uids: $0.value.sorted()) } + fromJunk, false, inbox)
             }
             let written = settings.trustCorrespondents ? try Self.recipients(db) : []
             let accepted = Set(try String.fetchAll(db, sql: "SELECT pattern FROM trusted_senders"))
@@ -365,7 +385,7 @@ extension MailStore {
                     move(uid, to: settings.adsFolder ?? junk)
                 }
             }
-            return (targets.map { FilterMove(folderID: inbox, target: $0.key, uids: $0.value.sorted()) }, true, inbox)
+            return (targets.map { FilterMove(folderID: inbox, target: $0.key, uids: $0.value.sorted()) } + fromJunk, true, inbox)
         }
         if changed { hub.send(inbox) }
         return moves

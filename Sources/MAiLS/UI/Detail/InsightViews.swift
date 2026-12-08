@@ -21,7 +21,7 @@ struct InsightButtons: View {
     private func button(_ title: String, _ symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: symbol) }
             .buttonStyle(FlatButtonStyle(kind: active ? .primary : .secondary, compact: true, iconOnly: iconOnly)).fixedSize()
-            .help(title).accessibilityLabel(title)
+            .modifier(OptionalHint(text: iconOnly ? title : nil)).accessibilityLabel(title)
     }
 }
 
