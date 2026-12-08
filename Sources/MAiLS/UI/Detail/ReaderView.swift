@@ -83,47 +83,27 @@ private struct MessageContent: View {
 
     // MARK: En-tête
 
+    @AppStorage("reader.details") private var details = false
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                Text(subject).font(Theme.font(18, .bold)).foregroundStyle(Theme.textStrong).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button { model.exporting = true } label: { Label(L("pdf.menu"), systemImage: "arrow.down.doc") }
-                    .buttonStyle(FlatButtonStyle(compact: true)).fixedSize().help(L("pdf.menu") + " (⇧⌘E)")
-            }
-            .padding(.bottom, 10)
-            HStack(spacing: 8) {
-                Button(L("compose.reply")) { model.answer(.reply) }.buttonStyle(FlatButtonStyle(kind: .primary, compact: true))
-                Button(L("compose.replyAll")) { model.answer(.replyAll) }.buttonStyle(FlatButtonStyle(compact: true))
-                Button(L("compose.forward")) { model.answer(.forward) }.buttonStyle(FlatButtonStyle(compact: true))
-            }
-            .disabled(!model.canAnswer)
-            .padding(.bottom, 8)
+            Text(subject).font(Theme.font(18, .bold)).foregroundStyle(Theme.textStrong).textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { LaterButtons(); InsightButtons() }
-                VStack(alignment: .leading, spacing: 8) { LaterButtons(); InsightButtons() }
-            }
-            .padding(.bottom, 10)
-            ConversationList(current: summary.uid)
-            VStack(alignment: .leading, spacing: 4) {
-                if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
-                if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }
-                if !message.headers.cc.isEmpty { addressLine(L("reader.cc"), message.headers.cc) }
-                if model.unified != nil, let account = model.account {
-                    Text(L("reader.receivedOn", account.label)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                controls(pickerAbove: false)
+                controls(pickerAbove: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    senderLine(picker: false).padding(.top, 8)
+                    detailLines
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) { answerButtons }
+                        HStack(spacing: 8) { toolButtons; Spacer(minLength: 8); modePicker }
+                    }
+                    .padding(.top, 12)
                 }
             }
-            HStack(spacing: 12) {
-                Text(dateText).font(Theme.font(11)).foregroundStyle(Theme.textSubtle)
-                Spacer()
-                Segmented(
-                    options: [AppModel.ReaderMode.reading, .original], selection: model.readerMode,
-                    label: { $0 == .reading ? L("reader.mode.reading") : L("reader.mode.original") },
-                    onSelect: { model.readerMode = $0 })
-            }
-            .padding(.top, 10)
+            ConversationList(current: summary.uid).padding(.top, 10)
             MailBanner(message: message).id(summary.uid)
-            LabelSuggestionBanner()
             FilterNotice()
         }
         .padding(.horizontal, 24)
@@ -131,6 +111,114 @@ private struct MessageContent: View {
         .padding(.bottom, 14)
         .frame(maxWidth: centered ? LayoutPrefs.readerColumn : .infinity, alignment: .leading)
         .frame(maxWidth: .infinity)
+    }
+
+    /// Lecture/Original au bout de la barre d'actions, ou sur la ligne de l'expéditeur quand la barre manque de place.
+    private func controls(pickerAbove: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            senderLine(picker: pickerAbove).padding(.top, 8)
+            detailLines
+            HStack(spacing: 8) {
+                answerButtons; toolSeparator; toolButtons
+                if !pickerAbove { Spacer(minLength: 8); modePicker }
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    @ViewBuilder private var detailLines: some View {
+        if details {
+            VStack(alignment: .leading, spacing: 4) {
+                if let from = message.headers.from { addressLine(L("reader.from"), [from]) }
+                if !message.headers.to.isEmpty { addressLine(L("reader.to"), message.headers.to) }
+                if !message.headers.cc.isEmpty { addressLine(L("reader.cc"), message.headers.cc) }
+                if model.unified != nil, let account = model.account {
+                    Text(L("reader.receivedOn", account.label)).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                }
+                Text(dateText).font(Theme.font(11)).foregroundStyle(Theme.textSubtle)
+            }
+            .padding(.top, 8).padding(.leading, 30)
+        }
+    }
+
+    /// Avatar, nom de l'expéditeur et destinataires en bref ; la flèche déplie les adresses et la date complète.
+    private func senderLine(picker: Bool) -> some View {
+        let from = message.headers.from
+        let name = from.map { $0.name ?? $0.email } ?? ""
+        return HStack(spacing: 8) {
+            Avatar(name: name, email: from?.email ?? "", size: 22)
+            Button { withAnimation(.easeOut(duration: 0.15)) { details.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Text(clipped(name, 36)).font(Theme.font(12.5, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(clipped(recipientsText, 34)).font(Theme.font(12)).foregroundStyle(Theme.textMuted).lineLimit(1)
+                    Image(systemName: "chevron.down").font(Theme.font(9, .semibold)).foregroundStyle(Theme.textMuted)
+                        .rotationEffect(.degrees(details ? 180 : 0)).accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(L(details ? "reader.details.hide" : "reader.details.show"))
+            .accessibilityLabel(L(details ? "reader.details.hide" : "reader.details.show"))
+            Spacer(minLength: 8)
+            if !details {
+                Text(shortDate).font(Theme.font(11)).foregroundStyle(Theme.textSubtle).lineLimit(1).fixedSize()
+                    .help(dateText)
+            }
+            if picker { modePicker }
+        }
+    }
+
+    /// Borne la largeur idéale de la ligne : `ViewThatFits` mesure le texte entier.
+    private func clipped(_ text: String, _ limit: Int) -> String {
+        text.count > limit ? String(text.prefix(limit - 1)) + "…" : text
+    }
+
+    /// « à moi », « à Alice +2 ».
+    private var recipientsText: String {
+        let all = message.headers.to + message.headers.cc
+        guard let first = all.first else { return "" }
+        let own = model.ownAddresses
+        let mine = all.first { own.contains($0.email.lowercased()) }
+        let shown = mine ?? first
+        let who = mine != nil ? L("reader.toMe") : L("reader.toName", shown.name ?? shown.email)
+        return all.count > 1 ? who + " " + L("reader.toMore", all.count - 1) : who
+    }
+
+    private var answerButtons: some View {
+        HStack(spacing: 8) {
+            Button { model.answer(.reply) } label: { Label(L("compose.reply"), systemImage: "arrowshape.turn.up.left") }
+                .buttonStyle(FlatButtonStyle(kind: .primary, compact: true)).fixedSize()
+            Button(L("compose.replyAll")) { model.answer(.replyAll) }.buttonStyle(FlatButtonStyle(compact: true)).fixedSize()
+            Button(L("compose.forward")) { model.answer(.forward) }.buttonStyle(FlatButtonStyle(compact: true)).fixedSize()
+        }
+        .disabled(!model.canAnswer)
+    }
+
+    private var toolSeparator: some View {
+        Rectangle().fill(Theme.separator).frame(width: 1, height: 18).padding(.horizontal, 2).accessibilityHidden(true)
+    }
+
+    private var toolButtons: some View {
+        HStack(spacing: 6) {
+            LaterButtons(iconOnly: true)
+            InsightButtons(iconOnly: true)
+            Button { model.exporting = true } label: { Label(L("pdf.menu"), systemImage: "arrow.down.doc") }
+                .buttonStyle(FlatButtonStyle(compact: true, iconOnly: true)).help(L("pdf.menu") + " (⇧⌘E)")
+                .accessibilityLabel(L("pdf.menu"))
+        }
+    }
+
+    private var modePicker: some View {
+        Segmented(
+            options: [AppModel.ReaderMode.reading, .original], selection: model.readerMode,
+            label: { $0 == .reading ? L("reader.mode.reading") : L("reader.mode.original") },
+            onSelect: { model.readerMode = $0 })
+            .fixedSize()
+    }
+
+    private var shortDate: String {
+        let epoch = message.headers.sentAt ?? summary.sentAt
+        return Date(timeIntervalSince1970: TimeInterval(epoch)).formatted(date: .abbreviated, time: .shortened)
     }
 
     private var subject: String {
@@ -204,17 +292,22 @@ private struct MessageContent: View {
 /// « Reporter » et « Me le rappeler » (maquette `maquettes/idees.html`, écran C).
 private struct LaterButtons: View {
     @Environment(AppModel.self) private var model
+    var iconOnly = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: iconOnly ? 6 : 8) {
             Menu { LabelItems() } label: {
                 if let label = model.selectedLabel {
-                    Label(LabelNames.name(label), systemImage: "flag.fill")
+                    Label { Text(LabelNames.name(label)) } icon: {
+                        Image(systemName: "flag.fill").foregroundStyle(ColorStyle.soft.tile(LabelLook.color(label)).ink)
+                    }
                 } else {
                     Label(L("label.menu"), systemImage: "flag")
                 }
             }
-            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true)).menuIndicator(.visible).fixedSize()
+            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true, iconOnly: iconOnly))
+            .menuIndicator(iconOnly ? .hidden : .visible).fixedSize()
+            .help(model.selectedLabel.map { LabelNames.name($0) } ?? L("label.menu"))
             menu(L("later.snooze"), "moon.zzz") { SnoozeItems() }
             menu(L("later.remind"), "bell") { FollowUpItems() }
         }
@@ -222,7 +315,9 @@ private struct LaterButtons: View {
 
     private func menu<Items: View>(_ title: String, _ symbol: String, @ViewBuilder items: () -> Items) -> some View {
         Menu(content: items) { Label(title, systemImage: symbol) }
-            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true)).menuIndicator(.visible).fixedSize()
+            .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true, iconOnly: iconOnly))
+            .menuIndicator(iconOnly ? .hidden : .visible).fixedSize()
+            .help(title)
     }
 }
 
@@ -258,26 +353,6 @@ struct LabelItems: View {
             Button(L("label.remove")) { model.labelSelected(nil) }.disabled(model.selectedLabel == nil && !model.hasBulk)
             Divider()
             SettingsLink { Text(L("label.rename")) }
-        }
-    }
-}
-
-/// « Facture détectée : la marquer « À payer » ? » Ne s'applique jamais sans un clic.
-private struct LabelSuggestionBanner: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let label = model.labelSuggestion {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkle").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
-                Text(L(label == .pay ? "label.suggest.pay" : "label.suggest.reply", LabelNames.name(label)))
-                    .font(Theme.font(12)).foregroundStyle(Theme.text)
-                Spacer(minLength: 8)
-                Button(L("label.suggest.yes")) { model.labelSelected(label) }.buttonStyle(FlatButtonStyle(compact: true))
-            }
-            .padding(.horizontal, 10).padding(.vertical, 7)
-            .rounded(Theme.sunken, radius: Theme.R.row)
-            .padding(.top, 8)
         }
     }
 }

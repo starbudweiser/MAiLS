@@ -1199,3 +1199,9 @@
 "settings.side.sorting" = "Sorting and safety";
 "settings.side.system" = "System";
 "colors.paper.help" = "On screen only: printing stays white";
+
+"reader.toMe" = "to me";
+"reader.toName" = "to %@";
+"reader.toMore" = "+%d";
+"reader.details.show" = "Show addresses and date";
+"reader.details.hide" = "Hide addresses";

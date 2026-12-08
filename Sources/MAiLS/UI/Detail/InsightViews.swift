@@ -5,9 +5,10 @@ import SwiftUI
 /// « Résumer » et « Traduire », à côté de « Reporter ».
 struct InsightButtons: View {
     @Environment(AppModel.self) private var model
+    var iconOnly = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: iconOnly ? 6 : 8) {
             if AppModel.canSummarize {
                 button(L("ai.summarize"), "sparkles", active: model.summaryText != .none) { model.summarize() }
             }
@@ -19,7 +20,8 @@ struct InsightButtons: View {
 
     private func button(_ title: String, _ symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: symbol) }
-            .buttonStyle(FlatButtonStyle(kind: active ? .primary : .secondary, compact: true)).fixedSize()
+            .buttonStyle(FlatButtonStyle(kind: active ? .primary : .secondary, compact: true, iconOnly: iconOnly)).fixedSize()
+            .help(title).accessibilityLabel(title)
     }
 }
 

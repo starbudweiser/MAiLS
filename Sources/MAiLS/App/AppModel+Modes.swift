@@ -46,7 +46,7 @@ extension AppModel {
         }
     }
 
-    private var ownAddresses: Set<String> { Set(accounts.map { $0.emailAddress.lowercased() }) }
+    var ownAddresses: Set<String> { Set(accounts.map { $0.emailAddress.lowercased() }) }
 
     func folderAnywhere(_ id: Int64) -> FolderSummary? { foldersByAccount.values.lazy.flatMap { $0 }.first { $0.id == id } }
 

@@ -72,16 +72,19 @@ struct FlatButtonStyle: ButtonStyle {
     var kind: Kind = .secondary
     /// Bouton de 30 px au texte de 12 : bandeaux du lecteur.
     var compact = false
+    /// Pictogramme seul, bouton carré : le nom passe en bulle d'aide (`.help`).
+    var iconOnly = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorZone) private var zone
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .labelStyle(ScaledIconLabelStyle(base: compact ? 12 : 13))
+            .labelStyle(ScaledIconLabelStyle(base: compact ? 12 : 13, iconOnly: iconOnly))
             .font(Theme.font(compact ? 12 : 13, .medium))
             .foregroundStyle(kind == .secondary ? Theme.text : kind == .primary ? ColorPrefs.shared.style(zone).primary.ink : ColorPrefs.shared.style(zone).destructive.ink)
             .lineLimit(1)
-            .padding(.horizontal, compact ? 11 : 16)
+            .padding(.horizontal, iconOnly ? 0 : compact ? 11 : 16)
+            .frame(minWidth: iconOnly ? (compact ? 30 : 34) : nil)
             .frame(height: compact ? 30 : 34)
             .rounded(fill, radius: Theme.R.button)
             .opacity(enabled ? 1 : 0.45)

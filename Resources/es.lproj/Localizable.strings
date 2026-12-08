@@ -1199,3 +1199,9 @@
 "settings.side.sorting" = "Orden y seguridad";
 "settings.side.system" = "Sistema";
 "colors.paper.help" = "Solo en pantalla: la impresión sigue en blanco";
+
+"reader.toMe" = "a mí";
+"reader.toName" = "a %@";
+"reader.toMore" = "+%d";
+"reader.details.show" = "Mostrar direcciones y fecha";
+"reader.details.hide" = "Ocultar direcciones";

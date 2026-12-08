@@ -26,11 +26,12 @@ final class IconPrefs {
 /// Pictogramme d'un bouton à libellé, à la taille choisie.
 struct ScaledIconLabelStyle: LabelStyle {
     let base: CGFloat
+    var iconOnly = false
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
             configuration.icon.font(.system(size: base * IconPrefs.shared.size.scale, weight: .medium))
-            configuration.title
+            if !iconOnly { configuration.title }
         }
     }
 }

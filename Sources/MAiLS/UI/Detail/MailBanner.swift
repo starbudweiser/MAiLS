@@ -12,11 +12,12 @@ struct MailBanner: View {
     private var hasPills: Bool { message.blockedRemoteCount > 0 || message.trackingPixelCount > 0 || message.truncated }
 
     var body: some View {
-        if hasActions || hasPills {
+        if hasActions || hasPills || model.labelSuggestion != nil {
             VStack(alignment: .trailing, spacing: 6) {
                 WrapLayout(spacing: 8) {
                     if hasActions { actions }
                     if hasPills { pills }
+                    if let label = model.labelSuggestion { suggestion(label) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 10).padding(.vertical, 8)
@@ -24,6 +25,19 @@ struct MailBanner: View {
                 if showTrackers, !message.trackers.isEmpty { trackerList }
             }
             .padding(.top, 10)
+        }
+    }
+
+    /// « Facture détectée : la marquer « À payer » ? » Ne s'applique jamais sans un clic.
+    private func suggestion(_ label: FlagLabel) -> some View {
+        HStack(spacing: 8) {
+            if hasActions || hasPills {
+                Rectangle().fill(Theme.separator).frame(width: 1, height: 16).accessibilityHidden(true)
+            }
+            Image(systemName: "sparkle").foregroundStyle(Theme.textMuted).accessibilityHidden(true)
+            let text = L(label == .pay ? "label.suggest.pay" : "label.suggest.reply", LabelNames.name(label))
+            Text(text).font(Theme.font(12)).foregroundStyle(Theme.text).lineLimit(1).help(text)
+            Button(L("label.suggest.yes")) { model.labelSelected(label) }.buttonStyle(FlatButtonStyle(compact: true)).fixedSize()
         }
     }
 
