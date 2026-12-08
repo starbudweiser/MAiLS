@@ -131,6 +131,8 @@ final class AppModel {
     var editedAccount: AccountConfig?
     var setupError: String?
     var showRemoveConfirmation = false
+    /// Compte dont la suppression est demandée dans Réglages › Comptes (confirmation dans la fenêtre des réglages).
+    var settingsRemoval: AccountConfig?
     /// Barre latérale masquée (⌥⌘S), retenue d'un lancement à l'autre.
     private(set) var sidebarHidden = UserDefaults.standard.bool(forKey: "sidebarHidden")
     /// Incrémenté pour demander le focus du champ de recherche (⌘F).
@@ -800,15 +802,19 @@ final class AppModel {
         }
     }
 
-    /// Retire le compte courant de MAiLS (le serveur n'est pas touché).
-    func removeAccount() async {
-        guard let account, let id = account.id else { return }
+    /// Retire un compte de MAiLS, le compte courant par défaut (le serveur n'est pas touché).
+    func removeAccount(_ target: AccountConfig? = nil) async {
+        guard let account = target ?? self.account, let id = account.id else { return }
+        let isCurrent = id == self.account?.id
         observers[id]?.forEach { $0.cancel() }
         observers[id] = nil
-        agent.revoke()
+        // L'accès de l'agent est lié au premier compte : on ne le coupe que si c'est lui qui part.
+        if id == agentAccountID { agent.revoke() }
         agent.detach()
-        stopPrelearning()
-        sorting.moved = nil
+        if isCurrent {
+            stopPrelearning()
+            sorting.moved = nil
+        }
         await sessions[id]?.stop()
         sessions[id] = nil
         states[id] = nil
@@ -816,9 +822,17 @@ final class AppModel {
         try? secrets.deletePassword(for: account.secretKey)
         try? await store.deleteAccount(id: id)
         try? await bodyCache.clear()
-        compose.draft = nil
         removeFromOutbox(accountKey: account.secretKey)
         accounts.removeAll { $0.id == id }
+        guard isCurrent else {
+            // Un autre compte reste affiché : on rafraîchit seulement les boîtes communes et la pastille du Dock.
+            if compose.draft?.accountKey == account.secretKey { compose.draft = nil }
+            DockBadge.show(accounts.compactMap { $0.id.flatMap { foldersByAccount[$0] } })
+            reloadList()
+            agent.attach(self)
+            return
+        }
+        compose.draft = nil
         self.account = nil
         folders = []
         tree = []

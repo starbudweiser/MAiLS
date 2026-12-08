@@ -30,7 +30,7 @@ struct RootView: View {
             .animation(reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.42), value: model.showSignatures)
             if model.showRemoveConfirmation {
                 ConfirmDialog(
-                    title: L("remove.title"), message: L("remove.message"), confirm: L("remove.confirm"), cancel: L("remove.cancel"),
+                    title: L("remove.title"), message: (model.account.map { $0.emailAddress + "\n\n" } ?? "") + L("remove.message"), confirm: L("remove.confirm"), cancel: L("remove.cancel"),
                     onConfirm: { model.showRemoveConfirmation = false; Task { await model.removeAccount() } },
                     onCancel: { model.showRemoveConfirmation = false })
             }

@@ -693,8 +693,8 @@
 "setup.error.connection" = "Could not connect: %@";
 "menu.addAccount" = "Add Account…";
 "settings.tab.accounts" = "Accounts";
+"accounts.remove" = "Remove…";
 "accounts.edit" = "Edit…";
-"accounts.removeHint" = "To remove an account: select one of its folders, then Account menu › Remove Account.";
 "sidebar.allAccounts" = "All accounts";
 "reader.receivedOn" = "Received on %@";
 "compose.copies" = "Cc  Bcc";

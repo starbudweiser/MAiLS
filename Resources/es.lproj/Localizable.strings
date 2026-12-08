@@ -693,8 +693,8 @@
 "setup.error.connection" = "No se pudo conectar: %@";
 "menu.addAccount" = "Añadir cuenta…";
 "settings.tab.accounts" = "Cuentas";
+"accounts.remove" = "Eliminar…";
 "accounts.edit" = "Editar…";
-"accounts.removeHint" = "Para quitar una cuenta: seleccione una de sus carpetas y luego menú Cuenta › Eliminar la cuenta.";
 "sidebar.allAccounts" = "Todas las cuentas";
 "reader.receivedOn" = "Recibido en %@";
 "compose.copies" = "Cc  Cco";

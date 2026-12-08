@@ -73,6 +73,16 @@ struct SettingsView: View {
             }
             .id(page)
         }
+        .overlay {
+            // Suppression d'un compte demandée dans Réglages › Comptes : confirmée sur toute la fenêtre.
+            if let account = model.settingsRemoval {
+                ConfirmDialog(
+                    title: L("remove.title"), message: account.emailAddress + "\n\n" + L("remove.message"),
+                    confirm: L("remove.confirm"), cancel: L("remove.cancel"),
+                    onConfirm: { model.settingsRemoval = nil; Task { await model.removeAccount(account) } },
+                    onCancel: { model.settingsRemoval = nil })
+            }
+        }
         .frame(width: 760, height: 540)
         .font(Theme.font(13))
         .foregroundStyle(Theme.text)
@@ -311,6 +321,7 @@ struct AccountsSettingsTab: View {
                             }
                         }
                         Spacer(minLength: 12)
+                        Button(L("accounts.remove")) { model.settingsRemoval = account }.buttonStyle(FlatButtonStyle())
                         if revoked {
                             Button(L("accounts.reconnect")) { open(account) }.buttonStyle(FlatButtonStyle(kind: .primary))
                         } else {
@@ -327,7 +338,6 @@ struct AccountsSettingsTab: View {
                 .padding(.horizontal, 14).padding(.vertical, 8)
             }
             .surface(Theme.card, radius: Theme.R.panel)
-            Text(L("accounts.removeHint")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).padding(.horizontal, 8)
         }
         .padding(.top, 8)
     }
