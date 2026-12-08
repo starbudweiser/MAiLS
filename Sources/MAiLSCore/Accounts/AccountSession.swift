@@ -255,16 +255,27 @@ public actor AccountSession {
         return p
     }
 
+    /// Une autorisation retirée par Google ou Microsoft se traite comme un mot de passe refusé : il faut se reconnecter.
+    private func credential(_ stored: String) async throws -> String {
+        do {
+            return try await OAuthCredential.resolve(stored, key: config.secretKey, store: secrets)
+        } catch OAuthError.revoked {
+            throw MoteurError.authenticationFailed(OAuthCredential.revokedDetail)
+        }
+    }
+
     private func workLoop() async {
         var backoff: Double = 2
         while !Task.isCancelled {
-            guard let password = password() else {
+            guard let stored = password() else {
                 setState(.needsPassword)
                 await waitForCredentials()
                 continue
             }
             setState(.connecting)
             do {
+                // Compte Google ou Microsoft : jeton d'accès renouvelé si besoin (et réenregistré au Trousseau).
+                let password = try await credential(stored)
                 try await IMAPSession.withSession(endpoint: config.endpoint) { session in
                     try await session.login(username: config.username, password: password)
                     let features = try await session.features()
@@ -583,9 +594,10 @@ public actor AccountSession {
     private func idleLoop() async {
         var backoff: Double = 2
         while !Task.isCancelled {
-            guard let password = password() else { await waitForCredentials(); continue }
+            guard let stored = password() else { await waitForCredentials(); continue }
             guard let inbox = await waitForInboxPath() else { continue }
             do {
+                let password = try await credential(stored)
                 try await IMAPSession.withSession(endpoint: config.endpoint) { session in
                     try await session.login(username: config.username, password: password)
                     _ = try await session.examine(inbox)

@@ -1230,3 +1230,22 @@
 "sidebar.section.resetOrder" = "Ordine originale";
 "sidebar.section.collapsed" = "compressa";
 "sidebar.section.expanded" = "espansa";
+
+/* Connexion Google et Microsoft */
+"setup.method" = "Accesso";
+"setup.method.page" = "Pagina di %@";
+"setup.kind.oauth" = "Accesso %@";
+"setup.oauth.note" = "Accedi dalla pagina di %@; MAiLS non vede mai la tua password. Riceve un’autorizzazione a leggere e inviare la tua posta, custodita nel Portachiavi.";
+"setup.oauth.signIn" = "Accedi con %@";
+"setup.oauth.ready" = "Connesso a %@: %@ · ricezione e invio verificati";
+"setup.oauth.add" = "Aggiungi l’account";
+"setup.oauth.waiting" = "Accesso nella finestra di %@…";
+"setup.oauth.waiting.help" = "Completalo lì; MAiLS verificherà poi ricezione e invio.";
+"setup.oauth.verifying" = "Verifica di ricezione e invio…";
+"setup.oauth.verifying.help" = "Qualche secondo.";
+"setup.oauth.notConfigured" = "L’accesso con %@ non è ancora attivo in questa versione di MAiLS.";
+"setup.oauth.failed" = "Accesso non riuscito: %@";
+"setup.oauth.revoked" = "%@ ha ritirato l’autorizzazione. Accedi di nuovo.";
+"accounts.oauth" = "accesso %@";
+"accounts.oauth.revoked" = "autorizzazione ritirata da %@";
+"accounts.reconnect" = "Accedi di nuovo…";

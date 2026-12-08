@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion Google et Microsoft (OAuth)</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--float:#2c2c31;--fctl:#36363c;--sep:#ffffff1a;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--acc:#0A84FF;--pri:#9CC3F02e;--priInk:#9CC3F0;--warn:#E8C996;--ok:#ACD6B4}
+body.clair{--bg:#ECE3D0;--float:#F7F1E3;--fctl:#ECE3D0;--sep:#d6c9ab;--strong:#1C180E;--t:#2B2619;--mut:#5C533D;--acc:#0369A1;--pri:#2f5f8f22;--priInk:#2f5f8f;--warn:#8a6a2c;--ok:#356B43}
+body{background:#0c0c0e;color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:18px}
+body.clair{background:#d8ccb1}
+.top{max-width:1500px;margin:0 auto 14px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:inline-flex;gap:2px;background:#2c2c31;border-radius:8px;padding:2px}
+body.clair .seg{background:#E1D6BD}
+.seg button{background:none;border:0;color:var(--mut);padding:0 12px;height:26px;border-radius:6px;cursor:pointer;font:12px -apple-system,sans-serif}
+.seg .on{background:var(--bg);color:var(--t)}
+.grid{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+.grid>div{width:720px}
+h2{font-size:13px;color:var(--strong);margin:0 0 4px}
+p.note{color:var(--mut);font-size:12px;line-height:1.5;margin-bottom:10px;min-height:36px}
+.sheet{width:700px;background:var(--float);border-radius:14px;padding:18px 20px;box-shadow:0 18px 50px #0008;position:relative}
+.sheet h3{font-size:15px;color:var(--strong)}
+.sub{font-size:12px;color:var(--mut);margin:3px 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:var(--fctl);border:2px solid transparent}
+.tile.on{border-color:var(--acc)}
+.tile i{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:700 12px -apple-system;color:#1c1c1f;font-style:normal}
+.tile b{display:block;font-weight:400;font-size:13px;color:var(--strong)}
+.tile small{font-size:11px;color:var(--mut)}
+.rows{margin-top:10px;font-size:12.5px}
+.row{display:flex;align-items:center;min-height:36px;border-bottom:.5px solid var(--sep)}
+.row span{width:96px;color:var(--mut)}
+.row em{font-style:normal;color:var(--strong)}
+.row .ph{color:var(--mut)}
+.n{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.45}
+.link{font-size:12px;color:var(--acc);margin-top:6px;display:inline-block}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;align-items:center}
+.btn{height:30px;padding:0 14px;border-radius:8px;background:var(--fctl);color:var(--t);font:500 12.5px -apple-system;display:inline-flex;align-items:center;gap:8px;border:0}
+.btn.pri{background:var(--pri);color:var(--priInk)}
+.btn.big{height:36px;padding:0 18px;font-size:13px}
+.logo{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font:700 11px -apple-system;color:#1c1c1f}
+.wait{position:absolute;inset:0;border-radius:14px;background:#13131699;display:grid;place-items:center}
+body.clair .wait{background:#ece3d0b3}
+.card{background:var(--float);border-radius:12px;padding:16px 20px;width:380px;text-align:center;box-shadow:0 10px 30px #0007}
+.card b{display:block;color:var(--strong);font-size:13.5px;margin-bottom:4px}
+.card small{color:var(--mut);font-size:12px;line-height:1.45;display:block}
+.spin{width:18px;height:18px;border:2px solid var(--sep);border-top-color:var(--priInk);border-radius:50%;margin:0 auto 10px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.done{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--fctl);font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.reg .r{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:.5px solid var(--sep)}
+.reg .r div{flex:1}.reg .r small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+.warn{color:var(--warn)}
+.req{max-width:1500px;margin:26px auto 0;background:var(--float);border-radius:12px;padding:16px 20px;font-size:12.5px;line-height:1.6}
+.req h2{margin-bottom:8px}.req li{margin-left:18px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Connexion Google et Microsoft : sans mot de passe, par la page du fournisseur</h1>
+  <div class="seg"><button class="on" onclick="document.body.classList.remove('clair');this.classList.add('on');this.nextElementSibling.classList.remove('on')">Sombre</button><button onclick="document.body.classList.add('clair');this.classList.add('on');this.previousElementSibling.classList.remove('on')">Clair sable</button></div>
+</div>
+
+<template id="tiles">
+  <div class="tiles">
+    <div class="tile"><i style="background:#9CC3F0">i</i><div><b>iCloud</b><small>Mot de passe d’application</small></div></div>
+    <div class="tile ON-G"><i style="background:#EEB0AD">G</i><div><b>Gmail</b><small>Connexion Google</small></div></div>
+    <div class="tile ON-O"><i style="background:#9FD3DC">O</i><div><b>Outlook / Hotmail</b><small>Connexion Microsoft</small></div></div>
+    <div class="tile"><i style="background:#BCB9EC">Y</i><div><b>Yahoo</b><small>Mot de passe d’application</small></div></div>
+    <div class="tile"><i style="background:#EFBFA2">O</i><div><b>Orange</b><small>Mot de passe</small></div></div>
+    <div class="tile"><i style="background:#ACD6B4">F</i><div><b>Free</b><small>Mot de passe</small></div></div>
+    <div class="tile"><i style="background:#E8C996">F</i><div><b>Fastmail</b><small>Mot de passe d’application</small></div></div>
+    <div class="tile"><i style="background:#D6B6E8">I</i><div><b>Infomaniak</b><small>Mot de passe</small></div></div>
+    <div class="tile"><i style="background:#C3C3CA">A</i><div><b>Autre (IMAP)</b><small>Réglage manuel</small></div></div>
+  </div>
+</template>
+
+<div class="grid">
+<div>
+  <h2>1 · Gmail choisi : le choix de connexion reste visible</h2>
+  <p class="note">Plus de champ « Mot de passe ». L’adresse est facultative (elle préremplit la page Google). Le bouton ouvre la page de connexion de Google dans une fenêtre système sécurisée, par-dessus MAiLS. Le choix « Page de Google / Mot de passe d’application » est visible en tête du formulaire (Outlook n’a que la page de Microsoft).</p>
+  <div class="sheet">
+    <h3>Ajouter un compte</h3><div class="sub">Le service, puis vos identifiants.</div>
+    <div class="slot" data-on="G"></div>
+    <div class="rows">
+      <div class="row"><span>Connexion</span><div class="seg" style="background:var(--fctl)"><button class="on">Page de Google</button><button>Mot de passe d’application</button></div></div>
+      <div class="row"><span>Nom</span><em class="ph">Gmail</em></div>
+      <div class="row"><span>Adresse</span><em>moi@gmail.com</em></div>
+      <div class="row"><span>Serveurs</span><em>imap.gmail.com · 993 — smtp.gmail.com · 465</em></div>
+    </div>
+    <div class="n">Vous vous connectez sur la page de Google ; MAiLS ne voit jamais votre mot de passe. Il reçoit une autorisation de lire et d’envoyer vos e-mails, gardée dans le Trousseau. Avec « Mot de passe d’application », le champ Mot de passe revient, comme aujourd’hui.</div>
+    <div class="foot"><button class="btn">Annuler</button><button class="btn pri big"><span class="logo" style="background:#EEB0AD">G</span>Se connecter avec Google</button></div>
+  </div>
+</div>
+
+<div>
+  <h2>2 · Pendant la connexion</h2>
+  <p class="note">La fenêtre de Google (ou de Microsoft) s’ouvre au-dessus. La feuille de MAiLS s’efface et attend. Si on ferme la fenêtre du fournisseur sans finir, on revient au formulaire sans message d’erreur.</p>
+  <div class="sheet">
+    <h3>Ajouter un compte</h3><div class="sub">Le service, puis vos identifiants.</div>
+    <div class="slot" data-on="O"></div>
+    <div class="rows">
+      <div class="row"><span>Nom</span><em class="ph">Outlook / Hotmail</em></div>
+      <div class="row"><span>Adresse</span><em>moi@outlook.fr</em></div>
+      <div class="row"><span>Serveurs</span><em>outlook.office365.com · 993 — smtp.office365.com · 587</em></div>
+    </div>
+    <div class="n">Vous vous connectez sur la page de Microsoft ; MAiLS ne voit jamais votre mot de passe.</div>
+    <div class="foot"><button class="btn">Annuler</button><button class="btn pri big"><span class="logo" style="background:#9FD3DC">M</span>Se connecter avec Microsoft</button></div>
+    <div class="wait"><div class="card"><div class="spin"></div><b>Connexion dans la fenêtre de Microsoft…</b><small>Terminez-la là-bas ; MAiLS vérifie ensuite la réception et l’envoi.</small><div style="margin-top:12px"><button class="btn">Annuler</button></div></div></div>
+  </div>
+</div>
+
+<div>
+  <h2>3 · Autorisation reçue, compte vérifié</h2>
+  <p class="note">Comme aujourd’hui, MAiLS vérifie IMAP et SMTP avant d’ajouter le compte. L’adresse vient de Google ou de Microsoft (celle qu’on a choisie dans leur page), même si le champ était vide.</p>
+  <div class="sheet">
+    <h3>Ajouter un compte</h3><div class="sub">Le service, puis vos identifiants.</div>
+    <div class="slot" data-on="G"></div>
+    <div class="done"><span class="dot"></span><span style="flex:1">Connecté à Google : <b>moi@gmail.com</b> · réception et envoi vérifiés</span></div>
+    <div class="foot"><button class="btn">Annuler</button><button class="btn pri big">Ajouter le compte</button></div>
+  </div>
+</div>
+
+<div>
+  <h2>4 · Réglages › Comptes : autorisation à renouveler</h2>
+  <p class="note">L’autorisation se renouvelle seule en arrière-plan. Si Google ou Microsoft la retire (mot de passe changé, accès révoqué), le compte le dit et propose de se reconnecter, sans rien perdre.</p>
+  <div class="sheet reg">
+    <h3>Comptes</h3><div class="sub">Les comptes de ce Mac.</div>
+    <div class="r"><span class="logo" style="background:#9CC3F0">i</span><div>moi@icloud.com<small>iCloud · mot de passe d’application</small></div><button class="btn">Modifier…</button></div>
+    <div class="r"><span class="logo" style="background:#EEB0AD">G</span><div>moi@gmail.com<small>Gmail · connexion Google</small></div><button class="btn">Modifier…</button></div>
+    <div class="r"><span class="logo" style="background:#9FD3DC">M</span><div>moi@outlook.fr<small class="warn">Outlook · autorisation retirée par Microsoft</small></div><button class="btn pri">Se reconnecter…</button></div>
+    <div class="foot" style="justify-content:flex-start"><button class="btn pri">Ajouter un compte…</button></div>
+  </div>
+</div>
+</div>
+
+<div class="req">
+  <h2>Ce qu’il faudra de ton côté avant que ça marche (je ne peux pas créer ces comptes)</h2>
+  <ul>
+    <li><b>Google :</b> un projet dans Google Cloud Console, l’API Gmail activée, un écran de consentement « MAiLS », et un identifiant OAuth de type « Application de bureau ». Je te donne la marche à suivre pas à pas. En mode « test », jusqu’à 100 comptes que tu inscris toi-même marchent tout de suite. Pour le public, Google exige une vérification de l’appli et, pour l’accès complet au courrier, un audit de sécurité (CASA) payant chaque année.</li>
+    <li><b>Microsoft :</b> une inscription d’application dans le portail Microsoft Entra (gratuite, avec ton compte Microsoft), type « client public », droits IMAP et SMTP. Pas de vérification payante pour les comptes personnels.</li>
+    <li>Les identifiants obtenus ne sont pas secrets (client public, PKCE) : ils vont dans le code. Les jetons de chaque compte vont dans le Trousseau.</li>
+  </ul>
+</div>
+
+<script>
+const t=document.getElementById('tiles').innerHTML;
+document.querySelectorAll('.slot').forEach(s=>{s.outerHTML=t.replace('ON-'+s.dataset.on,'on')});
+</script>
+</body>
+</html>

@@ -1230,3 +1230,22 @@
 "sidebar.section.resetOrder" = "Orden original";
 "sidebar.section.collapsed" = "contraída";
 "sidebar.section.expanded" = "expandida";
+
+/* Connexion Google et Microsoft */
+"setup.method" = "Conexión";
+"setup.method.page" = "Página de %@";
+"setup.kind.oauth" = "Conexión %@";
+"setup.oauth.note" = "Inicia sesión en la página de %@; MAiLS nunca ve tu contraseña. Recibe un permiso para leer y enviar tu correo, guardado en el Llavero.";
+"setup.oauth.signIn" = "Iniciar sesión con %@";
+"setup.oauth.ready" = "Conectado a %@: %@ · recepción y envío comprobados";
+"setup.oauth.add" = "Añadir la cuenta";
+"setup.oauth.waiting" = "Inicio de sesión en la ventana de %@…";
+"setup.oauth.waiting.help" = "Termínalo allí; MAiLS comprobará después la recepción y el envío.";
+"setup.oauth.verifying" = "Comprobando la recepción y el envío…";
+"setup.oauth.verifying.help" = "Unos segundos.";
+"setup.oauth.notConfigured" = "El inicio de sesión con %@ aún no está activado en esta versión de MAiLS.";
+"setup.oauth.failed" = "No se pudo iniciar sesión: %@";
+"setup.oauth.revoked" = "%@ retiró el permiso. Vuelve a iniciar sesión.";
+"accounts.oauth" = "conexión %@";
+"accounts.oauth.revoked" = "permiso retirado por %@";
+"accounts.reconnect" = "Volver a conectar…";

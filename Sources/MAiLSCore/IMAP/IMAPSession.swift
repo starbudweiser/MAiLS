@@ -98,8 +98,32 @@ public struct IMAPSession: Sendable {
         guard endpoint.useTLS || endpoint.isLoopback else {
             throw MoteurError.plaintextLoginRefused(host: endpoint.host)
         }
+        let password = try await OAuthCredential.loginSecret(password)
+        if password.hasPrefix(OAuthCredential.bearerPrefix) {
+            try await authenticateXOAUTH2(username: username, accessToken: String(password.dropFirst(OAuthCredential.bearerPrefix.count)))
+            return
+        }
         let tagged = try await connection.send(.login(username: username, password: password)) { _, responses in
             try await responses.waitForCompletion()
+        }
+        do { _ = try tagged.getOK() } catch { throw MoteurError.authenticationFailed("\(tagged.state)") }
+    }
+
+    /// Google et Microsoft : `AUTHENTICATE XOAUTH2` avec la réponse initiale. En cas de refus le serveur envoie
+    /// d'abord un défi (le détail de l'erreur) : on répond par une ligne vide, puis vient le `NO`.
+    private func authenticateXOAUTH2(username: String, accessToken: String) async throws {
+        let initial = ByteBuffer(string: OAuth.xoauth2Raw(user: username, accessToken: accessToken))
+        guard let mechanism = AuthenticationMechanism("XOAUTH2") else { throw MoteurError.authenticationFailed("XOAUTH2") }
+        let tagged = try await connection.sendAuthenticate(mechanism: mechanism,
+                                                           initialResponse: InitialResponse(initial)) { _, responses, writer in
+            for try await response in responses {
+                switch response {
+                case .authenticationChallenge: try await writer.writeContinuation(ByteBuffer())
+                case .tagged(let tagged): return tagged
+                default: continue
+                }
+            }
+            throw MoteurError.authenticationFailed("XOAUTH2")
         }
         do { _ = try tagged.getOK() } catch { throw MoteurError.authenticationFailed("\(tagged.state)") }
     }

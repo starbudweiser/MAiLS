@@ -8,6 +8,8 @@ public struct ProviderPreset: Sendable, Equatable, Identifiable {
         case password
         /// Connexion par la page du fournisseur : pas encore prise en charge.
         case oauthLater
+        /// Connexion par la page du fournisseur seulement (Microsoft refuse les mots de passe).
+        case oauth
         /// Serveurs à saisir.
         case manual
     }
@@ -20,13 +22,16 @@ public struct ProviderPreset: Sendable, Equatable, Identifiable {
     /// Free s'identifie avec la partie de l'adresse avant l'arobase.
     public var userIsLocalPart = false
     public let helpURL: String?
+    /// Connexion par la page du fournisseur (Gmail la propose à côté du mot de passe d'application).
+    public var oauth: OAuthProvider?
 
     public static let all: [ProviderPreset] = [
         .init(id: "icloud", name: "iCloud", imapHost: "imap.mail.me.com", smtp: .init(host: "smtp.mail.me.com", port: 587, security: .startTLS),
               secret: .appPassword, helpURL: "https://support.apple.com/102654"),
         .init(id: "gmail", name: "Gmail", imapHost: "imap.gmail.com", smtp: .init(host: "smtp.gmail.com", port: 465, security: .tls),
-              secret: .appPassword, helpURL: "https://support.google.com/accounts/answer/185833"),
-        .init(id: "outlook", name: "Outlook / Hotmail", imapHost: "outlook.office365.com", smtp: nil, secret: .oauthLater, helpURL: nil),
+              secret: .appPassword, helpURL: "https://support.google.com/accounts/answer/185833", oauth: .google),
+        .init(id: "outlook", name: "Outlook / Hotmail", imapHost: "outlook.office365.com",
+              smtp: .init(host: "smtp.office365.com", port: 587, security: .startTLS), secret: .oauth, helpURL: nil, oauth: .microsoft),
         .init(id: "yahoo", name: "Yahoo", imapHost: "imap.mail.yahoo.com", smtp: .init(host: "smtp.mail.yahoo.com", port: 465, security: .tls),
               secret: .appPassword, helpURL: "https://help.yahoo.com/kb/SLN15241.html"),
         .init(id: "orange", name: "Orange", imapHost: "imap.orange.fr", smtp: .init(host: "smtp.orange.fr", port: 465, security: .tls),

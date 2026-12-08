@@ -1230,3 +1230,22 @@
 "sidebar.section.resetOrder" = "Ordre d’origine";
 "sidebar.section.collapsed" = "repliée";
 "sidebar.section.expanded" = "dépliée";
+
+/* Connexion Google et Microsoft */
+"setup.method" = "Connexion";
+"setup.method.page" = "Page de %@";
+"setup.kind.oauth" = "Connexion %@";
+"setup.oauth.note" = "Vous vous connectez sur la page de %@ ; MAiLS ne voit jamais votre mot de passe. Il reçoit une autorisation de lire et d’envoyer vos e-mails, gardée dans le Trousseau.";
+"setup.oauth.signIn" = "Se connecter avec %@";
+"setup.oauth.ready" = "Connecté à %@ : %@ · réception et envoi vérifiés";
+"setup.oauth.add" = "Ajouter le compte";
+"setup.oauth.waiting" = "Connexion dans la fenêtre de %@…";
+"setup.oauth.waiting.help" = "Terminez-la là-bas ; MAiLS vérifie ensuite la réception et l’envoi.";
+"setup.oauth.verifying" = "Vérification de la réception et de l’envoi…";
+"setup.oauth.verifying.help" = "Quelques secondes.";
+"setup.oauth.notConfigured" = "La connexion par %@ n’est pas encore activée dans cette version de MAiLS.";
+"setup.oauth.failed" = "La connexion n’a pas abouti : %@";
+"setup.oauth.revoked" = "%@ a retiré l’autorisation. Reconnectez-vous.";
+"accounts.oauth" = "connexion %@";
+"accounts.oauth.revoked" = "autorisation retirée par %@";
+"accounts.reconnect" = "Se reconnecter…";

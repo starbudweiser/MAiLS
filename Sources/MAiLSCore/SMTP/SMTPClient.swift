@@ -44,12 +44,16 @@ public enum SMTPError: Error, Equatable {
 /// Un envoi SMTP : une connexion, un message.
 public enum SMTPClient {
     public static func send(_ message: Data, from sender: String, to recipients: [String], endpoint: SMTPEndpoint,
-                            username: String, password: String, timeout: TimeAmount = .seconds(60)) async throws {
-        guard !recipients.isEmpty else { throw SMTPError.noRecipient }
-        guard OutgoingMessage.isValid(sender), recipients.allSatisfy(OutgoingMessage.isValid) else {
+                            username: String, password storedPassword: String, timeout: TimeAmount = .seconds(60), verifyOnly: Bool = false) async throws {
+        guard !recipients.isEmpty || verifyOnly else { throw SMTPError.noRecipient }
+        guard verifyOnly || OutgoingMessage.isValid(sender), recipients.allSatisfy(OutgoingMessage.isValid) else {
             throw SMTPError.rejected("adresse non valide")
         }
         guard endpoint.security != .none || endpoint.isLoopback else { throw SMTPError.plaintextRefused(host: endpoint.host) }
+        let password: String
+        do { password = try await OAuthCredential.loginSecret(storedPassword) } catch {
+            throw SMTPError.authenticationFailed(OAuthCredential.revokedDetail)
+        }
 
         let channel: NIOAsyncChannel<ByteBuffer, ByteBuffer>
         do {
@@ -101,7 +105,10 @@ public enum SMTPClient {
                 // Un serveur d'essai local peut ne pas demander d'authentification ; ailleurs elle est obligatoire.
                 if let auth = features.first(where: { $0.hasPrefix("AUTH") }) {
                     do {
-                        if auth.contains("PLAIN") {
+                        if password.hasPrefix(OAuthCredential.bearerPrefix) {
+                            let token = OAuth.xoauth2(user: username, accessToken: String(password.dropFirst(OAuthCredential.bearerPrefix.count)))
+                            _ = try await command("AUTH XOAUTH2 \(token)", expect: 2)
+                        } else if auth.contains("PLAIN") {
                             let token = Data("\0\(username)\0\(password)".utf8).base64EncodedString()
                             _ = try await command("AUTH PLAIN \(token)", expect: 2)
                         } else {
@@ -116,6 +123,10 @@ public enum SMTPClient {
                     throw SMTPError.authenticationFailed("le serveur ne propose pas d'authentification")
                 }
 
+                if verifyOnly {
+                    try? await outbound.write(ByteBuffer(string: "QUIT\r\n"))
+                    return
+                }
                 _ = try await command("MAIL FROM:<\(sender)>", expect: 2)
                 // Un destinataire refusé annule tout : rien ne part à moitié.
                 for recipient in recipients { _ = try await command("RCPT TO:<\(recipient)>", expect: 2) }
@@ -135,6 +146,11 @@ public enum SMTPClient {
             if let known = error as? SMTPError { throw known }
             throw SMTPError.connection(error.localizedDescription)
         }
+    }
+
+    /// Connexion et authentification seulement (ajout d'un compte) : rien n'est envoyé.
+    public static func verify(endpoint: SMTPEndpoint, username: String, password: String) async throws {
+        try await send(Data(), from: "", to: [], endpoint: endpoint, username: username, password: password, timeout: .seconds(30), verifyOnly: true)
     }
 
     /// Double les points en début de ligne et termine par la ligne « . » (RFC 5321 § 4.5.2).

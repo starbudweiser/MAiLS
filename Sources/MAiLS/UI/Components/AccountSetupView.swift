@@ -14,6 +14,17 @@ struct AccountSetupView: View {
     @State private var smtpHost = ""
     @State private var smtpPort = 465
     @State private var busy = false
+    /// Gmail : page de Google ou mot de passe d'application (maquette `maquettes/oauth.html`).
+    @State private var method: Method = .page
+    @State private var phase: Phase = .idle
+    @State private var tokens: OAuthTokens?
+
+    private enum Method: Hashable { case page, appPassword }
+    private enum Phase: Equatable { case idle, waiting, verifying, ready }
+
+    /// Connexion par la page du fournisseur pour ce service et ce choix.
+    private var usesPage: Bool { preset.oauth != nil && (preset.secret == .oauth || method == .page) }
+    private var provider: OAuthProvider { preset.oauth ?? .google }
     @FocusState private var field: Field?
 
     private enum Field { case label, address, password, imap, smtp }
@@ -25,10 +36,33 @@ struct AccountSetupView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Array(ProviderPreset.all.enumerated()), id: \.element.id) { index, one in tile(one, index) }
             }
+            if phase == .ready, let tokens {
+                HStack(spacing: 10) {
+                    Circle().fill(ColorStyle.soft.tile(Theme.green).fill).frame(width: 8, height: 8)
+                    Text(L("setup.oauth.ready", provider.displayName, tokens.email ?? address)).font(Theme.font(12.5)).foregroundStyle(Theme.text)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12).frame(minHeight: 38)
+                .rounded(Theme.floatingControl, radius: Theme.R.row)
+                .padding(.top, 10)
+            } else {
             VStack(spacing: 0) {
+                if preset.oauth != nil, preset.secret != .oauth {
+                    HStack(spacing: 0) {
+                        Text(L("setup.method")).foregroundStyle(Theme.textMuted).frame(width: 96, alignment: .leading)
+                        Segmented(options: [Method.page, .appPassword], selection: method,
+                                  label: { $0 == .page ? L("setup.method.page", provider.displayName) : L("setup.kind.app") },
+                                  onSelect: { method = $0; model.setupError = nil })
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 36)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+                }
                 row(L("setup.name"), .label) { TextField("", text: $label, prompt: Text(preset.name)) }
                 row(L("setup.address"), .address) { TextField("", text: $address).textContentType(.username) }
-                row(L("setup.password"), .password) { SecureField("", text: $password).onSubmit(connect) }
+                if !usesPage {
+                    row(L("setup.password"), .password) { SecureField("", text: $password).onSubmit(connect) }
+                }
                 if preset.secret == .manual {
                     row("IMAP", .imap) { TextField("", text: $imapHost, prompt: Text("imap.example.com")) }
                     row("SMTP", .smtp) {
@@ -55,7 +89,8 @@ struct AccountSetupView: View {
             Text(branded: note).font(Theme.font(11.5))
                 .foregroundStyle(preset.secret == .oauthLater ? Theme.warning : Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            if let help = preset.helpURL, let url = URL(string: help) {
+            }
+            if !usesPage, let help = preset.helpURL, let url = URL(string: help) {
                 Button(L("setup.help")) { NSWorkspace.shared.open(url) }
                     .buttonStyle(.plain).font(Theme.font(12)).foregroundStyle(Theme.accent).padding(.top, 6)
             }
@@ -75,16 +110,104 @@ struct AccountSetupView: View {
                     }
                     .buttonStyle(FlatButtonStyle()).keyboardShortcut(.cancelAction)
                 }
-                Button(L("setup.connect"), action: connect)
-                    .buttonStyle(FlatButtonStyle(kind: .primary))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(busy || preset.secret == .oauthLater)
+                if phase == .ready {
+                    Button(L("setup.oauth.add"), action: addOAuthAccount)
+                        .buttonStyle(FlatButtonStyle(kind: .primary)).keyboardShortcut(.defaultAction).disabled(busy)
+                } else if usesPage {
+                    Button(action: signIn) {
+                        HStack(spacing: 8) {
+                            let look = ColorStyle.soft.tile(provider == .google ? Theme.red : Theme.cyan)
+                            Text(provider == .google ? "G" : "M").font(Theme.font(11, .bold)).foregroundStyle(look.ink)
+                                .frame(width: 18, height: 18).rounded(look.fill, radius: 4).accessibilityHidden(true)
+                            Text(L("setup.oauth.signIn", provider.displayName))
+                        }
+                    }
+                    .buttonStyle(FlatButtonStyle(kind: .primary)).keyboardShortcut(.defaultAction).disabled(busy)
+                } else {
+                    Button(L("setup.connect"), action: connect)
+                        .buttonStyle(FlatButtonStyle(kind: .primary))
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(busy || preset.secret == .oauthLater)
+                }
             }
             .padding(.top, 14)
         }
         .padding(.horizontal, 20).padding(.vertical, 18)
         .frame(width: 700)
+        .overlay { if phase == .waiting || phase == .verifying { waitCard } }
         .onAppear(perform: fill)
+        .onChange(of: preset.id) { phase = .idle; tokens = nil }
+        .onChange(of: method) { phase = .idle; tokens = nil }
+    }
+
+    /// Pendant la connexion dans la fenêtre du fournisseur, puis pendant la vérification.
+    private var waitCard: some View {
+        ZStack {
+            Theme.scrim.clipShape(RoundedRectangle(cornerRadius: Theme.R.sheet, style: .continuous))
+            VStack(spacing: 6) {
+                ProgressView().controlSize(.small).padding(.bottom, 4)
+                Text(phase == .waiting ? L("setup.oauth.waiting", provider.displayName) : L("setup.oauth.verifying"))
+                    .font(Theme.font(13.5, .semibold)).foregroundStyle(Theme.textStrong).multilineTextAlignment(.center)
+                Text(phase == .waiting ? L("setup.oauth.waiting.help") : L("setup.oauth.verifying.help"))
+                    .font(Theme.font(12)).foregroundStyle(Theme.textMuted).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if phase == .waiting {
+                    Button(L("setup.cancel")) { OAuthSignIn.shared.cancel() }.buttonStyle(FlatButtonStyle()).padding(.top, 6)
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 16)
+            .frame(width: 380)
+            .rounded(Theme.floating, radius: Theme.R.panel)
+            .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
+        }
+    }
+
+    /// Le compte tel qu'il sera enregistré : l'adresse vient du fournisseur quand on l'a.
+    private func oauthConfig(_ tokens: OAuthTokens) -> AccountConfig {
+        let email = tokens.email ?? address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var config = preset.account(address: email, label: label)
+        if let edited = model.editedAccount, edited.host == config.host, edited.emailAddress == config.emailAddress {
+            config.username = edited.username
+        }
+        return config
+    }
+
+    private func signIn() {
+        guard !busy, let oauth = preset.oauth else { return }
+        model.setupError = nil
+        busy = true
+        phase = .waiting
+        Task {
+            defer { busy = false }
+            do {
+                let received = try await OAuthSignIn.shared.signIn(oauth, hint: address)
+                guard received.email != nil || OutgoingMessage.isValid(address.trimmingCharacters(in: .whitespaces)) else {
+                    phase = .idle
+                    model.setupError = L("setup.error.address")
+                    return
+                }
+                phase = .verifying
+                if let problem = await model.verifyOAuth(oauthConfig(received), tokens: received) {
+                    phase = .idle
+                    model.setupError = problem
+                    return
+                }
+                tokens = received
+                phase = .ready
+            } catch {
+                phase = .idle
+                model.setupError = AppModel.describeOAuth(error, provider: oauth)
+            }
+        }
+    }
+
+    private func addOAuthAccount() {
+        guard !busy, let tokens else { return }
+        busy = true
+        Task {
+            await model.saveAccount(oauthConfig(tokens), password: OAuthCredential.encode(tokens))
+            busy = false
+        }
     }
 
     private var servers: String {
@@ -92,16 +215,17 @@ struct AccountSetupView: View {
         return "\(preset.imapHost) · 993 — \(smtp.host) · \(smtp.port)"
     }
 
-    private var note: String { L("setup.note.\(preset.id)") }
+    private var note: String { usesPage ? L("setup.oauth.note", provider.displayName) : L("setup.note.\(preset.id)") }
 
     private func tile(_ one: ProviderPreset, _ index: Int) -> some View {
         let name = one.secret == .manual ? L("setup.other") : one.name
-        let kind = switch one.secret {
+        let kind = if let oauth = one.oauth { L("setup.kind.oauth", oauth.displayName) } else { switch one.secret {
         case .appPassword: L("setup.kind.app")
         case .password: L("setup.kind.password")
         case .oauthLater: L("setup.kind.later")
         case .manual: L("setup.kind.manual")
-        }
+        case .oauth: L("setup.kind.oauth", "")
+        } }
         return Button {
             preset = one
             model.setupError = nil
@@ -146,7 +270,10 @@ struct AccountSetupView: View {
         imapHost = account.host
         smtpHost = account.smtp?.host ?? ""
         smtpPort = Int(account.smtp?.port ?? 465)
-        field = .password
+        // Un compte relié par la page du fournisseur s'y reconnecte (« Se reconnecter… »).
+        let stored = (try? model.secrets.password(for: account.secretKey)) ?? nil
+        method = stored.map(OAuthCredential.isOAuth) == false && preset.secret != .oauth ? .appPassword : .page
+        field = usesPage ? .address : .password
     }
 
     private func connect() {

@@ -299,12 +299,23 @@ struct AccountsSettingsTab: View {
                 ForEach(model.accounts, id: \.secretKey) { account in
                     HStack(spacing: 12) {
                         Circle().fill(model.color(of: account)).frame(width: 10, height: 10)
+                        let oauth = provider(of: account)
+                        let revoked = oauth != nil && isRevoked(account)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(account.emailAddress)
-                            Text(account.label + " · " + account.host).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                            if revoked, let oauth {
+                                Text(account.label + " · " + L("accounts.oauth.revoked", oauth.displayName)).font(Theme.font(11)).foregroundStyle(Theme.warning)
+                            } else {
+                                Text(account.label + " · " + (oauth.map { L("accounts.oauth", $0.displayName) } ?? account.host))
+                                    .font(Theme.font(11)).foregroundStyle(Theme.textMuted)
+                            }
                         }
                         Spacer(minLength: 12)
-                        Button(L("accounts.edit")) { open(account) }.buttonStyle(FlatButtonStyle())
+                        if revoked {
+                            Button(L("accounts.reconnect")) { open(account) }.buttonStyle(FlatButtonStyle(kind: .primary))
+                        } else {
+                            Button(L("accounts.edit")) { open(account) }.buttonStyle(FlatButtonStyle())
+                        }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
                     Rectangle().fill(Theme.separator).frame(height: 0.5)
@@ -319,6 +330,16 @@ struct AccountsSettingsTab: View {
             Text(L("accounts.removeHint")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).padding(.horizontal, 8)
         }
         .padding(.top, 8)
+    }
+
+    /// Compte relié par la page de Google ou de Microsoft.
+    private func provider(of account: AccountConfig) -> OAuthProvider? {
+        ((try? model.secrets.password(for: account.secretKey)) ?? nil).flatMap(OAuthCredential.decode)?.provider
+    }
+
+    private func isRevoked(_ account: AccountConfig) -> Bool {
+        guard let id = account.id, case .authFailed(let detail) = model.states[id] else { return false }
+        return detail == OAuthCredential.revokedDetail
     }
 
     private func open(_ account: AccountConfig?) {
