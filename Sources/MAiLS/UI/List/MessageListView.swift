@@ -60,6 +60,9 @@ struct MessageListView: NSViewRepresentable {
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
+        // Un clic sur la ligne déjà choisie rouvre le message s'il n'est plus affiché (la sélection ne change pas).
+        table.target = context.coordinator
+        table.action = #selector(Coordinator.rowClicked)
         table.setAccessibilityLabel(L("folder.inbox"))
         context.coordinator.table = table
 
@@ -156,6 +159,8 @@ struct MessageListView: NSViewRepresentable {
                 } else if !keepSelection {
                     table.deselectAll(nil)
                     table.scrollRowToVisible(0)
+                    // Les premiers messages d'un dossier qu'on ouvre sont téléchargés d'avance.
+                    self.model.prefetch((0..<6).compactMap { self.summary(at: $0) })
                 }
                 self.suppressSelection = false
                 self.model.setListCount(count)
@@ -409,12 +414,19 @@ struct MessageListView: NSViewRepresentable {
             DispatchQueue.main.async { [model] in model.draggedMessages = [] }
         }
 
+        @objc func rowClicked() {
+            guard let table, table.clickedRow >= 0, table.selectedRowIndexes == IndexSet(integer: table.clickedRow),
+                  let s = summary(at: table.clickedRow) else { return }
+            model.open(s)  // sans effet si ce message est déjà affiché
+        }
+
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !suppressSelection, let table else { return }
             let rows = table.selectedRowIndexes
             if rows.count > 1 { selectMany(rows); return }
             guard let row = rows.first else { model.clearSelection(); return }
             if let s = summary(at: row) { model.open(s) }
+            model.prefetch([row + 1, row + 2, row + 3, row - 1].compactMap { summary(at: $0) })
         }
     }
 }

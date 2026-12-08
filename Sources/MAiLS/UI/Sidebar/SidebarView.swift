@@ -64,43 +64,30 @@ struct SidebarView: View {
         .padding(.bottom, 10)
     }
 
+    @State private var dragSection: SidebarSection?
+    @State private var dragY: CGFloat = 0
+    @State private var sectionFrames: [SidebarSection: CGRect] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var layout: SidebarLayout { SidebarLayout.shared }
+
+    /// Sections montrées, dans l'ordre choisi (Épinglés absente tant que rien n'est épinglé).
+    private var shownSections: [SidebarSection] {
+        layout.order.filter { $0 != .pinned || !model.pinnedFolders.isEmpty }
+    }
+
     private var folderList: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if model.accounts.count > 1 {
-                        SectionTitle(L("sidebar.allAccounts"))
-                        UnifiedRow(role: .inbox)
-                        UnifiedRow(role: .sent)
-                        OutboxRow()
-                        LaterRows()
-                        ForEach(model.accounts, id: \.secretKey) { account in
-                            AccountSection(account: account, select: select)
-                        }
-                    } else {
-                        SectionTitle(L("sidebar.mailboxes"))
-                        ForEach(model.mainFolders) { folder in
-                            MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
-                        }
-                        OutboxRow()
-                        LaterRows()
-                    }
-                    SectionTitle(L("label.section"))
-                    LabelRows()
-                    SectionTitle(L("sidebar.filters"))
-                    FilterRow(verdict: .ad, count: model.filterStats.ads)
-                    FilterRow(verdict: .suspect, count: model.filterStats.suspects)
-                    if !model.pinnedFolders.isEmpty {
-                        SectionTitle(L("sidebar.pinned"))
-                        ForEach(model.pinnedFolders) { folder in
-                            PinnedRow(folder: folder, select: select)
-                        }
-                    }
-                    TreeHeader()
-                    ForEach(model.treeRows) { row in
-                        TreeRowView(row: row, select: select).id("t:\(row.id)")
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(shownSections) { section in
+                        sectionView(section)
                     }
                 }
+                .padding(.bottom, 6)
+                .coordinateSpace(.named("sidebarList"))
+                .onPreferenceChange(SectionFramesKey.self) { sectionFrames = $0 }
+                .overlay(alignment: .topLeading) { dropSlot }
             }
             .scrollIndicators(.automatic)
             .focusable()
@@ -113,6 +100,158 @@ struct SidebarView: View {
             .onChange(of: model.selectedFolderID) { scrollToSelection(proxy) }
             // Après « Aller à un dossier » la liste vient de reparaître : elle défile elle aussi jusqu'au dossier choisi.
             .onAppear { scrollToSelection(proxy) }
+        }
+    }
+
+    // MARK: Sections
+
+    @ViewBuilder private func sectionView(_ section: SidebarSection) -> some View {
+        let lifted = dragSection == section
+        VStack(alignment: .leading, spacing: 0) {
+            header(section)
+            if !layout.isCollapsed(section) {
+                VStack(alignment: .leading, spacing: 0) { content(section) }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .clipped()  // le contenu glisse sous le titre en se repliant
+        .padding(.bottom, lifted ? 6 : 0)
+        .background {
+            if lifted {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.card)
+                    .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
+            }
+        }
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: SectionFramesKey.self, value: [section: geo.frame(in: .named("sidebarList"))])
+        })
+        .scaleEffect(lifted ? 1.015 : 1)
+        .offset(y: lifted ? dragY : shift(of: section))
+        .zIndex(lifted ? 1 : 0)
+        .animation(reduceMotion || lifted ? nil : .snappy(duration: 0.22), value: dropIndex)
+    }
+
+    private func header(_ section: SidebarSection) -> some View {
+        SidebarSectionHeader(section: section, title: title(of: section), total: total(of: section),
+                             onDrag: { y in
+                                 if dragSection == nil { dragSection = section }
+                                 dragY = y
+                             },
+                             onEnd: { drop() }) {
+            if section == .folders { TreeHeader() }
+        }
+    }
+
+    private func title(of section: SidebarSection) -> String {
+        switch section {
+        case .boxes: model.accounts.count > 1 ? L("sidebar.allAccounts") : L("sidebar.mailboxes")
+        case .labels: L("label.section")
+        case .filters: L("sidebar.filters")
+        case .pinned: L("sidebar.pinned")
+        case .folders: L("sidebar.folders")
+        }
+    }
+
+    /// Non-lus montrés à droite d'une section repliée.
+    private func total(of section: SidebarSection) -> Int {
+        switch section {
+        case .boxes: model.accounts.count > 1 ? model.unifiedUnread(.inbox) : (model.mainFolders.first { $0.role == FolderRole.inbox.rawValue }?.unreadCount ?? 0)
+        case .labels: model.labelCounts.values.reduce(0, +)
+        case .filters: model.filterStats.ads + model.filterStats.suspects
+        case .pinned: model.pinnedFolders.reduce(0) { $0 + $1.unreadCount }
+        case .folders: 0
+        }
+    }
+
+    @ViewBuilder private func content(_ section: SidebarSection) -> some View {
+        switch section {
+        case .boxes:
+            if model.accounts.count > 1 {
+                UnifiedRow(role: .inbox)
+                UnifiedRow(role: .sent)
+                OutboxRow()
+                LaterRows()
+                ForEach(model.accounts, id: \.secretKey) { account in
+                    AccountSection(account: account, select: select)
+                }
+            } else {
+                ForEach(model.mainFolders) { folder in
+                    MainFolderRow(folder: folder, select: select).id("m:\(folder.id)")
+                }
+                OutboxRow()
+                LaterRows()
+            }
+        case .labels:
+            LabelRows()
+        case .filters:
+            FilterRow(verdict: .ad, count: model.filterStats.ads)
+            FilterRow(verdict: .suspect, count: model.filterStats.suspects)
+        case .pinned:
+            ForEach(model.pinnedFolders) { folder in
+                PinnedRow(folder: folder, select: select)
+            }
+        case .folders:
+            ForEach(model.treeRows) { row in
+                TreeRowView(row: row, select: select).id("t:\(row.id)")
+            }
+        }
+    }
+
+    // MARK: Déplacement d'une section
+
+    /// Rang où tomberait la section déplacée, dans l'ordre des sections montrées.
+    private var dropIndex: Int? {
+        guard let dragged = dragSection, let frame = sectionFrames[dragged] else { return nil }
+        let mid = frame.midY + dragY
+        return shownSections.filter { $0 != dragged }.filter { (sectionFrames[$0]?.midY ?? 0) < mid }.count
+    }
+
+    /// Les autres sections s'écartent pour laisser la place.
+    private func shift(of section: SidebarSection) -> CGFloat {
+        guard let dragged = dragSection, let target = dropIndex, let height = sectionFrames[dragged]?.height,
+              let from = shownSections.firstIndex(of: dragged), let index = shownSections.firstIndex(of: section) else { return 0 }
+        if from < target, index > from, index <= target { return -height }
+        if target < from, index >= target, index < from { return height }
+        return 0
+    }
+
+    /// Emplacement pointillé où la section va se poser.
+    @ViewBuilder private var dropSlot: some View {
+        if let dragged = dragSection, let target = dropIndex, let frame = sectionFrames[dragged],
+           let from = shownSections.firstIndex(of: dragged) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(ColorPrefs.shared.sidebarTint.map { Color(nsColor: $0.pastel) } ?? Theme.accent,
+                              style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                .opacity(0.7)
+                .frame(width: frame.width, height: frame.height)
+                .offset(x: frame.minX, y: slotTop(target: target, from: from, height: frame.height, fallback: frame.minY))
+                .allowsHitTesting(false)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: target)
+        }
+    }
+
+    /// Haut de l'emplacement : celui de la section qu'on remplace vers le haut, ou le bas de celle qu'on dépasse vers le bas.
+    private func slotTop(target: Int, from: Int, height: CGFloat, fallback: CGFloat) -> CGFloat {
+        if target == from { return sectionFrames[shownSections[from]]?.minY ?? fallback }
+        if target < from { return sectionFrames[shownSections[target]]?.minY ?? fallback }
+        return (sectionFrames[shownSections[target]]?.maxY ?? fallback) - height
+    }
+
+    private func drop() {
+        guard let dragged = dragSection else { return }
+        let target = dropIndex
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+            if let target {
+                // Rang dans l'ordre complet (Épinglés cachée comprise) : on se place avant la section qui suit.
+                let others = shownSections.filter { $0 != dragged }
+                if target < others.count, let at = layout.order.filter({ $0 != dragged }).firstIndex(of: others[target]) {
+                    layout.move(dragged, to: at)
+                } else {
+                    layout.move(dragged, to: layout.order.count)
+                }
+            }
+            dragSection = nil
+            dragY = 0
         }
     }
 
@@ -401,17 +540,11 @@ private struct TreeHeader: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(L("sidebar.folders")).font(Theme.font(11, .semibold)).foregroundStyle(Theme.textMuted)
-            Spacer(minLength: 8)
             iconButton("arrow.up.to.line", help: L("sidebar.collapseAll")) { model.collapseAll() }
             iconButton(model.hideEmptyFolders ? "eye.slash" : "eye", help: model.hideEmptyFolders ? L("sidebar.showEmpty") : L("sidebar.hideEmpty")) {
                 model.hideEmptyFolders.toggle()
             }
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 3)
     }
 
     private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {

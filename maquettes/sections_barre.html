@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Barre latérale : sections déplaçables et repliables</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--panel:#26292f;--ctl:#2c2c31;--sep:#ffffff14;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--sel:#9CC3F057;--drop:#9CC3F0;--card:#1c1c1f}
+body.clair{--bg:#ECE3D0;--panel:#e6e3d6;--ctl:#E1D6BD;--sep:#d6c9ab;--strong:#1C180E;--t:#2B2619;--mut:#5C533D;--sel:#9CC3F09e;--drop:#2f5f8f;--card:#F7F1E3}
+body{background:#0c0c0e;color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:18px;user-select:none}
+body.clair{background:#d8ccb1}
+.top{max-width:1100px;margin:0 auto 14px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:inline-flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--mut);padding:0 12px;height:26px;border-radius:6px;cursor:pointer;font:12px -apple-system,sans-serif}
+.seg .on{background:var(--bg);color:var(--t)}
+.wrap{max-width:1100px;margin:0 auto;display:flex;gap:28px;align-items:flex-start}
+.side{width:300px;flex:none;background:var(--panel);border-radius:12px;padding:10px 8px 14px;height:900px;overflow:auto;position:relative}
+.notes{flex:1;color:var(--mut);font-size:12.5px;line-height:1.6}
+.notes h2{color:var(--strong);font-size:13px;margin:0 0 6px}
+.notes p,.notes ul{margin-bottom:12px}.notes li{margin-left:16px}
+.notes b{color:var(--t)}
+/* sections */
+.sec{border-radius:10px;position:relative;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sec.lift{z-index:5;transition:none;background:var(--card);box-shadow:0 10px 28px #0007,0 0 0 1px var(--sep);transform:scale(1.015)}
+.hd{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px 0 10px;margin-top:6px;border-radius:7px;cursor:pointer;color:var(--mut);font-size:11px;font-weight:600}
+.hd .name{flex:1}
+.hd .grip,.hd .chev,.hd .sum{opacity:0;transition:opacity .15s}
+.hd:hover .grip,.hd:hover .chev{opacity:1}
+.sec.closed .hd .sum{opacity:1}
+.sec.closed .hd:hover .sum{opacity:0}
+.grip{cursor:grab;width:16px;height:16px;display:grid;place-items:center;margin-left:-6px}
+.sec.lift .grip{cursor:grabbing}
+.chev{width:16px;height:16px;display:grid;place-items:center;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s}
+.sec.closed .chev{transform:rotate(-90deg);opacity:1}
+.sum{font-size:11px;font-weight:700;color:var(--mut)}
+svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.body{overflow:hidden;transition:height .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease}
+.sec.closed .body{opacity:0}
+.row{height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px;color:var(--t);font-size:13px}
+.row.on{background:var(--sel);font-weight:600}
+.row .n{margin-left:auto;font-size:11px;color:var(--mut)}
+.row.two{height:44px}.row .sub{font-size:10.5px;color:var(--mut);display:block;margin-top:1px}
+.tile{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:none}
+.tile svg{width:13px;height:13px;stroke:#1c1c1f}
+.ph{height:0;border-radius:10px;border:1.5px dashed var(--drop);opacity:.7;transition:height .22s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.sec,.body,.chev,.ph{transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+ <symbol id="i-in" viewBox="0 0 16 16"><path d="M2 9h3l1 2h4l1-2h3"/><path d="M3 4h10l1 5v4H2V9z"/></symbol>
+ <symbol id="i-send" viewBox="0 0 16 16"><path d="M14 2 2 7l5 2 2 5z"/></symbol>
+ <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z"/></symbol>
+ <symbol id="i-box" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="3"/><path d="M3 6v7h10V6M6.5 9h3"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 10h5.6l.7-10"/></symbol>
+ <symbol id="i-junk" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="m5 6 6 4M11 6l-6 4"/></symbol>
+ <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.5 8 1.8 1.8L10.8 6"/></symbol>
+ <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5h8l-1.5 3 1.5 3h-8"/></symbol>
+ <symbol id="i-mega" viewBox="0 0 16 16"><path d="M2.5 6.5v3h2l6 3v-9l-6 3z"/><path d="M12.5 6.5a2 2 0 0 1 0 3"/></symbol>
+ <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3M8 11.5v.1"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 16 16"><path d="M6 2h4l-.5 4 2 2H4.5l2-2zM8 8v6"/></symbol>
+ <symbol id="i-fold" viewBox="0 0 16 16"><path d="M1.5 4h5l1.5 1.5h6.5V13h-13z"/></symbol>
+ <symbol id="grip" viewBox="0 0 16 16"><circle cx="6" cy="4" r=".9" fill="currentColor"/><circle cx="10" cy="4" r=".9" fill="currentColor"/><circle cx="6" cy="8" r=".9" fill="currentColor"/><circle cx="10" cy="8" r=".9" fill="currentColor"/><circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="10" cy="12" r=".9" fill="currentColor"/></symbol>
+ <symbol id="chev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>Barre latérale : sections déplaçables et repliables (à essayer)</h1>
+  <div class="seg"><button class="on" onclick="document.body.classList.remove('clair');this.classList.add('on');this.nextElementSibling.classList.remove('on')">Sombre</button><button onclick="document.body.classList.add('clair');this.classList.add('on');this.previousElementSibling.classList.remove('on')">Clair sable</button></div>
+</div>
+
+<div class="wrap">
+  <div class="side" id="side"></div>
+  <div class="notes">
+    <h2>Ce que tu peux essayer ici</h2>
+    <p><b>Replier ou déplier :</b> clic sur le titre d'une section (ou sur la flèche qui apparaît à droite au survol). La section se replie en 0,22 s, la flèche tourne avec elle. Repliée, elle affiche à droite le total de ses non-lus (« 9 » pour À traiter), pour ne rien rater.</p>
+    <p><b>Déplacer :</b> attrape la poignée ⋮⋮ qui apparaît à gauche du titre au survol (ou appuie longuement sur le titre) et fais glisser. La section se soulève légèrement, les autres s'écartent en douceur, un emplacement pointillé montre où elle tombera. Lâche : elle s'y pose.</p>
+    <ul>
+      <li>Les six sections bougent : Boîtes, À traiter, Filtres, Épinglés, Dossiers, et les comptes quand il y en a plusieurs.</li>
+      <li>L'ordre et l'état replié sont retenus d'un lancement à l'autre.</li>
+      <li>Le clavier garde la main : flèches haut et bas sautent par-dessus une section repliée.</li>
+      <li>Clic droit sur un titre : « Replier toutes les sections », « Déplier tout », « Ordre d'origine ».</li>
+      <li>Réglage « Réduire les animations » de macOS respecté : alors tout se fait sans mouvement.</li>
+    </ul>
+    <p>La section Dossiers garde ses boutons (remonter, masquer les vides) à droite du titre ; la flèche se place juste avant eux.</p>
+  </div>
+</div>
+
+<script>
+const T={blue:'#9CC3F0',teal:'#9FD3DC',yellow:'#E8C996',indigo:'#BCB9EC',red:'#EEB0AD',green:'#ACD6B4',peach:'#EFBFA2',lilac:'#D6B6E8'};
+const DATA=[
+ {id:'boxes',name:'Boîtes',rows:[['i-in','Réception',T.blue],['i-send','Envoyés',T.teal],['i-doc','Brouillons',T.yellow],['i-box','Archive',T.indigo],['i-trash','Corbeille',T.red],['i-junk','Indésirables',T.green,'5',1],['i-box','Boîte d’envoi',T.lilac],['i-box','Reportés',T.indigo],['i-box','À relancer',T.yellow],['i-box','Pièces jointes',T.indigo]]},
+ {id:'todo',name:'À traiter',rows:[['i-check','Tout',T.green,'9'],['i-flag','À répondre',T.blue,'2'],['i-flag','À payer',T.peach],['i-flag','En attente',T.yellow,'7'],['i-flag','À lire',T.green],['i-flag','Important',T.red]]},
+ {id:'filters',name:'Filtres',rows:[['i-mega','Publicités',T.yellow],['i-warn','Suspects',T.red]]},
+ {id:'pins',name:'Épinglés',rows:[['i-pin','CANDIDATURES',T.yellow,'',0,'EMPLOI'],['i-pin','CAP EMPLOI',T.yellow,'',0,'EMPLOI'],['i-pin','FRANCE TRAVAIL',T.yellow,'',0,'EMPLOI'],['i-pin','NEXCO',T.yellow,'',0,'EMPLOI › PORTAGE'],['i-pin','MATT ANDERSON',T.yellow,'',0,'PROFESSIONNEL › CLIENTS']]},
+ {id:'folders',name:'Dossiers',rows:[['i-fold','ADMINISTRATIONS',T.blue],['i-fold','EMPLOI',T.yellow],['i-fold','PERSONNEL',T.teal],['i-fold','PROFESSIONNEL',T.yellow]]},
+];
+const side=document.getElementById('side');
+// Total des non-lus montré quand la section est repliée (« Tout » compte déjà ceux d'À traiter).
+function sum(s){return s.id==='todo'?+s.rows[0][3]:s.rows.reduce((a,r)=>a+(+r[3]||0),0)}
+for(const s of DATA){
+  const el=document.createElement('div');el.className='sec';el.dataset.id=s.id;
+  const total=sum(s);
+  el.innerHTML=`<div class="hd"><span class="grip" title="Déplacer"><svg><use href="#grip"/></svg></span><span class="name">${s.name}</span>${total?`<span class="sum">${total}</span>`:''}<span class="chev"><svg><use href="#chev"/></svg></span></div>
+  <div class="body"><div class="in">${s.rows.map(r=>`<div class="row${r[4]?' on':''}${r[5]?' two':''}"><span class="tile" style="background:${r[2]}"><svg><use href="#${r[0]}"/></svg></span><span>${r[1]}${r[5]?`<span class="sub">${r[5]}</span>`:''}</span>${r[3]?`<span class="n">${r[3]}</span>`:''}</div>`).join('')}</div></div>`;
+  side.appendChild(el);
+}
+// Replier / déplier : hauteur mesurée, animée
+side.addEventListener('click',e=>{
+  const hd=e.target.closest('.hd'); if(!hd||e.target.closest('.grip')||dragged) return;
+  const sec=hd.parentElement, body=sec.querySelector('.body'), h=body.querySelector('.in').offsetHeight;
+  if(sec.classList.contains('closed')){body.style.height='0px';sec.classList.remove('closed');requestAnimationFrame(()=>{body.style.height=h+'px'});body.addEventListener('transitionend',()=>{body.style.height=''},{once:true})}
+  else{body.style.height=h+'px';requestAnimationFrame(()=>{sec.classList.add('closed');body.style.height='0px'})}
+});
+// Glisser-déposer souple (FLIP)
+let drag=null, dragged=false, pressTimer=null;
+function secs(){return [...side.querySelectorAll('.sec')]}
+function start(sec,y){
+  const r=sec.getBoundingClientRect();
+  const ph=document.createElement('div');ph.className='ph';ph.style.height=r.height+'px';
+  sec.after(ph);
+  sec.classList.add('lift');sec.style.position='absolute';sec.style.width=r.width+'px';
+  const sr=side.getBoundingClientRect();
+  sec.style.left=(r.left-sr.left)+'px';
+  drag={sec,ph,dy:y-r.top,sr};dragged=true;move(y);
+}
+function flip(fn){const before=new Map(secs().filter(s=>s!==drag.sec).map(s=>[s,s.getBoundingClientRect().top]));fn();
+  for(const [s,t] of before){const d=t-s.getBoundingClientRect().top;if(d){s.style.transition='none';s.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{s.style.transition='';s.style.transform=''})}}}
+function move(y){
+  const {sec,ph,dy,sr}=drag;
+  sec.style.top=(y-dy-sr.top+side.scrollTop)+'px';
+  const mid=y-dy+sec.offsetHeight/2;
+  const others=secs().filter(s=>s!==sec);
+  let target=null;
+  for(const s of others){const r=s.getBoundingClientRect();if(mid<r.top+r.height/2){target=s;break}}
+  const cur=ph.nextElementSibling===sec?sec.nextElementSibling:ph.nextElementSibling;
+  if(target!==cur) flip(()=>{target?side.insertBefore(ph,target):side.appendChild(ph)});
+}
+function end(){
+  const {sec,ph}=drag;const pr=ph.getBoundingClientRect(),sr=drag.sr;
+  sec.style.transition='top .2s cubic-bezier(.2,.8,.2,1),transform .2s';
+  sec.style.top=(pr.top-sr.top+side.scrollTop)+'px';sec.style.transform='scale(1)';
+  setTimeout(()=>{ph.replaceWith(sec);sec.classList.remove('lift');sec.removeAttribute('style');drag=null;setTimeout(()=>dragged=false,0)},200);
+}
+side.addEventListener('pointerdown',e=>{
+  const hd=e.target.closest('.hd');if(!hd)return;const sec=hd.parentElement,y=e.clientY;
+  if(e.target.closest('.grip')){e.preventDefault();start(sec,y);return}
+  pressTimer=setTimeout(()=>start(sec,y),350);
+});
+addEventListener('pointermove',e=>{if(drag)move(e.clientY)});
+addEventListener('pointerup',()=>{clearTimeout(pressTimer);if(drag)end()});
+</script>
+</body>
+</html>

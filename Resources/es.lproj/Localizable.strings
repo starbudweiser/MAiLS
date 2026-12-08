@@ -1222,3 +1222,11 @@
 "att.previews.none" = "Ninguna";
 "att.page" = "página 1 de %d";
 "att.noPreview" = "%@ · %@: sin vista previa";
+
+/* Sections de la barre latérale */
+"sidebar.section.move" = "Mover la sección";
+"sidebar.section.collapseAll" = "Contraer todas las secciones";
+"sidebar.section.expandAll" = "Expandir todas las secciones";
+"sidebar.section.resetOrder" = "Orden original";
+"sidebar.section.collapsed" = "contraída";
+"sidebar.section.expanded" = "expandida";

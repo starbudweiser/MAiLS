@@ -183,6 +183,7 @@ final class AppModel {
     @ObservationIgnored private var changedFolders: Set<Int64> = []
     @ObservationIgnored private var changeFlush: Task<Void, Never>?
     private var openTask: Task<Void, Never>?
+    private var prefetchTask: Task<Void, Never>?
     private var openFolderTask: Task<Void, Never>?
     private var deferFolderOpen = false
     var started = false
@@ -669,9 +670,16 @@ final class AppModel {
     }
 
     /// Lignes dans l'ordre affiché : principaux puis arbre. Par ligne, pas par dossier : aucune ligne n'est confondue avec une autre.
+    /// Dans l'ordre des sections de la barre ; une section repliée est sautée.
     private var navigationItems: [NavigationItem] {
-        mainFolders.map { NavigationItem(key: "m:\($0.id)", folderID: $0.id) }
-            + treeRows.map { NavigationItem(key: "t:\($0.id)", folderID: $0.folder?.id) }
+        let layout = SidebarLayout.shared
+        return layout.order.filter { !layout.isCollapsed($0) }.flatMap { section -> [NavigationItem] in
+            switch section {
+            case .boxes: mainFolders.map { NavigationItem(key: "m:\($0.id)", folderID: $0.id) }
+            case .folders: treeRows.map { NavigationItem(key: "t:\($0.id)", folderID: $0.folder?.id) }
+            default: []
+            }
+        }
     }
 
     /// Sélection au clavier : le dossier n'est ouvert (synchronisé) que si on s'y arrête.
@@ -1052,6 +1060,21 @@ final class AppModel {
         }
     }
 
+    /// Télécharge d'avance, un à un et en basse priorité, les messages voisins de celui qu'on lit : le suivant s'ouvre
+    /// alors aussitôt (le cache des corps les garde). Un nouveau choix annule ce qui reste.
+    func prefetch(_ summaries: [MessageSummary]) {
+        prefetchTask?.cancel()
+        let fallback = selectedFolderID
+        prefetchTask = Task(priority: .utility) { [weak self] in
+            // Laisse d'abord le message choisi arriver.
+            try? await Task.sleep(for: .milliseconds(250))
+            for summary in summaries {
+                guard let self, !Task.isCancelled, let folderID = summary.folderID ?? fallback else { return }
+                _ = try? await self.raw(folderID: folderID, uid: summary.uid)
+            }
+        }
+    }
+
     /// Affiche les images distantes du message ouvert : MAiLS les télécharge, puis refait la page avec elles intégrées.
     func showRemoteImages() {
         guard case .ready(let message, let summary) = reader, !message.remoteImages.isEmpty, !loadingRemoteImages,
@@ -1110,3 +1133,4 @@ extension AccountSession {
         }
     }
 }
+
