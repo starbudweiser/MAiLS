@@ -11,9 +11,11 @@ MAiLS sait se connecter à Gmail et à Outlook par la page du fournisseur (OAuth
 5. Dans « Autorisations d'API » › « Ajouter une autorisation » › « Microsoft Graph » › « Autorisations déléguées », cocher `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid` et `email`.
 6. Copier l'« ID d'application (client) » de la page « Vue d'ensemble » et me le donner.
 
-L'inscription est gratuite et ne demande pas de vérification pour les comptes personnels.
+État au 08/12/2026 : pas fait. Un compte Microsoft personnel sans annuaire ne peut plus inscrire d'appli (« La possibilité de créer des applications hors d'un répertoire a été déconseillée »). Il faut d'abord un annuaire : compte Azure gratuit (carte bancaire et téléphone demandés pour la vérification) ou programme développeurs Microsoft 365. En attendant, Outlook affiche « pas encore activée ».
 
 ## Google (Gmail), en mode test
+
+Fait le 08/12/2026 : projet `MAiLS` (ID `eighth-logic-517120-q6`), client iOS « MAiLS macOS », un seul utilisateur de test (Stéphan). Ajouter les autres adresses dans « Audience ».
 
 1. Ouvrir https://console.cloud.google.com, créer un projet `MAiLS`.
 2. « API et services » › « Bibliothèque » : activer l'API Gmail.
