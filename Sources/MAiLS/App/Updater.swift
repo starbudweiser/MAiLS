@@ -66,6 +66,17 @@ final class Updater {
     func download() async {
         guard case .available(let version) = state, let url = release?.assetURL else { return }
         state = .downloading
+        guard let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+            state = .failed(UpdateError.download.localizedDescription); return
+        }
+        let dest = downloads.appendingPathComponent("MAiLS \(version).app")
+        // Déjà téléchargée (clic répété, recherche du lendemain) : la montrer au lieu de la remplacer, ce que
+        // macOS refuse souvent sur une appli déjà signée et mise en quarantaine.
+        if FileManager.default.fileExists(atPath: dest.path), (try? await verify(dest, expecting: version)) != nil {
+            NSWorkspace.shared.activateFileViewerSelecting([dest])
+            state = .ready(version: version)
+            return
+        }
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("MAiLS-update-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         do {
@@ -78,11 +89,9 @@ final class Updater {
             try await Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, out.path])
             let app = out.appendingPathComponent("MAiLS.app")
             try await verify(app, expecting: version)
-            guard let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else { throw UpdateError.download }
-            let dest = downloads.appendingPathComponent("MAiLS \(version).app")
-            try? FileManager.default.removeItem(at: dest)
-            try await Self.run("/usr/bin/ditto", [app.path, dest.path])
-            NSWorkspace.shared.activateFileViewerSelecting([dest])
+            let target = Self.freeName(dest)
+            try await Self.run("/usr/bin/ditto", [app.path, target.path])
+            NSWorkspace.shared.activateFileViewerSelecting([target])
             state = .ready(version: version)
         } catch {
             state = .failed(error.localizedDescription)
@@ -111,6 +120,19 @@ final class Updater {
               plist["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               let v = plist["CFBundleShortVersionString"] as? String, v == version,
               ReleaseInfo.isNewer(v, than: currentVersion) else { throw UpdateError.badVersion }
+    }
+
+    /// Retire une copie abîmée à cet endroit ; si macOS refuse, prend « MAiLS x.y.z (2).app », « (3) »…
+    private static func freeName(_ dest: URL) -> URL {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: dest.path) { try? fm.removeItem(at: dest) }
+        guard fm.fileExists(atPath: dest.path) else { return dest }
+        let base = dest.deletingPathExtension().lastPathComponent, dir = dest.deletingLastPathComponent()
+        for n in 2...99 {
+            let candidate = dir.appendingPathComponent("\(base) (\(n)).app")
+            if !fm.fileExists(atPath: candidate.path) { return candidate }
+        }
+        return dir.appendingPathComponent("\(base) \(UUID().uuidString.prefix(6)).app")
     }
 
     @discardableResult
