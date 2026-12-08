@@ -1205,3 +1205,11 @@
 "reader.toMore" = "+%d";
 "reader.details.show" = "Afficher les adresses et la date";
 "reader.details.hide" = "Masquer les adresses";
+
+"favorites.menu" = "Importer les favoris d’Apple Mail…";
+"favorites.panel" = "Choisissez les réglages d’Apple Mail (com.apple.mail.plist) pour reprendre ses favoris.";
+"favorites.unreadable" = "Les favoris d’Apple Mail n’ont pas pu être lus.";
+"favorites.none" = "Apple Mail n’a aucun dossier en favori.";
+"favorites.already" = "Les favoris d’Apple Mail sont déjà épinglés.";
+"favorites.added" = "%d favoris d’Apple Mail épinglés.";
+"favorites.added.one" = "%d favori d’Apple Mail épinglé.";

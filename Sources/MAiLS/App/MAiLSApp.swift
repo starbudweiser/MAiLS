@@ -113,6 +113,8 @@ struct MAiLSApp: App {
                 Button(L("menu.editAccount")) { model.editedAccount = model.account; model.setupError = nil; model.showSetup = true }
                     .disabled(model.account == nil)
                 Button(L("menu.removeAccount")) { model.showRemoveConfirmation = true }.disabled(model.account == nil)
+                Divider()
+                Button(L("favorites.menu")) { model.importAppleFavorites() }.disabled(model.account == nil)
             }
         }
         Settings { SettingsView().environment(model) }

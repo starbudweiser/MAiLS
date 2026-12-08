@@ -1205,3 +1205,11 @@
 "reader.toMore" = "+%d";
 "reader.details.show" = "Show addresses and date";
 "reader.details.hide" = "Hide addresses";
+
+"favorites.menu" = "Import Apple Mail Favorites…";
+"favorites.panel" = "Choose Apple Mail’s settings (com.apple.mail.plist) to bring over its favorites.";
+"favorites.unreadable" = "Apple Mail’s favorites could not be read.";
+"favorites.none" = "Apple Mail has no favorite folders.";
+"favorites.already" = "Apple Mail’s favorites are already pinned.";
+"favorites.added" = "%d Apple Mail favorites pinned.";
+"favorites.added.one" = "%d Apple Mail favorite pinned.";
