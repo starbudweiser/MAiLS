@@ -32,8 +32,14 @@ struct WindowConfigurator: NSViewRepresentable {
             window.titlebarSeparatorStyle = .none
             window.isMovableByWindowBackground = false
             window.minSize = NSSize(width: 1100, height: 640)
-            window.setContentSize(Self.savedSize(fitting: window))
-            window.centerOnPointerScreen()
+            // Écart à Socle demandé par Stéphan (08/12/2026) : taille ET place retenues ; centrée seulement sans place
+            // connue ou quand l'écran de la dernière place n'est plus là.
+            if let frame = Self.savedFrame(fitting: window) {
+                window.setFrame(frame, display: false)
+            } else {
+                window.setContentSize(Self.savedSize(fitting: window))
+                window.centerOnPointerScreen()
+            }
             let center = NotificationCenter.default
             for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
                          NSWindow.didExitFullScreenNotification] {
@@ -45,7 +51,7 @@ struct WindowConfigurator: NSViewRepresentable {
             }
             LayoutPrefs.shared.fullScreen = window.styleMask.contains(.fullScreen)
             // Fin d'un redimensionnement à la souris, ou changement d'un coup (bouton vert, menu Fenêtre).
-            for name in [NSWindow.didEndLiveResizeNotification, NSWindow.didResizeNotification] {
+            for name in [NSWindow.didEndLiveResizeNotification, NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
                 center.addObserver(self, selector: #selector(saveSize), name: name, object: window)
             }
             // macOS remet parfois la barre à sa hauteur sans prévenir : on surveille son cadre.
@@ -59,8 +65,28 @@ struct WindowConfigurator: NSViewRepresentable {
             }
         }
 
-        /// Seule la taille est retenue d'une ouverture à l'autre ; la fenêtre s'ouvre toujours centrée.
+        /// Taille seule (anciennes versions) ; cadre complet : taille et place.
         private static let sizeKey = "windowContentSize"
+        private static let frameKey = "windowFrame"
+
+        /// Dernier cadre, ramené dans l'écran qui en contient la plus grande part ; `nil` si aucun écran ne le touche assez.
+        static func savedFrame(fitting window: NSWindow) -> NSRect? {
+            guard let text = UserDefaults.standard.string(forKey: frameKey) else { return nil }
+            var frame = NSRectFromString(text)
+            guard frame.width > 0, frame.height > 0 else { return nil }
+            let shared: (NSScreen) -> CGFloat = { screen in
+                let common = screen.visibleFrame.intersection(frame)
+                return common.isNull ? 0 : common.width * common.height
+            }
+            guard let screen = NSScreen.screens.max(by: { shared($0) < shared($1) }),
+                  shared(screen) >= 0.25 * frame.width * frame.height else { return nil }
+            let area = screen.visibleFrame
+            frame.size.width = min(max(frame.width, window.minSize.width), area.width)
+            frame.size.height = min(max(frame.height, window.minSize.height), area.height)
+            frame.origin.x = min(max(frame.minX, area.minX), area.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, area.minY), area.maxY - frame.height)
+            return frame
+        }
 
         static func savedSize(fitting window: NSWindow) -> NSSize {
             let fallback = NSSize(width: 1180, height: 760)
@@ -75,6 +101,7 @@ struct WindowConfigurator: NSViewRepresentable {
         @objc private func saveSize() {
             guard let window, !window.inLiveResize, !window.styleMask.contains(.fullScreen) else { return }
             UserDefaults.standard.set(NSStringFromSize(window.contentRect(forFrameRect: window.frame).size), forKey: Self.sizeKey)
+            UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: Self.frameKey)
         }
 
         /// Les titres reprennent la place des boutons dès l'entrée en plein écran, et la rendent dès la sortie.
