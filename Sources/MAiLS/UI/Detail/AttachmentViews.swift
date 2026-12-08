@@ -70,6 +70,50 @@ struct AttachmentList: View {
     }
 }
 
+/// Au-dessus de l'affichage original : une pastille par fichier (aperçu au clic, enregistrement à côté).
+struct AttachmentStrip: View {
+    @Environment(AppModel.self) private var model
+    let attachments: [AttachmentInfo]
+
+    var body: some View {
+        WrapLayout(spacing: 8) {
+            ForEach(attachments, id: \.position) { item in chip(item) }
+            if attachments.count > 1 {
+                Button(L("att.saveAll")) { model.save(attachments.compactMap { model.ref($0) }) }
+                    .buttonStyle(FlatButtonStyle(compact: true)).fixedSize()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func chip(_ item: AttachmentInfo) -> some View {
+        let kind = AttachmentKind(filename: item.filename)
+        return HStack(spacing: 8) {
+            Button { if !kind.canRunCode, let ref = model.ref(item) { model.preview(ref) } } label: {
+                HStack(spacing: 8) {
+                    Tile(symbol: kind.symbol, color: kind.color, size: 20)
+                    Text(item.filename).font(Theme.font(12.5)).foregroundStyle(Theme.text)
+                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 260, alignment: .leading).fixedSize()
+                    Text(fileSize(item.size)).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(kind.canRunCode)
+            .hoverHint(kind.canRunCode ? L("att.code") : L("att.preview"))
+            Button { if let ref = model.ref(item) { model.save([ref]) } } label: {
+                Image(systemName: "arrow.down.circle").font(Theme.font(13)).foregroundStyle(Theme.textMuted)
+            }
+            .buttonStyle(.plain)
+            .hoverHint(L("att.save"))
+            .accessibilityLabel(L("att.save"))
+        }
+        .padding(.leading, 6).padding(.trailing, 10)
+        .frame(height: 32)
+        .rounded(Theme.control, radius: Theme.R.row)
+    }
+}
+
 /// La boîte « Pièces jointes » : tous les comptes.
 struct AttachmentsBox: View {
     @Environment(AppModel.self) private var model
