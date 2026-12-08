@@ -1237,8 +1237,6 @@
 "setup.kind.oauth" = "Accesso %@";
 "setup.oauth.note" = "Accedi dalla pagina di %@; MAiLS non vede mai la tua password. Riceve un’autorizzazione a leggere e inviare la tua posta, custodita nel Portachiavi.";
 "setup.oauth.signIn" = "Accedi con %@";
-"setup.oauth.ready" = "Connesso a %@: %@ · ricezione e invio verificati";
-"setup.oauth.add" = "Aggiungi l’account";
 "setup.oauth.waiting" = "Accesso nella finestra di %@…";
 "setup.oauth.waiting.help" = "Completalo lì; MAiLS verificherà poi ricezione e invio.";
 "setup.oauth.verifying" = "Verifica di ricezione e invio…";

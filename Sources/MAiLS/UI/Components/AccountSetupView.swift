@@ -17,10 +17,9 @@ struct AccountSetupView: View {
     /// Gmail : page de Google ou mot de passe d'application (maquette `maquettes/oauth.html`).
     @State private var method: Method = .page
     @State private var phase: Phase = .idle
-    @State private var tokens: OAuthTokens?
 
     private enum Method: Hashable { case page, appPassword }
-    private enum Phase: Equatable { case idle, waiting, verifying, ready }
+    private enum Phase: Equatable { case idle, waiting, verifying }
 
     /// Connexion par la page du fournisseur pour ce service et ce choix.
     private var usesPage: Bool { preset.oauth != nil && (preset.secret == .oauth || method == .page) }
@@ -36,16 +35,6 @@ struct AccountSetupView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Array(ProviderPreset.all.enumerated()), id: \.element.id) { index, one in tile(one, index) }
             }
-            if phase == .ready, let tokens {
-                HStack(spacing: 10) {
-                    Circle().fill(ColorStyle.soft.tile(Theme.green).fill).frame(width: 8, height: 8)
-                    Text(L("setup.oauth.ready", provider.displayName, tokens.email ?? address)).font(Theme.font(12.5)).foregroundStyle(Theme.text)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12).frame(minHeight: 38)
-                .rounded(Theme.floatingControl, radius: Theme.R.row)
-                .padding(.top, 10)
-            } else {
             VStack(spacing: 0) {
                 if preset.oauth != nil, preset.secret != .oauth {
                     HStack(spacing: 0) {
@@ -89,7 +78,6 @@ struct AccountSetupView: View {
             Text(branded: note).font(Theme.font(11.5))
                 .foregroundStyle(preset.secret == .oauthLater ? Theme.warning : Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            }
             if !usesPage, let help = preset.helpURL, let url = URL(string: help) {
                 Button(L("setup.help")) { NSWorkspace.shared.open(url) }
                     .buttonStyle(.plain).font(Theme.font(12)).foregroundStyle(Theme.accent).padding(.top, 6)
@@ -110,10 +98,7 @@ struct AccountSetupView: View {
                     }
                     .buttonStyle(FlatButtonStyle()).keyboardShortcut(.cancelAction)
                 }
-                if phase == .ready {
-                    Button(L("setup.oauth.add"), action: addOAuthAccount)
-                        .buttonStyle(FlatButtonStyle(kind: .primary)).keyboardShortcut(.defaultAction).disabled(busy)
-                } else if usesPage {
+                if usesPage {
                     Button(action: signIn) {
                         HStack(spacing: 8) {
                             let look = ColorStyle.soft.tile(provider == .google ? Theme.red : Theme.cyan)
@@ -136,8 +121,8 @@ struct AccountSetupView: View {
         .frame(width: 700)
         .overlay { if phase == .waiting || phase == .verifying { waitCard } }
         .onAppear(perform: fill)
-        .onChange(of: preset.id) { phase = .idle; tokens = nil }
-        .onChange(of: method) { phase = .idle; tokens = nil }
+        .onChange(of: preset.id) { phase = .idle }
+        .onChange(of: method) { phase = .idle }
     }
 
     /// Pendant la connexion dans la fenêtre du fournisseur, puis pendant la vérification.
@@ -192,21 +177,14 @@ struct AccountSetupView: View {
                     model.setupError = problem
                     return
                 }
-                tokens = received
-                phase = .ready
+                // Vérifié : le compte est ajouté sans second clic (essai du 08/12/2026, l'étape « Ajouter le compte » prêtait
+                // à confusion). En cas d'échec, `saveAccount` laisse son message et la feuille reste ouverte.
+                await model.saveAccount(oauthConfig(received), password: OAuthCredential.encode(received))
+                phase = .idle
             } catch {
                 phase = .idle
                 model.setupError = AppModel.describeOAuth(error, provider: oauth)
             }
-        }
-    }
-
-    private func addOAuthAccount() {
-        guard !busy, let tokens else { return }
-        busy = true
-        Task {
-            await model.saveAccount(oauthConfig(tokens), password: OAuthCredential.encode(tokens))
-            busy = false
         }
     }
 

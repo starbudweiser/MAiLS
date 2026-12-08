@@ -1237,8 +1237,6 @@
 "setup.kind.oauth" = "%@ sign-in";
 "setup.oauth.note" = "You sign in on %@’s page; MAiLS never sees your password. It receives permission to read and send your email, kept in the Keychain.";
 "setup.oauth.signIn" = "Sign in with %@";
-"setup.oauth.ready" = "Connected to %@: %@ · receiving and sending checked";
-"setup.oauth.add" = "Add Account";
 "setup.oauth.waiting" = "Signing in in the %@ window…";
 "setup.oauth.waiting.help" = "Finish there; MAiLS then checks receiving and sending.";
 "setup.oauth.verifying" = "Checking receiving and sending…";
