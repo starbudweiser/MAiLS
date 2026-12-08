@@ -120,3 +120,5 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 **v1.6.1, publiée le 08/12/2026** : la fenêtre retient sa taille et sa place (`windowFrame` dans `UI/Root/WindowSetup.swift`), écart à la règle Socle du lancement centré demandé par Stéphan (second écran) ; centrée si l'écran de la dernière place n'est plus branché.
 
 **v1.6.2, publiée le 08/12/2026** : pièces jointes visibles en affichage Original (`AttachmentStrip` dans `UI/Detail/AttachmentViews.swift`, pastilles au-dessus du message) ; avant, seul le mode Lecture les listait.
+
+**v1.7.0, publiée le 08/12/2026** : import des favoris d'Apple Mail en dossiers épinglés (menu Compte, `App/AppModel+Favorites.swift`, `Accounts/AppleMailFavorites.swift`). macOS refuse la lecture directe du conteneur de Mail, même avec une exception du bac à sable : le fichier se désigne dans la fenêtre d'ouverture. Pas essayé de bout en bout (fenêtre de choix impossible en arrière-plan).
