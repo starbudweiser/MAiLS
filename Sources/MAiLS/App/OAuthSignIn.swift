@@ -16,7 +16,9 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
         let state = PKCE.randomString(16)
         let url = OAuth.authorizationURL(provider: provider, bundleID: bundle, state: state, pkce: pkce, loginHint: hint)
         let callback: URL = try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: provider.callbackScheme(bundleID: bundle)) { url, error in
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: provider.callbackScheme(bundleID: bundle)) { @Sendable url, error in
+                // Appelé par le système hors du fil principal : la fermeture ne doit pas être liée au MainActor
+                // (sinon Swift 6 arrête l'appli, plantage de la v1.10.0 à la fermeture de la fenêtre).
                 if let url { continuation.resume(returning: url) }
                 else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
                     continuation.resume(throwing: OAuthError.cancelled)
@@ -37,7 +39,12 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     func cancel() { session?.cancel() }
 
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        MainActor.assumeIsolated { NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible } ?? NSWindow() }
+        if Thread.isMainThread { return MainActor.assumeIsolated { Self.anchor() } }
+        return DispatchQueue.main.sync { MainActor.assumeIsolated { Self.anchor() } }
+    }
+
+    private static func anchor() -> NSWindow {
+        NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible } ?? NSWindow()
     }
 }
 
