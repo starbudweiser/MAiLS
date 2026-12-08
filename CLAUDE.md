@@ -118,3 +118,5 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 **v1.6.0, publiée le 08/12/2026** (maquette `maquettes/entete_compact.html`, C) : en-tête du message compact (une barre d'actions, pictogrammes nommés au survol par `HoverHint` dans `UI/Components/Flat.swift`, expéditeur en bref avec adresses repliables, suggestion d'étiquette dans le bandeau de `MailBanner`). Blocage « Corbeille » : les Indésirables sont repris (`runFilter`, `messagesFrom(includingJunk:)`). Pas vus : l'étiquette de survol à l'écran, le blocage sur le vrai compte iCloud.
 
 **v1.6.1, publiée le 08/12/2026** : la fenêtre retient sa taille et sa place (`windowFrame` dans `UI/Root/WindowSetup.swift`), écart à la règle Socle du lancement centré demandé par Stéphan (second écran) ; centrée si l'écran de la dernière place n'est plus branché.
+
+**v1.6.2, publiée le 08/12/2026** : pièces jointes visibles en affichage Original (`AttachmentStrip` dans `UI/Detail/AttachmentViews.swift`, pastilles au-dessus du message) ; avant, seul le mode Lecture les listait.
