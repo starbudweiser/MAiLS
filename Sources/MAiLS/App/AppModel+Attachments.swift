@@ -60,6 +60,72 @@ extension AppModel {
         }
     }
 
+    // MARK: Aperçus sous le message
+
+    static func thumbKey(folderID: Int64, uid: UInt32) -> String { "\(folderID)-\(uid)" }
+
+    /// Rend en dernière priorité les pièces affichables du message ouvert (20 Mo au plus chacune), toutes d'un coup :
+    /// la vue web ne se recharge qu'une fois. Silencieux en cas d'échec : la pastille reste.
+    func loadThumbnails(folderID: Int64, uid: UInt32, attachments: [AttachmentInfo]) async {
+        let key = Self.thumbKey(folderID: folderID, uid: uid)
+        guard AttachmentPrefs.shared.style != .none, attachmentThumbs[key] == nil else { return }
+        let wanted = attachments.filter {
+            let kind = AttachmentKind(filename: $0.filename)
+            return kind.previewable && !kind.canRunCode && $0.size <= AttachmentKind.previewLimit
+        }
+        guard !wanted.isEmpty, let message = try? await raw(folderID: folderID, uid: uid) else { return }
+        var found: [Int: AttachmentThumb] = [:]
+        for item in wanted {
+            if Task.isCancelled { return }
+            let data = await Task.detached(priority: .utility) { () -> [UInt8]? in
+                let parsed = MIMEParser.parse(message, extract: item.position)
+                guard parsed.attachments.indices.contains(item.position), parsed.attachments[item.position].filename == item.filename else {
+                    let position = parsed.attachments.first { $0.filename == item.filename }?.position
+                    return position.flatMap { MIMEParser.parse(message, extract: $0).extracted }
+                }
+                return parsed.extracted
+            }.value
+            guard let data, data.count <= AttachmentKind.previewLimit,
+                  let thumb = await Thumbnailer.make(Data(data), filename: item.filename) else { continue }
+            found[item.position] = thumb
+        }
+        if attachmentThumbs.count > 40 { attachmentThumbs.removeAll() }  // mémoire tenue : quelques messages récents
+        attachmentThumbs[key] = found
+    }
+
+    static func composeThumbKey(_ file: OutgoingAttachment) -> String { "\(file.filename)-\(file.data.count)-\(file.data.hashValue)" }
+
+    /// Aperçus des fichiers joints au brouillon (images de signature exclues : elles portent un Content-ID).
+    func loadComposeThumbs(_ files: [OutgoingAttachment]) async {
+        guard AttachmentPrefs.shared.style != .none else { return }
+        for file in files where file.contentID == nil {
+            let key = Self.composeThumbKey(file), kind = AttachmentKind(filename: file.filename)
+            guard composeThumbs[key] == nil, kind.previewable, !kind.canRunCode, file.data.count <= AttachmentKind.previewLimit else { continue }
+            if Task.isCancelled { return }
+            if let thumb = await Thumbnailer.make(file.data, filename: file.filename) { composeThumbs[key] = thumb }
+        }
+        if composeThumbs.count > 30 { composeThumbs = composeThumbs.filter { key, _ in files.contains { Self.composeThumbKey($0) == key } } }
+    }
+
+    /// Ouvre dans le Coup d'œil un fichier joint au brouillon.
+    func previewOutgoing(_ file: OutgoingAttachment) {
+        let folder = Self.previewFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let url = folder.appendingPathComponent(AttachmentFile.safeName(file.filename))
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try file.data.write(to: url)
+            previewURL = url
+        } catch {
+            showSendToast(L("att.error"))
+        }
+    }
+
+    /// Clic sur un aperçu : le Coup d'œil du fichier.
+    func previewAttachment(position: Int, in attachments: [AttachmentInfo]) {
+        guard let item = attachments.first(where: { $0.position == position }), let ref = ref(item) else { return }
+        preview(ref)
+    }
+
     // MARK: Aperçu
 
     private static var previewFolder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("preview", isDirectory: true) }

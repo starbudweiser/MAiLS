@@ -1213,3 +1213,12 @@
 "favorites.already" = "Les favoris d’Apple Mail sont déjà épinglés.";
 "favorites.added" = "%d favoris d’Apple Mail épinglés.";
 "favorites.added.one" = "%d favori d’Apple Mail épinglé.";
+
+/* Aperçus des pièces jointes */
+"att.previews.title" = "Aperçus des pièces jointes";
+"att.previews.help" = "Sous le message et dans le panneau d’écriture, jusqu’à 20 Mo par fichier.";
+"att.previews.large" = "En grand";
+"att.previews.thumbs" = "Vignettes";
+"att.previews.none" = "Aucun";
+"att.page" = "page 1 sur %d";
+"att.noPreview" = "%@ · %@ : pas d’aperçu";

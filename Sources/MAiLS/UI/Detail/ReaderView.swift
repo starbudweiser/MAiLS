@@ -49,13 +49,19 @@ private struct MessageContent: View {
                     if !message.attachments.isEmpty {
                         AttachmentStrip(attachments: message.attachments)
                             .padding(.horizontal, centered ? 0 : 12).padding(.top, 12)
-                            .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : .infinity, alignment: .leading)
+                            .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : .infinity)
                             .frame(maxWidth: .infinity)
                     }
                     // L'e-mail garde son fond blanc (c'est le contenu de l'expéditeur), dans une carte arrondie.
-                    OriginalWebView(html: model.translatedHTML ?? message.originalHTML, linksEnabled: !model.linksDisabled,
+                    OriginalWebView(html: AttachmentPreviewHTML.inject(model.translatedHTML ?? message.originalHTML,
+                                                                       key: AppModel.thumbKey(folderID: folderID, uid: summary.uid),
+                                                                       attachments: message.attachments, thumbs: thumbs,
+                                                                       style: AttachmentPrefs.shared.style),
+                                    linksEnabled: !model.linksDisabled,
                                     paper: ColorPrefs.shared.paper.hex,
                                     onQuote: quoting ? { model.quoteExcerpt($0) } : nil,
+                                    onAttachment: { model.previewAttachment(position: $0, in: message.attachments) },
+                                    images: thumbImages,
                                     onFailure: { webFailure = $0 })
                         .background(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.R.panel, style: .continuous))
@@ -66,6 +72,9 @@ private struct MessageContent: View {
             }
         }
         .modifier(TranslationRunner(text: message.readingText, html: message.originalHTML))
+        .task(id: "\(folderID)-\(summary.uid)-\(AttachmentPrefs.shared.style.rawValue)") {
+            await model.loadThumbnails(folderID: folderID, uid: summary.uid, attachments: message.attachments)
+        }
 
     }
 
@@ -247,6 +256,26 @@ private struct MessageContent: View {
 
     // MARK: Mode lecture
 
+    private var folderID: Int64 { summary.folderID ?? model.messageFolderID ?? 0 }
+
+    private var thumbs: [Int: AttachmentThumb] {
+        model.attachmentThumbs[AppModel.thumbKey(folderID: folderID, uid: summary.uid)] ?? [:]
+    }
+
+    private var thumbImages: [String: Data] {
+        let key = AppModel.thumbKey(folderID: folderID, uid: summary.uid)
+        return Dictionary(uniqueKeysWithValues: thumbs.map { (AttachmentPreviewHTML.imageHost(key, $0.key), $0.value.png) })
+    }
+
+    private var previewItems: [AttachmentPreviewStack.Item] {
+        message.attachments.compactMap { item in
+            thumbs[item.position].map { thumb in
+                AttachmentPreviewStack.Item(id: "\(item.position)", name: item.filename, thumb: thumb,
+                                            onOpen: { model.previewAttachment(position: item.position, in: message.attachments) })
+            }
+        }
+    }
+
     private var shownText: String {
         if case .done(let translated) = model.translation { return translated }
         return message.readingText.isEmpty ? L("reader.noText") : message.readingText
@@ -259,6 +288,10 @@ private struct MessageContent: View {
                 ReadingText(text: shownText, color: message.readingText.isEmpty ? Theme.textSubtle : Theme.text,
                             onQuote: quoting ? { model.quoteExcerpt($0) } : nil)
                     .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : 600, alignment: .leading)
+                if !previewItems.isEmpty, AttachmentPrefs.shared.style != .none {
+                    AttachmentPreviewStack(items: previewItems, style: AttachmentPrefs.shared.style)
+                        .frame(maxWidth: centered ? LayoutPrefs.readerColumn - 48 : 600)
+                }
                 if !message.attachments.isEmpty { AttachmentList(attachments: message.attachments) }
                 if !message.links.isEmpty { links }
             }

@@ -1213,3 +1213,12 @@
 "favorites.already" = "Los favoritos de Apple Mail ya están fijados.";
 "favorites.added" = "%d favoritos de Apple Mail fijados.";
 "favorites.added.one" = "%d favorito de Apple Mail fijado.";
+
+/* Aperçus des pièces jointes */
+"att.previews.title" = "Vistas previas de los adjuntos";
+"att.previews.help" = "Debajo del mensaje y en el panel de redacción, hasta 20 MB por archivo.";
+"att.previews.large" = "Grandes";
+"att.previews.thumbs" = "Miniaturas";
+"att.previews.none" = "Ninguna";
+"att.page" = "página 1 de %d";
+"att.noPreview" = "%@ · %@: sin vista previa";

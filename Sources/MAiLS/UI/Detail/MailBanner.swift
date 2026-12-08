@@ -124,9 +124,12 @@ struct MailBanner: View {
 /// Range ses éléments en ligne et passe à la suivante quand la largeur manque.
 struct WrapLayout: Layout {
     var spacing: CGFloat
+    /// Chaque ligne centrée dans la largeur offerte.
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let frames = arrange(subviews, width: proposal.width ?? .infinity)
+        if centered, let width = proposal.width, width.isFinite { return CGSize(width: width, height: frames.map(\.maxY).max() ?? 0) }
         return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
     }
 
@@ -159,6 +162,17 @@ struct WrapLayout: Layout {
             x += size.width + spacing
         }
         closeLine()
+        if centered, width.isFinite {
+            // Décale chaque ligne de la moitié de la place qui lui reste.
+            var index = 0
+            while index < frames.count {
+                var end = index + 1
+                while end < frames.count, frames[end].minX > frames[end - 1].minX { end += 1 }  // une ligne : x croissant
+                let shift = max(0, (width - frames[end - 1].maxX) / 2)
+                for k in index..<end { frames[k].origin.x += shift }
+                index = end
+            }
+        }
         return frames
     }
 }

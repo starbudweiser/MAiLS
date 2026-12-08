@@ -76,14 +76,14 @@ struct AttachmentStrip: View {
     let attachments: [AttachmentInfo]
 
     var body: some View {
-        WrapLayout(spacing: 8) {
+        WrapLayout(spacing: 8, centered: true) {
             ForEach(attachments, id: \.position) { item in chip(item) }
             if attachments.count > 1 {
                 Button(L("att.saveAll")) { model.save(attachments.compactMap { model.ref($0) }) }
                     .buttonStyle(FlatButtonStyle(compact: true)).fixedSize()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private func chip(_ item: AttachmentInfo) -> some View {
@@ -91,10 +91,13 @@ struct AttachmentStrip: View {
         return HStack(spacing: 8) {
             Button { if !kind.canRunCode, let ref = model.ref(item) { model.preview(ref) } } label: {
                 HStack(spacing: 8) {
-                    Tile(symbol: kind.symbol, color: kind.color, size: 20)
+                    // Bleu de la ligne choisie de la colonne de gauche (maquette `apercu_pj.html`).
+                    Image(systemName: kind.symbol).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(AttachmentChipLook.ink)
+                        .frame(width: 20, height: 20)
+                        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(AttachmentChipLook.tile))
                     Text(item.filename).font(Theme.font(12.5)).foregroundStyle(Theme.text)
                         .lineLimit(1).truncationMode(.middle).frame(maxWidth: 260, alignment: .leading).fixedSize()
-                    Text(fileSize(item.size)).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize()
+                    Text(fileSize(item.size)).font(Theme.font(11)).foregroundStyle(Theme.text.opacity(0.75)).fixedSize()
                 }
                 .contentShape(Rectangle())
             }
@@ -102,7 +105,7 @@ struct AttachmentStrip: View {
             .disabled(kind.canRunCode)
             .hoverHint(kind.canRunCode ? L("att.code") : L("att.preview"))
             Button { if let ref = model.ref(item) { model.save([ref]) } } label: {
-                Image(systemName: "arrow.down.circle").font(Theme.font(13)).foregroundStyle(Theme.textMuted)
+                Image(systemName: "arrow.down.circle").font(Theme.font(13)).foregroundStyle(Theme.text.opacity(0.75))
             }
             .buttonStyle(.plain)
             .hoverHint(L("att.save"))
@@ -110,7 +113,7 @@ struct AttachmentStrip: View {
         }
         .padding(.leading, 6).padding(.trailing, 10)
         .frame(height: 32)
-        .rounded(Theme.control, radius: Theme.R.row)
+        .rounded(AttachmentChipLook.fill, radius: Theme.R.row)
     }
 }
 

@@ -356,6 +356,16 @@ struct ComposeSheet: View {
             }
             .frame(minHeight: 70, maxHeight: .infinity)
             .padding(.horizontal, 11).padding(.top, 10)
+            // Sous le texte, au-dessus de la signature (maquette `apercu_pj.html`, A).
+            if !previewItems.isEmpty {
+                Rectangle().fill(Theme.separator).frame(height: 0.5).padding(.horizontal, 14).padding(.top, 8)
+                ScrollView {
+                    AttachmentPreviewStack(items: previewItems, style: AttachmentPrefs.shared.style, maxHeight: 220)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: previewZoneHeight)
+            }
             if state.format.autoNotice { autoNotice }
             if let preview {
                 // Fond blanc du message, sauf pour une signature qui peint le sien (pas de cadre blanc autour).
@@ -375,6 +385,9 @@ struct ComposeSheet: View {
         }
         .frame(maxHeight: .infinity)
         .rounded(Theme.field, radius: Theme.R.row)
+        .task(id: (state.draft?.attachments ?? []).map(AppModel.composeThumbKey).joined() + AttachmentPrefs.shared.style.rawValue) {
+            await model.loadComposeThumbs(state.draft?.attachments ?? [])
+        }
         // « Citer et répondre » sans réponse ouverte : l'extrait attend que le texte soit prêt.
         .task(id: state.pendingExcerpt) {
             guard let text = state.pendingExcerpt else { return }
@@ -504,15 +517,50 @@ struct ComposeSheet: View {
         }
     }
 
-    @ViewBuilder private var attachments: some View {
-        if let files = state.draft?.attachments, !files.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(files.indices, id: \.self) { index in chip(files[index], index) }
-                }
+    /// Fichiers montrés en aperçu ; les autres gardent leur pastille, centrée sous le texte.
+    private var previewItems: [AttachmentPreviewStack.Item] {
+        guard AttachmentPrefs.shared.style != .none, let files = state.draft?.attachments else { return [] }
+        return files.indices.compactMap { index in
+            let file = files[index]
+            return model.composeThumbs[AppModel.composeThumbKey(file)].map { thumb in
+                AttachmentPreviewStack.Item(id: "\(index)-\(file.filename)", name: file.filename, thumb: thumb,
+                                            onOpen: { model.previewOutgoing(file) },
+                                            onRemove: { state.draft?.attachments.remove(at: index) })
             }
-            .scrollIndicators(.hidden)
-            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Hauteur des aperçus : leur taille réelle, 300 pt au plus (le texte garde sa place), défilement au-delà.
+    private var previewZoneHeight: CGFloat {
+        let items = previewItems
+        let content: CGFloat
+        if AttachmentPrefs.shared.style == .large {
+            var total: CGFloat = -14
+            for item in items {
+                let size = item.thumb.image.size
+                let width: CGFloat = min(560, size.width)
+                let height: CGFloat = width * size.height / max(size.width, 1)
+                total += min(220, height) + 34
+            }
+            content = total
+        } else {
+            let perRow = 3  // 150 pt et 14 d'écart dans les 584 pt utiles du panneau
+            let rows = CGFloat((items.count + perRow - 1) / perRow)
+            content = rows * 250 - 14
+        }
+        return min(300, content + 24)
+    }
+
+    @ViewBuilder private var attachments: some View {
+        if let files = state.draft?.attachments {
+            let shown = Set(previewItems.map(\.id))
+            let rest = files.indices.filter { !shown.contains("\($0)-\(files[$0].filename)") }
+            if !rest.isEmpty {
+                WrapLayout(spacing: 8, centered: true) {
+                    ForEach(rest, id: \.self) { index in chip(files[index], index) }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 

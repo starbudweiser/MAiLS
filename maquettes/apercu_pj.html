@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pièces jointes : pastilles centrées et aperçus</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#131316;--card:#1c1c1f;--panel:#232327;--ctl:#2c2c31;--sep:#303035;--strong:#fff;--t:#f5f5f7;--mut:#98989f;--sub:#8a8a92;--pri:#9CC3F02e;--priInk:#9CC3F0;
+  --chip:#9CC3F057;--chipT:#f5f5f7;--tile:#9CC3F0;--tileInk:#14233A;--paper:#F3EAD6;--paperT:#2b2619;--page:#FFFDF8;--shadow:0 1px 3px #0006}
+body.clair{--bg:#ECE3D0;--card:#F7F1E3;--panel:#F7F1E3;--ctl:#E1D6BD;--sep:#D6C9AB;--strong:#1C180E;--t:#2B2619;--mut:#5C533D;--sub:#5F553E;--pri:#2f5f8f22;--priInk:#2f5f8f;
+  --chip:#9CC3F09e;--chipT:#1C180E;--shadow:0 1px 3px #5c533d40}
+body{background:#0c0c0e;color:var(--t);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:18px}
+body.clair{background:#d8ccb1}
+.top{max-width:1480px;margin:0 auto 14px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:16px;flex:1;color:var(--strong)}
+.seg{display:inline-flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button,.seg span{background:none;border:0;color:var(--mut);padding:0 12px;height:26px;line-height:26px;border-radius:6px;cursor:pointer;font:12px -apple-system,sans-serif}
+.seg .on{background:var(--bg);color:var(--t)}
+h3{max-width:1480px;margin:22px auto 10px;font-size:14px;color:var(--strong)}
+.grid{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}.grid>div{width:720px}
+h2{font-size:13px;color:var(--strong);margin:0 0 4px}
+p.note{color:var(--mut);font-size:12px;line-height:1.5;margin-bottom:10px;min-height:54px}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* lecteur : 720 px comme dans l'appli */
+.reader{width:720px;background:var(--bg);border-radius:10px;border:1px solid var(--sep);overflow:hidden}
+.hd{padding:18px 24px 12px}
+.subj{font-size:18px;font-weight:700;color:var(--strong)}
+.row{display:flex;align-items:center;gap:8px}
+.btn{height:30px;padding:0 11px;border-radius:8px;background:var(--ctl);color:var(--t);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--pri);color:var(--priInk)}
+.btn.ic{width:30px;padding:0;justify-content:center}
+.btn.sm{height:24px;padding:0 9px;font-size:11.5px}
+.vsep{width:1px;height:18px;background:var(--sep);margin:0 2px}
+.av{width:22px;height:22px;border-radius:50%;background:#9FD3DC;color:#12302F;font-size:11px;font-weight:700;display:grid;place-items:center}
+.addr{font-size:12px}.date{font-size:11px;color:var(--sub)}
+/* pastilles centrées, bleu de la colonne de gauche */
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 24px 14px}
+.chip{height:32px;border-radius:8px;background:var(--chip);color:var(--chipT);display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 6px;font-size:12.5px;white-space:nowrap}
+.chip .k{font-size:11px;opacity:.75}
+.tile{width:20px;height:20px;border-radius:5px;background:var(--tile);color:var(--tileInk);display:grid;place-items:center}
+.tile svg{width:12px;height:12px}
+.chip .dl{opacity:.75}
+/* corps du message */
+.body{border-top:1px solid var(--sep);padding:16px 24px 20px}
+.paper{background:var(--paper);color:var(--paperT);border-radius:6px;padding:16px 18px;font-size:12.5px;line-height:1.6}
+.paper p+p{margin-top:8px}
+.paper .btn{background:#2b26191a;color:#2b2619}
+.prevs{margin-top:16px;padding-top:14px;border-top:1px dashed #2b261933;display:flex;flex-direction:column;align-items:center;gap:14px}
+/* A : grand aperçu, centré, largeur du texte au plus 560 */
+.big{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.big .cap{font-size:11px;color:#5c533d;display:flex;gap:8px;align-items:center;justify-content:center}
+.page{background:var(--page);box-shadow:var(--shadow);border-radius:3px;width:100%;padding:26px 30px}
+.ln{height:6px;border-radius:3px;background:#2b26191f;margin:7px 0}
+.ln.h{height:10px;width:46%;background:#2b261940;margin-bottom:14px}
+.photo{width:100%;height:auto;aspect-ratio:560/300;border-radius:4px;box-shadow:var(--shadow);display:block}
+/* B : vignettes centrées */
+.thumbs{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.th{width:150px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#5c533d;text-align:center}
+.th .page{height:196px;padding:14px 14px}
+.th .page .ln{height:4px;margin:5px 0}.th .page .ln.h{height:6px;margin-bottom:9px}
+.th img,.th svg.ph{width:150px;height:110px;border-radius:4px;box-shadow:var(--shadow)}
+.more{font-size:11px;color:#5c533d}
+.big-file{display:flex;align-items:center;gap:8px;font-size:11px;color:#5c533d}
+/* panneau d'écriture */
+.comp{width:720px;background:var(--panel);border-radius:10px;border:1px solid var(--sep);overflow:hidden}
+.f{display:flex;gap:10px;padding:9px 18px;border-bottom:1px solid var(--sep);font-size:12.5px}.f b{width:36px;color:var(--mut);font-weight:400}
+.ed{padding:16px 18px 18px;font-size:12.5px;line-height:1.6;color:var(--t)}
+.ed .prevs{border-top-color:var(--sep)}
+.ed .big .cap,.ed .th,.ed .more,.ed .big-file{color:var(--mut)}
+.sig{margin-top:14px;color:var(--mut);font-size:12px}
+.x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--ctl);color:var(--t);display:grid;place-items:center;box-shadow:var(--shadow)}
+.x svg{width:9px;height:9px}
+.rel{position:relative;width:100%}
+.mesure{display:block;margin-top:8px;font-size:11.5px;color:var(--mut);line-height:1.5}
+.reg{max-width:1480px;margin:22px auto 0;background:var(--card);border:1px solid var(--sep);border-radius:10px;padding:14px 18px;font-size:12.5px;line-height:1.6;color:var(--t)}
+.reg b{color:var(--strong)}
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="doc" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></symbol>
+  <symbol id="img" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="M2 12l4-4 3 3 2-2 3 3"/></symbol>
+  <symbol id="zip" viewBox="0 0 16 16"><rect x="3" y="1.5" width="10" height="13" rx="1.5"/><path d="M8 2v2M8 5v2M8 8v2"/></symbol>
+  <symbol id="down" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.8v6M5.5 8.6 8 11l2.5-2.4"/></symbol>
+  <symbol id="reply" viewBox="0 0 16 16"><path d="M6 4 2 8l4 4"/><path d="M2 8h7a5 5 0 0 1 5 5"/></symbol>
+  <symbol id="flag" viewBox="0 0 16 16"><path d="M3 14V2.5h8l-1.5 3L11 8.5H3"/></symbol>
+  <symbol id="moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></symbol>
+  <symbol id="spark" viewBox="0 0 16 16"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8l5.1-1.4z"/></symbol>
+  <symbol id="chev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+  <symbol id="x" viewBox="0 0 16 16"><path d="m3 3 10 10M13 3 3 13"/></symbol>
+  <symbol id="eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>Pièces jointes : pastilles centrées en bleu et aperçus sous le message</h1>
+  <div class="seg"><button class="on" onclick="document.body.classList.remove('clair');this.classList.add('on');this.nextElementSibling.classList.remove('on')">Sombre</button><button onclick="document.body.classList.add('clair');this.classList.add('on');this.previousElementSibling.classList.remove('on')">Clair sable</button></div>
+</div>
+
+<template id="hd">
+  <div class="hd">
+    <div class="subj">Devis pour la rénovation de la cuisine</div>
+    <div class="row" style="margin-top:8px"><span class="av">C</span><div class="addr">Claire Martin <span style="color:var(--mut)">à moi</span></div><svg style="color:var(--mut)"><use href="#chev"/></svg><span style="flex:1"></span><span class="date">8 déc., 16:42</span></div>
+    <div class="row" style="margin-top:12px"><span class="btn pri"><svg><use href="#reply"/></svg>Répondre</span><span class="btn">Répondre à tous</span><span class="btn">Transférer</span><span class="vsep"></span><span class="btn ic"><svg><use href="#flag"/></svg></span><span class="btn ic"><svg><use href="#moon"/></svg></span><span class="btn ic"><svg><use href="#spark"/></svg></span><span style="flex:1"></span><div class="seg"><span>Lecture</span><span class="on">Original</span></div></div>
+  </div>
+  <div class="chips">
+    <span class="chip"><span class="tile"><svg><use href="#doc"/></svg></span>devis_cuisine_2026.pdf<span class="k">212 ko</span><svg class="dl"><use href="#down"/></svg></span>
+    <span class="chip"><span class="tile"><svg><use href="#img"/></svg></span>plan_actuel.jpg<span class="k">1,8 Mo</span><svg class="dl"><use href="#down"/></svg></span>
+    <span class="chip"><span class="tile"><svg><use href="#doc"/></svg></span>conditions.docx<span class="k">48 ko</span><svg class="dl"><use href="#down"/></svg></span>
+    <span class="chip"><span class="tile"><svg><use href="#zip"/></svg></span>photos_chantier.zip<span class="k">64 Mo</span><svg class="dl"><use href="#down"/></svg></span>
+    <span class="btn sm" style="height:32px">Tout enregistrer</span>
+  </div>
+</template>
+
+<template id="photo">
+  <svg class="photo ph" viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice"><rect width="560" height="300" fill="#E6DCC4"/><rect x="40" y="40" width="480" height="220" fill="none" stroke="#5c533d" stroke-width="3"/><path d="M40 150h200v110M240 150V40M360 40v120h160" fill="none" stroke="#5c533d" stroke-width="3"/><rect x="60" y="60" width="160" height="30" fill="#9FD3DC"/><rect x="380" y="180" width="120" height="60" fill="#E8C996"/><circle cx="300" cy="210" r="22" fill="#ACD6B4"/></svg>
+</template>
+
+<h3>Dans le lecteur</h3>
+<div class="grid">
+
+<div>
+  <h2>A · Comme Apple Mail : aperçus en grand, centrés sous le message</h2>
+  <p class="note">Pastilles centrées, dans le bleu de la ligne choisie de la colonne de gauche (elles suivent la teinte réglée). Sous le texte, chaque pièce affichable en grand, centrée, 560 px au plus : la première page d'un PDF ou d'un document (« 3 pages », clic = Coup d'œil), une image entière. Au-delà de 20 Mo, ou pour une archive, rien que la pastille.</p>
+  <div class="reader">
+    <div class="slot-hd"></div>
+    <div class="body"><div class="paper">
+      <p>Bonjour,</p><p>Comme convenu, voici le devis détaillé, le plan de la cuisine actuelle et nos conditions. Les photos du chantier sont dans l'archive.</p><p>Bonne soirée,<br>Claire</p>
+      <div class="prevs">
+        <div class="big"><div class="page"><div class="ln h"></div><div class="ln"></div><div class="ln" style="width:92%"></div><div class="ln" style="width:80%"></div><div class="ln"></div><div class="ln" style="width:64%"></div><div class="ln" style="width:88%"></div><div class="ln" style="width:70%"></div></div>
+          <div class="cap">devis_cuisine_2026.pdf · page 1 sur 3 <span class="btn sm"><svg><use href="#eye"/></svg>Ouvrir</span></div></div>
+        <div class="big"><div class="slot-photo" style="width:100%"></div><div class="cap">plan_actuel.jpg</div></div>
+        <div class="big"><div class="page"><div class="ln h" style="width:30%"></div><div class="ln"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:90%"></div></div><div class="cap">conditions.docx · page 1 sur 2</div></div>
+        <div class="big-file"><svg><use href="#zip"/></svg>photos_chantier.zip · 64 Mo : pas d'aperçu</div>
+      </div>
+    </div></div>
+  </div>
+  <span class="mesure">Le plus proche d'Apple Mail. Un long message avec trois PDF devient long à faire défiler.</span>
+</div>
+
+<div>
+  <h2>B · Vignettes centrées sous le message</h2>
+  <p class="note">Les mêmes pastilles. Sous le texte, une rangée de vignettes de 150 px, centrée, qui passe à la ligne : première page ou image, nom dessous. Un clic ouvre le Coup d'œil en grand. Plus compact, on voit tout d'un coup.</p>
+  <div class="reader">
+    <div class="slot-hd"></div>
+    <div class="body"><div class="paper">
+      <p>Bonjour,</p><p>Comme convenu, voici le devis détaillé, le plan de la cuisine actuelle et nos conditions. Les photos du chantier sont dans l'archive.</p><p>Bonne soirée,<br>Claire</p>
+      <div class="prevs">
+        <div class="thumbs">
+          <div class="th"><div class="page"><div class="ln h"></div><div class="ln"></div><div class="ln" style="width:80%"></div><div class="ln"></div><div class="ln" style="width:64%"></div><div class="ln" style="width:88%"></div></div>devis_cuisine_2026.pdf<br>3 pages</div>
+          <div class="th"><div class="slot-photo"></div>plan_actuel.jpg</div>
+          <div class="th"><div class="page"><div class="ln h" style="width:40%"></div><div class="ln"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:90%"></div></div>conditions.docx<br>2 pages</div>
+        </div>
+        <div class="big-file"><svg><use href="#zip"/></svg>photos_chantier.zip · 64 Mo : pas d'aperçu</div>
+      </div>
+    </div></div>
+  </div>
+  <span class="mesure">Le message reste court ; il faut un clic pour lire un PDF.</span>
+</div>
+</div>
+
+<h3>Dans le panneau d'écriture (même principe)</h3>
+<div class="grid">
+<div>
+  <h2>A · Aperçus en grand sous le texte, au-dessus de la signature</h2>
+  <p class="note">Une pièce glissée ou ajoutée s'affiche sous le texte, centrée, comme le destinataire la verra dans Apple Mail. La croix la retire. Les fichiers non affichables gardent leur pastille, centrée au pied du panneau.</p>
+  <div class="comp">
+    <div class="f"><b>À</b>Claire Martin</div><div class="f"><b>Objet</b>Re: Devis pour la rénovation de la cuisine</div>
+    <div class="ed">Merci Claire, voici le plan corrigé et l'attestation d'assurance.
+      <div class="prevs">
+        <div class="big"><div class="rel"><div class="slot-photo"></div><span class="x"><svg><use href="#x"/></svg></span></div><div class="cap">plan_corrige.png · 940 ko</div></div>
+        <div class="big"><div class="rel"><div class="page" style="padding:20px 26px"><div class="ln h"></div><div class="ln"></div><div class="ln" style="width:76%"></div></div><span class="x"><svg><use href="#x"/></svg></span></div><div class="cap">attestation_assurance.pdf · page 1 sur 1</div></div>
+      </div>
+      <div class="sig">— Signature —</div>
+    </div>
+  </div>
+</div>
+<div>
+  <h2>B · Vignettes sous le texte</h2>
+  <p class="note">Une rangée de vignettes centrée, avec leur croix. Le texte garde la place ; le destinataire reçoit les fichiers normalement (c'est son logiciel qui décide de l'affichage).</p>
+  <div class="comp">
+    <div class="f"><b>À</b>Claire Martin</div><div class="f"><b>Objet</b>Re: Devis pour la rénovation de la cuisine</div>
+    <div class="ed">Merci Claire, voici le plan corrigé et l'attestation d'assurance.
+      <div class="prevs"><div class="thumbs">
+        <div class="th"><div class="rel"><div class="slot-photo"></div><span class="x"><svg><use href="#x"/></svg></span></div>plan_corrige.png</div>
+        <div class="th"><div class="rel"><div class="page"><div class="ln h"></div><div class="ln"></div><div class="ln" style="width:76%"></div><div class="ln"></div></div><span class="x"><svg><use href="#x"/></svg></span></div>attestation_assurance.pdf</div>
+      </div></div>
+      <div class="sig">— Signature —</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="reg"><b>Ce qui vaut pour les deux pistes.</b> Affichables : PDF, images (JPEG, PNG, HEIC, GIF, WebP), documents Word, Pages, Excel, Numbers, Keynote, texte, par le Coup d'œil de macOS, sans rien exécuter. Fichiers de plus de 20 Mo : pas d'aperçu automatique, pastille seulement (aperçu au clic). L'aperçu se télécharge avec le message, en dernière priorité. Réglage dans Général : « Aperçus des pièces jointes : en grand / vignettes / aucun ». Mêmes règles en mode Lecture et en mode Original.</div>
+
+<script>
+const hd=document.getElementById('hd').innerHTML, ph=document.getElementById('photo').innerHTML;
+document.querySelectorAll('.slot-hd').forEach(e=>e.outerHTML=hd);
+document.querySelectorAll('.slot-photo').forEach(e=>e.outerHTML=ph);
+</script>
+</body>
+</html>

@@ -108,6 +108,10 @@ final class AppModel {
     var attachmentEntries: [AttachmentEntry] = []
     var attachmentTotal = 0
     var previewURL: URL?
+    /// Aperçus des pièces jointes déjà rendus, par « dossier-uid » puis par rang (maquette `apercu_pj.html`).
+    var attachmentThumbs: [String: [Int: AttachmentThumb]] = [:]
+    /// Les mêmes pour les fichiers joints au message en cours d'écriture, par `composeThumbKey`.
+    var composeThumbs: [String: AttachmentThumb] = [:]
     var pendingCodeSave: [AttachmentRef]?
     /// Détail d'une action refusée par le serveur, affiché dans une fenêtre Socle.
     var actionFailure: String?

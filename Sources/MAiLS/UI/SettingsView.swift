@@ -166,6 +166,16 @@ struct SettingsView: View {
                 Segmented(options: PaperChoice.allCases, selection: ColorPrefs.shared.paper, label: { L("colors.paper.\($0.rawValue)") },
                           onSelect: { ColorPrefs.shared.paper = $0 })
             }
+            divider
+            row {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("att.previews.title"))
+                    Text(L("att.previews.help")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Segmented(options: AttachmentPreviewStyle.allCases, selection: AttachmentPrefs.shared.style, label: { $0.label },
+                          onSelect: { AttachmentPrefs.shared.style = $0 })
+            }
         }
         .surface(Theme.card, radius: Theme.R.panel)
     }

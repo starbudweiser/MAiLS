@@ -14,6 +14,10 @@ struct OriginalWebView: NSViewRepresentable {
     var paper: String?
     /// « Citer et répondre » : une bulle sous la sélection faite à la souris ; `nil`, pas de bulle.
     var onQuote: ((String) -> Void)?
+    /// Clic sur un aperçu de pièce jointe (lien `mails-att://<rang>`).
+    var onAttachment: ((Int) -> Void)?
+    /// Aperçus des pièces jointes servis par `mails-thumb://<hôte>`, par hôte.
+    var images: [String: Data] = [:]
     /// Appelé si l'affichage sûr est impossible (règle de blocage refusée par WebKit) : on n'affiche alors rien d'autre qu'un message.
     var onFailure: @MainActor (String) -> Void = { _ in }
 
@@ -24,6 +28,7 @@ struct OriginalWebView: NSViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.isFraudulentWebsiteWarningEnabled = true
+        configuration.setURLSchemeHandler(context.coordinator.thumbs, forURLScheme: AttachmentPreviewHTML.imageScheme)
         let web = SelectingWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.setValue(false, forKey: "drawsBackground")
@@ -34,6 +39,8 @@ struct OriginalWebView: NSViewRepresentable {
     func updateNSView(_ web: WKWebView, context: Context) {
         context.coordinator.onFailure = onFailure
         context.coordinator.linksEnabled = linksEnabled
+        context.coordinator.onAttachment = onAttachment
+        context.coordinator.thumbs.images = images
         (web as? SelectingWebView)?.onQuote = onQuote
         // Fond papier à l'écran seulement : le message, l'impression et le PDF gardent leur blanc.
         context.coordinator.show(paper.map { PaperTint.apply(html, paper: $0) } ?? html)
@@ -44,6 +51,8 @@ struct OriginalWebView: NSViewRepresentable {
         weak var web: WKWebView?
         var onFailure: @MainActor (String) -> Void = { _ in }
         var linksEnabled = true
+        var onAttachment: ((Int) -> Void)?
+        let thumbs = ThumbSchemeHandler()
         private var pendingHTML: String?
         private var shownHTML: String?
         private var ruleListReady = false
@@ -89,6 +98,10 @@ struct OriginalWebView: NSViewRepresentable {
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
+                if url.scheme == AttachmentPreviewHTML.scheme, let position = url.host.flatMap(Int.init) {
+                    onAttachment?(position)
+                    return .cancel
+                }
                 if linksEnabled { open(url) }
                 return .cancel
             }
@@ -102,6 +115,24 @@ struct OriginalWebView: NSViewRepresentable {
             NSWorkspace.shared.open(url)
         }
     }
+}
+
+/// Sert les aperçus de pièces jointes rendus par l'appli ; rien d'autre ne passe par ce schéma.
+@MainActor
+final class ThumbSchemeHandler: NSObject, WKURLSchemeHandler {
+    var images: [String: Data] = [:]
+
+    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+        guard let url = task.request.url, let host = url.host?.lowercased(), let data = images[host] else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        task.didReceive(URLResponse(url: url, mimeType: "image/png", expectedContentLength: data.count, textEncodingName: nil))
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }
 
 /// Vue web qui propose « Citer et répondre » sous la sélection faite à la souris. La bulle est une sous-vue AppKit (une

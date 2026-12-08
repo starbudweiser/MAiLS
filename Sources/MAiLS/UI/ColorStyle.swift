@@ -101,6 +101,8 @@ enum SelectionTint: String, CaseIterable {
         return NSColor(name: nil) { a in Theme.hex(a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c.dark : c.light) }
     }
     var ink: NSColor { Theme.hex(codes.ink) }
+    /// Pastel plein, le même sur les deux thèmes (petits pictogrammes).
+    var pastel: NSColor { Theme.hex(codes.dark) }
     var label: String { L("colors.selection.\(rawValue)") }
 
     /// Voile léger sur la colonne de gauche : une teinte, pas un aplat (interfaces reposantes).
