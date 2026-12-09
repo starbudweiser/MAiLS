@@ -48,6 +48,11 @@ public actor AccountSession {
         var path: String? = nil  // un dossier précis, hors des cinq principaux
         var reconcile: Bool
     }
+    private struct FolderDeleteRequest {
+        let path: String
+        let continuation: CheckedContinuation<Void, Error>
+    }
+    private var folderDeletes: [FolderDeleteRequest] = []
     private var bodyRequests: [BodyRequest] = []
     private var syncQueue: [SyncRequest] = []
 
@@ -221,7 +226,41 @@ public actor AccountSession {
         }
     }
 
+    /// Supprime un dossier sur le serveur, puis ici. Action explicite de l'utilisateur ; refusée pour un dossier principal.
+    /// Attend la connexion ; le serveur peut refuser (dossier avec sous-dossiers, droits) : l'erreur remonte.
+    public func deleteFolder(path: String) async throws {
+        guard !folderPaths.values.contains(path) else { throw MoteurError.commandFailed("DELETE : dossier principal") }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            folderDeletes.append(FolderDeleteRequest(path: path, continuation: continuation))
+            signalWork()
+        }
+    }
+
+    private func serve(_ request: FolderDeleteRequest, _ session: IMAPSession, current: inout String?) async throws {
+        do {
+            if current == request.path {  // un dossier ouvert ne se supprime pas : on se replace sur la Réception
+                current = nil
+                if let inbox = folderPaths[.inbox] { _ = try await session.examine(inbox); current = inbox }
+            }
+            try await session.deleteFolder(request.path)
+            try await store.removeFolder(accountID: accountID, path: request.path)
+            folderIDs.removeValue(forKey: request.path)
+            openedPaths.remove(request.path)
+            request.continuation.resume()
+        } catch let error as MoteurError {
+            request.continuation.resume(throwing: error)
+            if case .commandFailed = error { return }  // refus ponctuel : la connexion reste bonne
+            throw error
+        } catch {
+            request.continuation.resume(throwing: error)
+            throw error
+        }
+    }
+
     private func failPending(_ error: Error) {
+        let deletes = folderDeletes
+        folderDeletes = []
+        for r in deletes { r.continuation.resume(throwing: error) }
         let pending = bodyRequests
         bodyRequests = []
         for r in pending { r.continuation.resume(throwing: error) }
@@ -406,6 +445,10 @@ public actor AccountSession {
             if !bodyRequests.isEmpty {
                 let request = bodyRequests.removeFirst()
                 current = try await serve(request, session, current: current)
+                continue
+            }
+            if !folderDeletes.isEmpty {
+                try await serve(folderDeletes.removeFirst(), session, current: &current)
                 continue
             }
             if try await runPendingOps(session, features: features) {

@@ -1247,3 +1247,7 @@
 "accounts.oauth" = "connexion %@";
 "accounts.oauth.revoked" = "autorisation retirée par %@";
 "accounts.reconnect" = "Se reconnecter…";
+"folder.delete" = "Supprimer le dossier…";
+"folder.delete.title" = "Supprimer le dossier « %@ » ?";
+"folder.delete.message" = "Le dossier et les messages qu’il contient seront supprimés du serveur. Cette action est définitive.";
+"folder.delete.failed" = "Le dossier n’a pas pu être supprimé : %@";

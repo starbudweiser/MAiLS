@@ -102,6 +102,7 @@ final class AppModel {
     var dropTarget: String?
     var pendingBulkRole: String?
     var pendingDelete: DeleteRequest?
+    var pendingFolderDelete: FolderSummary?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
     private(set) var attachmentsShown = false
     var attachmentGroup = AttachmentGroup.all

@@ -1247,3 +1247,7 @@
 "accounts.oauth" = "accesso %@";
 "accounts.oauth.revoked" = "autorizzazione ritirata da %@";
 "accounts.reconnect" = "Accedi di nuovo…";
+"folder.delete" = "Elimina cartella…";
+"folder.delete.title" = "Eliminare la cartella «%@»?";
+"folder.delete.message" = "La cartella e i messaggi che contiene verranno eliminati dal server. L’operazione è definitiva.";
+"folder.delete.failed" = "Impossibile eliminare la cartella: %@";

@@ -134,4 +134,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.10.3, publiée le 08/12/2026** : connexion Google ou Microsoft : le compte est ajouté dès la vérification réussie (plus de bouton « Ajouter le compte », qui avait fait abandonner un ajout ; écart avec `maquettes/oauth.html` demandé par Stéphan). Pas essayé avec une vraie connexion.
 
+**v1.10.4, publiée le 09/12/2026** : clic droit sur un dossier perso sans sous-dossier › « Supprimer le dossier… », confirmée (`deleteFolder` dans `AccountSession`, `DELETE` IMAP, `AppModel+Delete.swift`) ; jamais pour les cinq principaux ni les Indésirables. Essayé sur Dovecot en dev, **jamais sur iCloud** ; refus du serveur et dossier ouvert non essayés.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

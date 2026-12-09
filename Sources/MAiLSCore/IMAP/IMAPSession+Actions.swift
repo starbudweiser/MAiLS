@@ -72,6 +72,11 @@ extension IMAPSession {
         try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
     }
 
+    /// Supprime un dossier du serveur (`DELETE`) : il doit être vide de sous-dossiers, et ne plus être ouvert sur cette connexion.
+    public func deleteFolder(_ path: String) async throws {
+        try await run(.delete(MailboxName(Array(path.utf8))), "DELETE")
+    }
+
     /// Dépose un message déjà lu dans `path` (la copie d'un envoi dans « Envoyés », ou un brouillon avec `draft`).
     public func append(_ data: Data, to path: String, draft: Bool = false) async throws {
         let flags: [Flag] = draft ? [.seen, .draft] : [.seen]

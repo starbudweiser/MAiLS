@@ -61,4 +61,26 @@ extension AppModel {
             }
         }
     }
+
+    // MARK: Supprimer un dossier
+
+    /// Un dossier perso, sans sous-dossier : ni les cinq principaux ni les Indésirables, que le serveur gère.
+    func canDeleteFolder(_ folder: FolderSummary, hasChildren: Bool) -> Bool {
+        !hasChildren && !Self.isMainFolder(folder) && folder.role != "junk"
+    }
+
+    /// Après confirmation : le serveur supprime le dossier et ses messages, puis la barre est relue.
+    func deleteFolder() {
+        guard let folder = pendingFolderDelete else { return }
+        pendingFolderDelete = nil
+        guard let session = accountID(ofFolder: folder.id).flatMap({ sessions[$0] }) else { return }
+        Task {
+            do {
+                try await session.deleteFolder(path: folder.path)
+                await refreshAllFolders()
+            } catch {
+                actionFailure = L("folder.delete.failed", String(describing: error))
+            }
+        }
+    }
 }

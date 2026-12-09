@@ -336,6 +336,13 @@ public final class MailStore: Sendable {
         }
     }
 
+    /// Retire un dossier local et ses messages (après sa suppression sur le serveur).
+    public func removeFolder(accountID: Int64, path: String) async throws {
+        try await pool.write { db in
+            try db.execute(sql: "DELETE FROM folders WHERE account_id = ? AND path = ?", arguments: [accountID, path])
+        }
+    }
+
     /// Enregistre les compteurs lus par `STATUS` (dossiers jamais ouverts : leurs messages ne sont pas en base).
     public func setFolderStatuses(accountID: Int64, _ statuses: [(path: String, counts: FolderCounts)]) async throws {
         guard !statuses.isEmpty else { return }

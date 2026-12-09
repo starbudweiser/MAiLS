@@ -804,6 +804,9 @@ private struct TreeRowView: View {
         .contextMenu {
             if let folder = row.folder {
                 Button(folder.pinned ? L("sidebar.unpin") : L("sidebar.pin")) { model.togglePin(folder) }
+                if model.canDeleteFolder(folder, hasChildren: row.hasChildren) {
+                    Button(L("folder.delete")) { model.pendingFolderDelete = folder }
+                }
                 Divider()
             }
             Button(L("sidebar.collapseAll")) { model.collapseAll() }

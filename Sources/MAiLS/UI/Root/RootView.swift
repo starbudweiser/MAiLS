@@ -73,6 +73,12 @@ struct RootView: View {
                     message: L("delete.message", request.count), confirm: L("delete.confirm"), cancel: L("remove.cancel"),
                     onConfirm: { model.deleteForever() }, onCancel: { model.pendingDelete = nil })
             }
+            if let folder = model.pendingFolderDelete {
+                ConfirmDialog(
+                    title: L("folder.delete.title", folder.displayPath), message: L("folder.delete.message"),
+                    confirm: L("delete.confirm"), cancel: L("remove.cancel"),
+                    onConfirm: { model.deleteFolder() }, onCancel: { model.pendingFolderDelete = nil })
+            }
             if let refs = model.pendingCodeSave {
                 ConfirmDialog(
                     title: L("att.code.title"), message: L("att.code.message"), confirm: L("att.save"), cancel: L("remove.cancel"),

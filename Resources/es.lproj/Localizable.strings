@@ -1247,3 +1247,7 @@
 "accounts.oauth" = "conexión %@";
 "accounts.oauth.revoked" = "permiso retirado por %@";
 "accounts.reconnect" = "Volver a conectar…";
+"folder.delete" = "Eliminar carpeta…";
+"folder.delete.title" = "¿Eliminar la carpeta «%@»?";
+"folder.delete.message" = "La carpeta y los mensajes que contiene se eliminarán del servidor. No se puede deshacer.";
+"folder.delete.failed" = "No se pudo eliminar la carpeta: %@";

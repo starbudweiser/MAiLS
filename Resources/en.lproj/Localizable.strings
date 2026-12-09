@@ -1247,3 +1247,7 @@
 "accounts.oauth" = "%@ sign-in";
 "accounts.oauth.revoked" = "permission withdrawn by %@";
 "accounts.reconnect" = "Sign In Again…";
+"folder.delete" = "Delete folder…";
+"folder.delete.title" = "Delete the folder “%@”?";
+"folder.delete.message" = "The folder and the messages it contains will be deleted from the server. This cannot be undone.";
+"folder.delete.failed" = "The folder could not be deleted: %@";
