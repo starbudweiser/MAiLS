@@ -136,4 +136,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.10.4, publiée le 09/12/2026** : clic droit sur un dossier perso sans sous-dossier › « Supprimer le dossier… », confirmée (`deleteFolder` dans `AccountSession`, `DELETE` IMAP, `AppModel+Delete.swift`) ; jamais pour les cinq principaux ni les Indésirables. Essayé sur Dovecot en dev, **jamais sur iCloud** ; refus du serveur et dossier ouvert non essayés.
 
+**v1.10.5, publiée le 09/12/2026** : icône et couleur du logo passées de l'orange au bleu ciel #7DB7E8 (maquette `maquettes/icone_couleurs.html`, gardée pour changer d'avis) ; le « i » du nom est #25639B sur le thème clair sable (`Brand.logoColor`). Vu en sombre dans la version dev, pas en sable.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

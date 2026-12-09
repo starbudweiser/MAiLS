@@ -33,7 +33,10 @@ public enum Brand {
 import SwiftUI
 
 extension Brand {
-    /// Couleur du logo, donc du « i » de MAiLS : orange #FF6B2B, validée le 15/11/2026 avec l'icône (assets/MAiLS.icns).
+    /// Couleur du logo, donc du « i » de MAiLS : bleu ciel #7DB7E8 (choisi le 09/12/2026 avec l'icône, maquette maquettes/icone_couleurs.html ;
+    /// orange #FF6B2B avant). Sur le thème clair sable, un bleu plus foncé #25639B (contraste 4,9:1 au lieu de 1,7:1).
     /// Seul endroit où cette couleur est écrite.
-    static let logoColor = Color(nsColor: NSColor(srgbRed: 1.0, green: 0.4196, blue: 0.1686, alpha: 1))
+    static let logoColor = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? Theme.hex(0x7DB7E8) : Theme.hex(0x25639B)
+    })
 }

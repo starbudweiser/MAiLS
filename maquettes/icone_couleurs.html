@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icône : coloris</title>
+<style>
+:root{--bg:#131316;--card:#1c1c1f;--ctl:#2c2c31;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff;--dock:#2a2a30}
+body.light{--bg:#ece3d0;--card:#f7f1e3;--ctl:#e1d6bd;--text:#2b2619;--muted:#5c533d;--accent:#2f5f8f;--dock:#d9cfb8}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px 16px 90px}
+header{max-width:1300px;margin:0 auto 6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;flex:1}
+.lead{max-width:1300px;margin:0 auto 14px;color:var(--muted);line-height:1.5}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--text)}
+h2{max-width:1300px;margin:18px auto 8px;font-size:13px;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;max-width:1300px;margin:auto}
+label.opt{display:block;cursor:pointer;border-radius:10px;padding:10px;border:2px solid transparent;background:var(--card)}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600}
+.head input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.head small{color:var(--muted);font-weight:400;margin-left:auto;font-family:ui-monospace,monospace;font-size:11px}
+.big{display:flex;justify-content:center;padding:6px 0 10px}
+.big svg{width:128px;height:128px}
+.dock{background:var(--dock);border-radius:12px;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:8px}
+.dock svg.s48{width:48px;height:48px}.dock svg.s32{width:32px;height:32px}.dock svg.s16{width:16px;height:16px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ctl);padding:10px 16px;display:flex;gap:12px;align-items:center}
+.bar output{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+.bar input{background:var(--ctl);border:0;color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;width:260px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Icône de MAiLS : autres coloris</h1>
+  <div class="seg" id="theme"><button data-t="dark" class="on">Dock sombre</button><button data-t="light">Dock clair</button></div>
+</header>
+<p class="lead">Coche ceux que tu aimerais voir (autant que tu veux). Chaque carte montre l'icône en grand, puis à 48, 32 et 16 px comme dans le Dock. La forme ne change pas, seules les couleurs bougent. La couleur du « i » du nom dans l'appli suivrait celle que tu choisis.</p>
+
+<h2>Enveloppe colorée sur fond sombre (comme aujourd'hui, en plus doux)</h2>
+<div class="grid" id="g1"></div>
+<h2>Fond coloré, enveloppe claire</h2>
+<div class="grid" id="g2"></div>
+
+<div class="bar">
+  <output id="out">Aucun coloris coché</output>
+  <input id="note" placeholder="Une remarque (plus chaud, plus pâle…)">
+  <button id="copy">Copier ma sélection</button>
+</div>
+
+<script>
+const DARK='#16181D', CREAM='#FFF4E6';
+// [nom, fond, enveloppe, rabat]
+const A=[
+ ['Orange actuel',DARK,'#FF6B2B',DARK],
+ ['Orange adouci',DARK,'#F08A4B',DARK],
+ ['Corail',DARK,'#F2866B',DARK],
+ ['Terracotta',DARK,'#D9774F',DARK],
+ ['Ambre',DARK,'#F0A84A',DARK],
+ ['Miel',DARK,'#E8B968',DARK],
+ ['Rose poudré',DARK,'#EE9CA7',DARK],
+ ['Sauge',DARK,'#8FB996',DARK],
+ ['Menthe',DARK,'#7FD1B9',DARK],
+ ['Bleu ciel',DARK,'#7DB7E8',DARK],
+ ['Bleu ardoise',DARK,'#6F8FB5',DARK],
+ ['Lavande',DARK,'#A99BE0',DARK]
+];
+const B=[
+ ['Fond terracotta','#C8643B',CREAM,'#C8643B'],
+ ['Fond bleu nuit','#2F4A6B',CREAM,'#2F4A6B'],
+ ['Fond vert sapin','#2F5D50',CREAM,'#2F5D50'],
+ ['Fond prune','#5B3A63',CREAM,'#5B3A63'],
+ ['Fond bleu ardoise','#4E6A8C',CREAM,'#4E6A8C'],
+ ['Fond sable','#E9DCC3','#D9774F','#E9DCC3']
+];
+function svg(c,cls){return `<svg class="${cls}" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="236" height="236" rx="52" fill="${c[1]}"/><rect x="44" y="70" width="168" height="120" rx="18" fill="${c[2]}"/><path d="M62 100 L128 150 L194 100" fill="none" stroke="${c[3]}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function card(c){
+  return `<label class="opt"><div class="head"><input type="checkbox" value="${c[0]}"><span>${c[0]}</span><small>${c[2]}</small></div>
+  <div class="big">${svg(c,'')}</div>
+  <div class="dock">${svg(c,'s48')}${svg(c,'s32')}${svg(c,'s16')}</div></label>`}
+g1.innerHTML=A.map(card).join('');g2.innerHTML=B.map(card).join('');
+const out=document.getElementById('out');
+function update(){const on=[...document.querySelectorAll('input:checked')].map(i=>i.value);
+ out.textContent=on.length?on.length+' coché(s) : '+on.join(', '):'Aucun coloris coché';return on}
+document.addEventListener('change',update);
+document.getElementById('copy').onclick=()=>{const on=update();const n=document.getElementById('note').value.trim();
+ navigator.clipboard.writeText('Icône MAiLS, coloris retenus : '+(on.join(', ')||'aucun')+(n?'. Remarque : '+n:''));
+ document.getElementById('copy').textContent='Copié'; setTimeout(()=>document.getElementById('copy').textContent='Copier ma sélection',1500)};
+document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b));
+ document.body.classList.toggle('light',b.dataset.t==='light')});
+</script>
+</body>
+</html>

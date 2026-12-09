@@ -10,4 +10,4 @@
 - Apparence : sombre par défaut, clair sable, Auto (réglages ⌘,). Boutons en casse de phrase. Nom « MAiLS » avec le « i » orange (`Text(branded:)`), jamais dans un menu.
 
 ## Logo
-- **Couleur du logo, donc du « i »** : orange #FF6B2B, **validée par Stéphan le 15/11/2026** avec l'icône (`assets/MAiLS.icns`, concept A : enveloppe blanche sur fond orange ; sources dans `assets/icon-work/`). Contraste du « i » mesuré : 5,9:1 sur fond sombre, 3,2:1 sur fond clair Socle (sous les 4,5:1 d'un petit texte).
+- **Couleur du logo, donc du « i »** : **bleu ciel #7DB7E8, choisi par Stéphan le 09/12/2026** (maquette `maquettes/icone_couleurs.html`, qui reste pour changer d'avis ; orange #FF6B2B jusque-là, validé le 15/11/2026) avec l'icône (`assets/MAiLS.icns`, concept A : enveloppe de la couleur du logo sur fond sombre ; sources dans `assets/icon-work/`). Sur fond clair sable, le « i » passe au bleu plus foncé #25639B (demandé le 09/12/2026) : contraste 8,7:1 sur fond sombre, 4,9:1 sur fond sable (le bleu ciel y donnait 1,7:1).
