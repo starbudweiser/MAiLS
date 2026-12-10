@@ -138,4 +138,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.10.5, publiée le 09/12/2026** : icône et couleur du logo passées de l'orange au bleu ciel #7DB7E8 (maquette `maquettes/icone_couleurs.html`, gardée pour changer d'avis) ; le « i » du nom est #25639B sur le thème clair sable (`Brand.logoColor`). Vu en sombre dans la version dev, pas en sable.
 
+**v1.10.6, publiée le 10/12/2026** : l'icône 1.10.5 avait ses images 16 et 32 px brouillées (outil `icons.mjs` d'icon-creator) : `.icns` reconstruit avec `resvg` + `iconutil`. Toujours contrôler une icône à 32 et 16 px par `NSWorkspace.icon(forFile:)`.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.
