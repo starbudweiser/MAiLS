@@ -144,4 +144,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.11.1, publiée le 12/12/2026** : pièces jointes du lecteur : les images « inline » (Content-ID) que joint Apple Mail sont listées avec leur bouton Enregistrer quand elles sont nommées et ne ressemblent pas à un logo de signature (`ReadableMessage.listed` : non appelées par le HTML, ou 15 Ko et plus sans nom de signature) ; lien « Enregistrer » sous chaque aperçu d'image en affichage Original (`mails-att://<rang>/save`). Essayé en dev sur un message reconstitué sur Dovecot, **pas sur le vrai message de Zohra** ; le lien sous l'aperçu n'a pas été cliqué.
 
+**v1.11.2, publiée le 12/12/2026** : le vrai mail de Zohra (Outlook) intègre ses photos sous `image001.png` : une image de 150 Ko ou plus est toujours listée parmi les pièces jointes, quel que soit son nom (`ReadableMessage.bigImageSize`) ; trombone dans la barre d'actions du message (`attachmentsButton` dans `ReaderView.swift` : un fichier = Enregistrer, plusieurs = menu avec « Tout enregistrer… »). Structure du vrai mail relue dans la copie locale (`bodies.db`), pas rouvert dans la vraie appli ; menu du trombone non ouvert.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

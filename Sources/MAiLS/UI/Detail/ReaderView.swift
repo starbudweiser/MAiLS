@@ -220,9 +220,33 @@ private struct MessageContent: View {
         HStack(spacing: 6) {
             LaterButtons(iconOnly: true)
             InsightButtons(iconOnly: true)
+            attachmentsButton
             Button { model.exporting = true } label: { Label(L("pdf.menu"), systemImage: "arrow.down.doc") }
                 .buttonStyle(FlatButtonStyle(compact: true, iconOnly: true)).hoverHint(L("pdf.menu") + "  ⇧⌘E")
                 .accessibilityLabel(L("pdf.menu"))
+        }
+    }
+
+    /// Dans la barre d'actions, pour les messages qui ont des pièces jointes : un fichier s'enregistre d'un clic, plusieurs par un menu.
+    @ViewBuilder private var attachmentsButton: some View {
+        let files = message.attachments
+        if files.count == 1, let item = files.first {
+            Button { if let ref = model.ref(item) { model.save([ref]) } } label: { Label(L("att.save"), systemImage: "paperclip") }
+                .buttonStyle(FlatButtonStyle(compact: true, iconOnly: true))
+                .hoverHint(L("att.save") + " · " + item.filename)
+                .accessibilityLabel(L("att.save") + " " + item.filename)
+        } else if files.count > 1 {
+            Menu {
+                ForEach(files, id: \.position) { item in
+                    Button("\(item.filename) · \(fileSize(item.size))") { if let ref = model.ref(item) { model.save([ref]) } }
+                }
+                Divider()
+                Button(L("att.saveAll")) { model.save(files.compactMap { model.ref($0) }) }
+            } label: { Label(L("att.saveAll"), systemImage: "paperclip") }
+                .menuStyle(.button).buttonStyle(FlatButtonStyle(compact: true, iconOnly: true))
+                .menuIndicator(.hidden).fixedSize()
+                .hoverHint(L("att.saveAll"))
+                .accessibilityLabel(L("att.saveAll"))
         }
     }
 

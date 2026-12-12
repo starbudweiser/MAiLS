@@ -329,4 +329,34 @@ struct SanitizerTests {
         """
         #expect(ReadableMessage.make(from: bytes(raw)).attachments.map(\.filename) == ["p.png"])
     }
+
+    /// Outlook intègre ses photos sous `image001.png` : une grosse image est listée, un petit logo du même nom ne l'est pas.
+    @Test func outlookBigImageIsListedDespiteItsName() {
+        let big = String(repeating: "QUFB", count: 50_000)  // environ 150 Ko décodés
+        let raw = """
+        Content-Type: multipart/related; boundary="r"
+
+        --r
+        Content-Type: text/html
+
+        <p>Test</p><img src="cid:a@x"><img src="cid:b@x">
+        --r
+        Content-Type: image/png; name="image001.png"
+        Content-Disposition: inline; filename="image001.png"
+        Content-ID: <a@x>
+        Content-Transfer-Encoding: base64
+
+        \(big)
+        --r
+        Content-Type: image/jpeg; name="image003.jpg"
+        Content-Disposition: inline; filename="image003.jpg"
+        Content-ID: <b@x>
+        Content-Transfer-Encoding: base64
+
+        \(String(repeating: "QUFB", count: 12_000))
+        --r--
+        """
+        let names = ReadableMessage.make(from: bytes(raw)).attachments.map(\.filename)
+        #expect(names == ["image001.png"])
+    }
 }

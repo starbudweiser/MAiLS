@@ -54,10 +54,12 @@ public struct ReadableMessage: Sendable {
         guard item.isInline else { return true }
         guard item.contentType.hasPrefix("image/"), item.filename != "attachment" else { return false }
         let referenced = item.contentID.map { html.localizedCaseInsensitiveContains("cid:\($0)") } ?? false
-        if !referenced { return true }
+        if !referenced || item.size >= bigImageSize { return true }
         return item.size >= photoSize && item.filename.range(of: signatureName, options: [.regularExpression, .caseInsensitive]) == nil
     }
 
+    /// Une image de cette taille est une photo, quel que soit son nom (Outlook intègre ses photos sous `image001.png`).
+    static let bigImageSize = 150_000
     /// Au-delà, une image intégrée est plutôt une photo qu'un logo.
     static let photoSize = 15_000
     /// Noms que les messageries donnent aux images de signature (Outlook : `image001.png`, `Outlook-xxxx.png`) et aux pictogrammes.
