@@ -54,6 +54,7 @@ private func menuLabel(_ text: String) -> some View {
 struct FormatBar: View {
     let format: FormatState
     let onAuto: () -> Void
+    var onImage: () -> Void = {}
     @State private var linkShown = false
     @State private var linkText = ""
 
@@ -91,6 +92,7 @@ struct FormatBar: View {
             FormatButton(symbol: "increase.indent", help: L("format.indent") + " (⌘])") { editor?.changeIndent(1) }
             FormatButton(symbol: "text.quote", help: L("format.quote"), on: format.kind == .quote) { editor?.setKind(.quote, toggle: true) }
             BarSeparator()
+            FormatButton(symbol: "photo", help: L("compose.image.insertFile")) { onImage() }
             FormatButton(symbol: "link", help: L("format.link") + " (⌘K)") { linkShown = true }
                 .popover(isPresented: $linkShown, arrowEdge: .bottom) { linkEditor }
             Menu {

@@ -44,6 +44,7 @@ label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in 
 <h2>Fond coloré, enveloppe claire</h2>
 <div class="grid" id="g2"></div>
 
+<textarea id="copybox" readonly style="display:none;position:fixed;left:16px;right:16px;bottom:56px;height:70px;background:#2c2c31;color:#f5f5f7;border:1px solid #0a84ff;border-radius:8px;padding:8px;font:12px -apple-system,sans-serif;z-index:5"></textarea>
 <div class="bar">
   <output id="out">Aucun coloris coché</output>
   <input id="note" placeholder="Une remarque (plus chaud, plus pâle…)">
@@ -85,12 +86,16 @@ const out=document.getElementById('out');
 function update(){const on=[...document.querySelectorAll('input:checked')].map(i=>i.value);
  out.textContent=on.length?on.length+' coché(s) : '+on.join(', '):'Aucun coloris coché';return on}
 document.addEventListener('change',update);
-document.getElementById('copy').onclick=()=>{const on=update();const n=document.getElementById('note').value.trim();
- navigator.clipboard.writeText('Icône MAiLS, coloris retenus : '+(on.join(', ')||'aucun')+(n?'. Remarque : '+n:''));
- document.getElementById('copy').textContent='Copié'; setTimeout(()=>document.getElementById('copy').textContent='Copier ma sélection',1500)};
 document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b));
  document.body.classList.toggle('light',b.dataset.t==='light')});
+
+function copyText(t){const a=document.getElementById('copybox');a.value=t;a.style.display='block';a.focus();a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+ try{if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t)}catch(e){}
+ return ok}
+document.getElementById('copy').onclick=()=>{const on=update();const n=document.getElementById('note').value.trim();
+ const t='Icône MAiLS, coloris retenus : '+(on.join(' | ')||'rien')+(n?'. Remarque : '+n:'');
+ const ok=copyText(t);const b=document.getElementById('copy');b.textContent=ok?'Copié':'Sélectionné : ⌘C pour copier';setTimeout(()=>b.textContent='Copier ma sélection',2500)};
 </script>
 </body>
 </html>

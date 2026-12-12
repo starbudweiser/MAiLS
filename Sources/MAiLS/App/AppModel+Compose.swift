@@ -3,6 +3,8 @@ import MAiLSCore
 import UniformTypeIdentifiers
 import Observation
 
+enum PreviewLayout: String, CaseIterable { case write, preview, split }
+
 /// Le message en cours d'écriture.
 @MainActor
 @Observable
@@ -41,6 +43,15 @@ final class ComposeState {
     var pendingExcerpt: String?
     /// Mise en forme sous le curseur et commandes de l'éditeur.
     let format = FormatState()
+    /// Écrire, voir le message comme le recevra le destinataire, ou les deux côte à côte (maquette `apercu_destinataire.html`).
+    var previewLayout: PreviewLayout = .write
+    /// Le logiciel et l'apparence simulés sont retenus d'une fois sur l'autre.
+    var previewClient = PreviewClient(rawValue: UserDefaults.standard.string(forKey: "previewClient") ?? "") ?? .apple {
+        didSet { UserDefaults.standard.set(previewClient.rawValue, forKey: "previewClient") }
+    }
+    var previewAppearance = PreviewAppearance(rawValue: UserDefaults.standard.string(forKey: "previewAppearance") ?? "") ?? .light {
+        didSet { UserDefaults.standard.set(previewAppearance.rawValue, forKey: "previewAppearance") }
+    }
 
     func openFind(replace: Bool) {
         findWithReplace = replace || (findOpen && findWithReplace)
@@ -318,6 +329,75 @@ extension AppModel {
         func read(_ name: String?) -> Data? { name.flatMap { try? Data(contentsOf: folder.appendingPathComponent($0)) } }
         let content = signature.content
         return SignatureRenderer.render(content, assets: .init(photo: read(content.photoFile), logo: read(content.logoFile)))
+    }
+
+    /// Le message tel qu'il partirait maintenant (même fabrication que l'envoi), pour l'aperçu. Rien n'est envoyé ni enregistré.
+    func previewMessage() -> OutgoingMessage? {
+        guard let draft = compose.draft else { return nil }
+        let sender = composeAccount?.emailAddress ?? ""
+        let name = compose.signatures.first { $0.id == draft.signatureID }?.content.profile.name
+        return draft.message(from: MailAddress(name: name?.isEmpty == false ? name : nil, email: sender), signature: rendered(draft.signatureID),
+                             writtenHTML: RichConvert.writtenHTML(for: draft))
+    }
+
+    // MARK: Images dans le texte (maquette `apercu_destinataire.html`)
+
+    /// Met dans le texte une image déjà jointe : elle quitte la liste des pièces jointes et part avec le texte (`cid:`).
+    func insertInText(attachmentAt index: Int) {
+        guard let draft = compose.draft, draft.attachments.indices.contains(index) else { return }
+        let file = draft.attachments[index]
+        guard file.contentID == nil, file.mimeType.hasPrefix("image/") else { return }
+        guard var ready = RichImages.webSafe(file) else {
+            compose.error = L("compose.error.file", file.filename)
+            return
+        }
+        let id = "img-\(UUID().uuidString.lowercased())@mails"
+        ready.contentID = id
+        guard let picture = NSImage(data: ready.data) else { return }
+        RichImages.cache[id] = picture
+        compose.draft?.attachments[index] = ready
+        let info = RichImage(id: id, name: ready.filename, width: 50)
+        Task {
+            // En aperçu seul, l'éditeur n'existe pas : on revient d'abord à l'écriture.
+            if compose.previewLayout == .preview {
+                compose.previewLayout = .write
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            compose.format.editor?.insertInlineImage(info)
+        }
+    }
+
+    /// « Insérer une image… » : choisit des images et les met directement dans le texte.
+    func insertImagesFromFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK else { return }
+        let before = compose.draft?.attachments.count ?? 0
+        attach(panel.urls)
+        // `attach` est asynchrone pour les gros fichiers : on place chaque image dès qu'elle est jointe.
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            guard let count = compose.draft?.attachments.count, count > before else { return }
+            for index in before..<count { insertInText(attachmentAt: index) }
+        }
+    }
+
+    /// L'image quitte le texte : elle redevient une pièce jointe ordinaire.
+    func detachInlineImage(_ id: String) {
+        guard let index = compose.draft?.attachments.firstIndex(where: { $0.contentID == id }) else { return }
+        compose.draft?.attachments[index].contentID = nil
+    }
+
+    func openInlineImage(_ id: String) {
+        guard let file = compose.draft?.attachments.first(where: { $0.contentID == id }) else { return }
+        previewOutgoing(file)
+    }
+
+    /// ⇧⌘P : bascule entre écrire et voir l'aperçu.
+    func togglePreview() {
+        compose.previewLayout = compose.previewLayout == .write ? .preview : .write
     }
 
     /// `date` : « Envoyer plus tard ». Le message passe toujours par la boîte d'envoi.

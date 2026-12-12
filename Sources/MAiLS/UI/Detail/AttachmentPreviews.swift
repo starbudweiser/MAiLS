@@ -132,6 +132,8 @@ struct AttachmentPreviewStack: View {
         let thumb: AttachmentThumb
         var onOpen: (() -> Void)?
         var onRemove: (() -> Void)?
+        /// « Insérer dans le texte » (images du panneau d'écriture).
+        var onInsert: (() -> Void)?
     }
     let items: [Item]
     let style: AttachmentPreviewStyle
@@ -188,5 +190,8 @@ struct AttachmentPreviewStack: View {
                 }
             }
             .modifier(OptionalHint(text: item.onRemove == nil ? L("att.preview") : nil))
+            .contextMenu {
+                if let insert = item.onInsert { Button(L("compose.image.insert"), action: insert) }
+            }
     }
 }

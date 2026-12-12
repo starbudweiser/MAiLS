@@ -20,10 +20,12 @@ extension Draft {
             written = String(body[..<range.lowerBound])
             quoted = String(body[range.lowerBound...])
         }
+        written = written.replacingOccurrences(of: RichImage.placeholder, with: "[image]")
         while written.last?.isWhitespace == true { written.removeLast() }
         var text = written
         var html: String?
-        var files = attachments
+        // Une image placée dans le texte part avec lui ; si le texte ne l'appelle plus (supprimée), elle ne part pas du tout.
+        var files = attachments.filter { file in file.contentID.map { writtenHTML?.contains("cid:\($0)") == true } ?? true }
         let style = "font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap"
         let writtenPart = writtenHTML ?? "<div style=\"\(style)\">\(Self.escaped(written))</div>"
         if let signature {

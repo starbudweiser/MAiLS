@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Images jointes dans le panneau d'écriture</title>
+<style>
+:root{--bg:#131316;--card:#1c1c1f;--panel:#232327;--field:#2a2a2f;--ctl:#2c2c31;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff;--line:#38383d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px 16px 100px}
+header{max-width:1400px;margin:0 auto 6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;flex:1}
+.lead{max-width:1400px;margin:0 auto 14px;color:var(--muted);line-height:1.5}
+.seg{display:flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px;max-width:1400px;margin:auto}
+label.opt{display:block;cursor:pointer;border-radius:10px;padding:10px;border:2px solid transparent;background:var(--card)}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600}
+.head input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.note{color:var(--muted);font-size:12px;line-height:1.45;margin-bottom:8px}
+.win{background:var(--panel);border-radius:10px;overflow:hidden;font-size:12px}
+.hd{padding:8px 12px;font-weight:600;border-bottom:1px solid var(--line)}
+.row{padding:7px 12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.body{padding:10px 12px;line-height:1.5;color:var(--text)}
+.body p{margin-bottom:6px}
+.sig{margin:8px 12px;background:#14161b;border-radius:6px;padding:8px;color:#f08a4b;font:11px ui-monospace,monospace}
+.foot{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
+.foot .b{background:var(--ctl);border-radius:6px;padding:5px 10px;color:var(--text)}
+.foot .go{margin-left:auto;background:var(--accent);color:#fff}
+.img{display:block;border-radius:6px;cursor:zoom-in;background:#2b2118}
+.img svg{display:block;width:100%;height:100%}
+.x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--ctl);color:var(--text);display:grid;place-items:center;font-size:11px;border:1px solid var(--line)}
+.rel{position:relative;display:inline-block}
+.meta{font-size:11px;color:var(--muted)}
+/* variantes */
+.cur{text-align:center;padding:10px 0}
+.cur .img{width:96px;height:130px;margin:0 auto}
+.secA{margin:8px 12px;border-top:1px solid var(--line);padding-top:8px}
+.secA h4{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.chipA{display:flex;gap:10px;align-items:center;background:var(--field);border-radius:8px;padding:6px;margin-bottom:6px;position:relative}
+.chipA .img{width:48px;height:48px;flex:none}
+.chipA .x{position:static;margin-left:auto;cursor:pointer}
+.strip{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow:auto}
+.strip .rel .img{width:56px;height:56px}
+.wide{margin:8px 12px;position:relative}
+.wide .img{width:100%;height:120px}
+.wide .cap{position:absolute;left:0;right:0;bottom:0;background:#000a;padding:5px 8px;font-size:11px;display:flex;justify-content:space-between;border-radius:0 0 6px 6px}
+.wide .img svg{object-fit:cover}
+.inl{margin:6px 0}
+.inl .img{width:60%;aspect-ratio:3/4;max-height:200px}
+.inl .rel{display:block}
+/* visionneuse */
+#viewer{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:9;cursor:zoom-out}
+#viewer.show{display:grid}
+#viewer .pic{background:#2b2118;border-radius:8px;overflow:hidden;box-shadow:0 20px 60px #000}
+#viewer .pic svg{display:block;width:100%;height:100%}
+#viewer small{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ccc}
+.opts{max-width:1400px;margin:22px auto 0;background:var(--card);border-radius:10px;padding:12px 14px}
+.opts h3{font-size:13px;margin-bottom:8px}
+.opts label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;line-height:1.4}
+.opts input{accent-color:var(--accent);margin-top:2px}
+.opts small{color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center}
+.bar output{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+.bar input{background:var(--ctl);border:0;color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;width:260px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Images jointes : mieux les intégrer dans le panneau d'écriture</h1>
+  <div class="seg" id="count"><button data-n="1" class="on">1 image</button><button data-n="3">3 images</button></div>
+</header>
+<p class="lead">Coche les pistes qui te plaisent (autant que tu veux). Clique sur une image dans une maquette : tu vois la visionneuse « taille réelle ». Les options en bas se cochent aussi.</p>
+<div class="grid" id="g"></div>
+
+<div class="opts">
+  <h3>Voir l'image en grand (taille réelle)</h3>
+  <label><input type="checkbox" value="Clic ou espace : visionneuse"> <span>Clic sur l'image ou touche espace : visionneuse en surimpression (Échap ou clic pour fermer)<br><small>Comme le Coup d'œil du Finder, déjà utilisé pour les pièces jointes reçues.</small></span></label>
+  <label><input type="checkbox" value="Bouton Taille réelle au survol"> <span>Bouton « Taille réelle » qui apparaît au survol de l'image<br><small>Plus découvrable que le clic seul.</small></span></label>
+  <label><input type="checkbox" value="Ouvrir dans Aperçu (double-clic)"> <span>Double-clic : ouvre le fichier dans Aperçu</span></label>
+  <label><input type="checkbox" value="Zoom en place dans le panneau"> <span>Zoom en place : l'image occupe toute la zone de texte, retour par Échap<br><small>Sans fenêtre supplémentaire, le message reste visible derrière.</small></span></label>
+  <label><input type="checkbox" value="Réglage Vignette / Grand / Aucun conservé"> <span>Garder le réglage actuel « En grand / Vignettes / Aucun » (Réglages › Général)</span></label>
+</div>
+
+<div class="bar">
+  <output id="out">Rien de coché</output>
+  <input id="note" placeholder="Une remarque">
+  <button id="copy">Copier ma sélection</button>
+</div>
+<div id="viewer"><div class="pic" id="vpic"></div><small>Taille réelle : 1600 × 2133 px · Échap ou clic pour fermer</small></div>
+
+<script>
+const PIC=`<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice"><rect width="120" height="160" fill="#2b2118"/><rect x="8" y="8" width="104" height="144" fill="#c8643b"/><rect x="16" y="16" width="88" height="20" fill="#f0c26a"/><circle cx="60" cy="86" r="26" fill="#6b3a1e"/><rect x="40" y="104" width="40" height="36" fill="#3a2414"/><rect x="16" y="142" width="88" height="6" fill="#f0c26a"/></svg>`;
+const NAMES=['le seau de rivebois.png','affiche-2.png','plan-salle.jpg'];
+let N=1;
+const head='<div class="hd">Nouveau message</div><div class="row">À  Nom ou adresse</div><div class="row">Objet  Le Seau de Rivebois</div>';
+const text='<div class="body"><p>Salut Yann, salut Arnaud,</p><p>J\'ai fabriqué un petit jeu d\'aventure à l\'ancienne… Pour jouer, rien à installer.</p><p>L\'affiche est en pièce jointe.</p>';
+const sig='<div class="sig">Stephan LE GAC SAVOYE · Vidéographiste</div>';
+const foot='<div class="foot"><span class="b">Joindre…</span><span class="b">Brouillon</span><span class="b go">Envoyer</span></div>';
+function items(f){return Array.from({length:N},(_,i)=>f(i)).join('')}
+const img=(cls='')=>`<div class="img ${cls}" onclick="view()">${PIC}</div>`;
+const V=[
+ ['Aujourd\'hui (pour comparer)','Image centrée au milieu du texte, petite, avec légende : elle flotte entre le texte et la signature.',
+  ()=>`${head}${text}</div><div class="cur">${items(i=>`<div class="rel" style="margin:0 6px">${img()}<span class="x">×</span><div class="meta">${NAMES[i]}</div></div>`)}</div>${sig}${foot}`],
+ ['A · Section « Pièces jointes » rangée','Un titre discret, puis une ligne par fichier : petite vignette, nom, taille, retirer. Alignée sur le texte, jamais au milieu du vide.',
+  ()=>`${head}${text}</div><div class="secA"><h4>PIÈCES JOINTES (${N})</h4>${items(i=>`<div class="chipA"><div class="img">${PIC}</div><div><div>${NAMES[i]}</div><div class="meta">PNG · 1600 × 2133 · 2,4 Mo</div></div><span class="x">×</span></div>`)}</div>${sig}${foot}`],
+ ['B · Bande de vignettes au-dessus de la barre','Le texte garde toute la place ; les vignettes sont à côté de « Joindre… » et défilent s\'il y en a beaucoup.',
+  ()=>`${head}${text}</div>${sig}<div class="strip">${items(i=>`<div class="rel">${img()}<span class="x">×</span></div>`)}</div>${foot}`],
+ ['C · Cartes larges, pleine largeur du texte','L\'image occupe la largeur du texte (recadrée en bandeau), nom et taille en légende. Donne un vrai aperçu sans grand vide.',
+  ()=>`${head}${text}</div>${items(i=>`<div class="wide">${img()}<div class="cap"><span>${NAMES[i]}</span><span>2,4 Mo · ×</span></div></div>`)}${sig}${foot}`],
+ ['D · Image dans le texte, comme Mail','L\'image se place à l\'endroit du curseur, à 60 % de la largeur du texte, et part en ligne dans le message. On la déplace avec le texte.',
+  ()=>`${head}${text.replace('L\'affiche est en pièce jointe.</p>','L\'affiche :</p>')}<div class="inl">${items(i=>`<div class="rel">${img()}<span class="x">×</span></div>`)}</div></div>${sig}${foot}`]
+];
+function render(){g.innerHTML=V.map(v=>`<label class="opt"><div class="head"><input type="checkbox" value="${v[0]}"><span>${v[0]}</span></div><div class="note">${v[1]}</div><div class="win">${v[2]()}</div></label>`).join('');update()}
+function view(){event.preventDefault();event.stopPropagation();const w=Math.min(innerWidth*.6,520);vpic.style.cssText=`width:${w}px;height:${w*4/3}px`;vpic.innerHTML=PIC;viewer.classList.add('show')}
+viewer.onclick=()=>viewer.classList.remove('show');addEventListener('keydown',e=>{if(e.key==='Escape')viewer.classList.remove('show')});
+function update(){const on=[...document.querySelectorAll('input:checked')].map(i=>i.value);out.textContent=on.length?on.join(' | '):'Rien de coché';return on}
+document.addEventListener('change',update);
+document.querySelectorAll('#count button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#count button').forEach(x=>x.classList.toggle('on',x===b));const keep=update();N=+b.dataset.n;render();document.querySelectorAll('input[type=checkbox]').forEach(i=>{if(keep.includes(i.value))i.checked=true});update()});
+copy.onclick=()=>{const on=update();navigator.clipboard.writeText('Images jointes, choix : '+(on.join(' | ')||'rien')+(note.value.trim()?'. Remarque : '+note.value.trim():''));copy.textContent='Copié';setTimeout(()=>copy.textContent='Copier ma sélection',1500)};
+render();
+</script>
+</body>
+</html>

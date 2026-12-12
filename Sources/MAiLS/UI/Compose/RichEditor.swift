@@ -11,6 +11,76 @@ extension NSAttributedString.Key {
     static let mailsMarker = NSAttributedString.Key("mails.marker")
 }
 
+/// Image placée dans le texte (maquette `maquettes/apercu_destinataire.html`) : une pièce jointe (`info.id`) affichée à `info.width` %
+/// de la largeur de la ligne. Son alignement est celui de son paragraphe.
+final class InlineImageAttachment: NSTextAttachment {
+    let info: RichImage
+
+    init(info: RichImage, image: NSImage) {
+        self.info = info
+        super.init(data: nil, ofType: nil)
+        self.image = image
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    private func bounds(lineWidth: CGFloat) -> CGRect {
+        guard let image, image.size.width > 0 else { return .zero }
+        let width = max(lineWidth - 8, 40) * CGFloat(info.width) / 100
+        return CGRect(x: 0, y: 0, width: width, height: width * image.size.height / image.size.width)
+    }
+
+    override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint,
+                                   characterIndex charIndex: Int) -> CGRect {
+        bounds(lineWidth: lineFrag.width)
+    }
+
+    override func attachmentBounds(for attributes: [NSAttributedString.Key: Any], location: any NSTextLocation, textContainer: NSTextContainer?,
+                                   proposedLineFragment: CGRect, position: CGPoint) -> CGRect {
+        bounds(lineWidth: proposedLineFragment.width)
+    }
+}
+
+/// Les images du brouillon, par Content-ID, pour redessiner le texte (reprise, mise à jour de la mise en page).
+@MainActor
+enum RichImages {
+    static var cache: [String: NSImage] = [:]
+
+    static func fill(from files: [OutgoingAttachment]) {
+        for file in files {
+            guard let id = file.contentID, cache[id] == nil, let image = NSImage(data: file.data) else { continue }
+            cache[id] = image
+        }
+    }
+
+    /// Une image trop grande est réduite avant de partir : 1 600 px de large suffisent pour un texte de 600 px, même sur un écran Retina.
+    /// Un format que les messageries n'affichent pas toujours (HEIC, TIFF…) devient PNG.
+    static func webSafe(_ file: OutgoingAttachment, maxWidth: CGFloat = 1600) -> OutgoingAttachment? {
+        guard let rep = NSBitmapImageRep(data: file.data) else { return nil }
+        let safe = ["image/png", "image/jpeg", "image/gif"].contains(file.mimeType)
+        let tooBig = CGFloat(rep.pixelsWide) > maxWidth
+        if safe, !tooBig { return file }
+        if file.mimeType == "image/gif" { return file }
+        var target = rep
+        if tooBig, let image = NSImage(data: file.data) {
+            let scale = maxWidth / CGFloat(rep.pixelsWide)
+            let size = NSSize(width: maxWidth, height: (CGFloat(rep.pixelsHigh) * scale).rounded())
+            let small = NSImage(size: size)
+            small.lockFocus()
+            image.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .copy, fraction: 1)
+            small.unlockFocus()
+            guard let tiff = small.tiffRepresentation, let resized = NSBitmapImageRep(data: tiff) else { return nil }
+            target = resized
+        }
+        let jpeg = file.mimeType == "image/jpeg" || (!target.hasAlpha && file.mimeType != "image/png")
+        let data = jpeg ? target.representation(using: .jpeg, properties: [.compressionFactor: 0.85])
+                        : target.representation(using: .png, properties: [:])
+        guard let data else { return nil }
+        let name = (file.filename as NSString).deletingPathExtension + (jpeg ? ".jpg" : ".png")
+        return OutgoingAttachment(filename: name, mimeType: jpeg ? "image/jpeg" : "image/png", data: data, contentID: file.contentID)
+    }
+}
+
 /// Police et taille des nouveaux messages (Réglages › Envoi).
 enum ComposeDefaults {
     static let fonts = ["system", "Helvetica", "Georgia", "Times New Roman", "Verdana", "Courier New"]
@@ -118,6 +188,11 @@ enum RichConvert {
             if content.length > 0 {
                 text.enumerateAttributes(in: content) { attrs, sub, _ in
                     guard attrs[.mailsMarker] == nil else { return }
+                    if let picture = attrs[.attachment] as? InlineImageAttachment {
+                        paragraph.runs.append(RichRun(RichImage.placeholder, image: picture.info))
+                        return
+                    }
+                    if attrs[.attachment] != nil { return }  // une pièce AppKit étrangère (collage) : sans image connue, elle ne part pas
                     var run = RichRun(string.substring(with: sub))
                     if let font = attrs[.font] as? NSFont {
                         let traits = NSFontManager.shared.traits(of: font)
@@ -168,6 +243,13 @@ enum RichConvert {
                 out.append(NSAttributedString(string: p.kind == .bullet ? "•\t" : "\(number).\t", attributes: marker))
             }
             for run in p.runs where !run.text.isEmpty {
+                if let info = run.image {
+                    guard let picture = RichImages.cache[info.id] else { continue }
+                    let piece = NSMutableAttributedString(attachment: InlineImageAttachment(info: info, image: picture))
+                    piece.addAttributes(paragraphAttrs, range: NSRange(location: 0, length: piece.length))
+                    out.append(piece)
+                    continue
+                }
                 var attrs = paragraphAttrs
                 attrs[.font] = baseFont(run.font ?? defaultFont, size: run.size ?? base, bold: bold || run.bold, italic: run.italic)
                 attrs[.foregroundColor] = run.color.flatMap(NSColor.init(hexString:)) ?? textColor
@@ -198,7 +280,7 @@ enum RichConvert {
     static func isPlain(_ paragraphs: [RichParagraph]) -> Bool {
         paragraphs.allSatisfy { p in
             p.kind == .paragraph && p.align == .left && p.indent == 0
-                && p.runs.allSatisfy { !$0.bold && !$0.italic && !$0.underline && !$0.strike && $0.color == nil && $0.font == nil && $0.size == nil && $0.link == nil }
+                && p.runs.allSatisfy { !$0.bold && !$0.italic && !$0.underline && !$0.strike && $0.color == nil && $0.font == nil && $0.size == nil && $0.link == nil && $0.image == nil }
         }
     }
 
@@ -248,6 +330,21 @@ final class DropScrollView: NSScrollView {
     }
 }
 
+/// Entrée de menu qui porte son action (les menus de l'éditeur sont construits à la volée).
+final class ImageMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(title: String, handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        target = self
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) non pris en charge") }
+
+    @objc private func run() { handler() }
+}
+
 final class RichTextView: NSTextView {
     weak var format: FormatState?
     var onCommand: (() -> Void)?
@@ -255,6 +352,9 @@ final class RichTextView: NSTextView {
     /// Fichiers glissés sur le texte : ils ne s'y collent pas, ils deviennent des pièces jointes (le panneau s'encadre et se floute).
     var onFileDrag: ((Bool) -> Void)?
     var onFiles: (([URL]) -> Void)?
+    /// Une image du texte : voir en taille réelle, ou la remettre en pièce jointe (Content-ID).
+    var onOpenImage: ((String) -> Void)?
+    var onDetachImage: ((String) -> Void)?
 
     override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
         var types = super.acceptableDragTypes
@@ -418,6 +518,87 @@ final class RichTextView: NSTextView {
         setSelectedRange(NSRange(location: position(start + added.count - 1, 0), length: 0))
         scrollRangeToVisible(selectedRange())
         window?.makeFirstResponder(self)
+    }
+
+    // MARK: Images dans le texte (maquette `apercu_destinataire.html`)
+
+    /// Place l'image dans son propre paragraphe, centré, à la suite du paragraphe courant (ou à sa place s'il est vide) ; une ligne vide la suit.
+    func insertInlineImage(_ info: RichImage) {
+        var paragraphs = model()
+        let at = locate(selectedRange().location).index
+        let picture = RichParagraph(align: .center, runs: [RichRun(RichImage.placeholder, image: info)])
+        let empty = RichParagraph(runs: [RichRun("")])
+        let start: Int
+        if paragraphs.indices.contains(at), paragraphs[at].text.trimmingCharacters(in: .whitespaces).isEmpty {
+            paragraphs.replaceSubrange(at...at, with: [picture, empty])
+            start = at
+        } else {
+            start = min(at + 1, paragraphs.count)
+            paragraphs.insert(contentsOf: [picture, empty], at: start)
+        }
+        rebuild(paragraphs)
+        setSelectedRange(NSRange(location: position(start + 1, 0), length: 0))
+        scrollRangeToVisible(selectedRange())
+        window?.makeFirstResponder(self)
+    }
+
+    func setImageWidth(_ id: String, to width: Int) {
+        var paragraphs = model()
+        for i in paragraphs.indices {
+            for j in paragraphs[i].runs.indices {
+                guard var info = paragraphs[i].runs[j].image, info.id == id else { continue }
+                info.width = width
+                paragraphs[i].runs[j].image = info
+            }
+        }
+        rebuild(paragraphs)
+    }
+
+    /// Retire l'image du texte ; l'appelant la remet parmi les pièces jointes.
+    func removeInlineImage(_ id: String) {
+        var paragraphs = model()
+        for i in paragraphs.indices { paragraphs[i].runs.removeAll { $0.image?.id == id } }
+        rebuild(paragraphs)
+    }
+
+    /// L'image sous un clic, s'il y en a une (le paragraphe de l'image ne contient qu'elle).
+    private func inlineImage(at point: NSPoint) -> RichImage? {
+        guard let storage = textStorage, storage.length > 0 else { return nil }
+        let index = characterIndexForInsertion(at: point)
+        for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
+            if let picture = storage.attribute(.attachment, at: candidate, effectiveRange: nil) as? InlineImageAttachment { return picture.info }
+        }
+        return nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2, let info = inlineImage(at: convert(event.locationInWindow, from: nil)) {
+            onOpenImage?(info.id)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let info = inlineImage(at: convert(event.locationInWindow, from: nil)) else { return super.menu(for: event) }
+        let menu = NSMenu()
+        menu.addItem(ImageMenuItem(title: L("compose.image.real")) { [weak self] in self?.onOpenImage?(info.id) })
+        menu.addItem(.separator())
+        let sizes = NSMenuItem(title: L("compose.image.size"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        for width in [25, 50, 75, 100] {
+            let item = ImageMenuItem(title: "\(width) %") { [weak self] in self?.setImageWidth(info.id, to: width) }
+            item.state = info.width == width ? .on : .off
+            submenu.addItem(item)
+        }
+        sizes.submenu = submenu
+        menu.addItem(sizes)
+        menu.addItem(.separator())
+        menu.addItem(ImageMenuItem(title: L("compose.image.toAttachment")) { [weak self] in
+            self?.removeInlineImage(info.id)
+            self?.onDetachImage?(info.id)
+        })
+        return menu
     }
 
     func setAlign(_ align: RichParagraph.Align) {
@@ -662,6 +843,8 @@ struct RichEditor: NSViewRepresentable {
         textView.onFileDrag = onFileDrag
         textView.onFiles = onFiles
         textView.onCommand = { [weak coordinator = context.coordinator] in coordinator?.changed() }
+        textView.onOpenImage = { [weak model] id in model?.openInlineImage(id) }
+        textView.onDetachImage = { [weak model] id in model?.detachInlineImage(id) }
         textView.setAccessibilityLabel(L("mailto.body"))
         scroll.documentView = textView
         context.coordinator.textView = textView
@@ -697,6 +880,7 @@ struct RichEditor: NSViewRepresentable {
 
         func load() {
             guard let textView, let draft = model.compose.draft else { return }
+            RichImages.fill(from: draft.attachments)
             let text: NSAttributedString
             if let paragraphs = RichConvert.decode(draft.bodyRich) {
                 text = RichConvert.attributed(paragraphs, font: ComposeDefaults.font, size: ComposeDefaults.size)

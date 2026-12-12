@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aperçu comme chez le destinataire, images dans le texte</title>
+<style>
+:root{--bg:#131316;--card:#1c1c1f;--panel:#232327;--field:#2a2a2f;--ctl:#2c2c31;--text:#f5f5f7;--muted:#98989f;--accent:#0a84ff;--line:#38383d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px 16px 100px}
+.wrap{max-width:1400px;margin:auto}
+h1{font-size:16px;margin-bottom:6px}
+h2{font-size:13px;color:var(--muted);font-weight:600;margin:22px 0 8px}
+.lead{color:var(--muted);line-height:1.5;margin-bottom:12px}
+.seg{display:inline-flex;gap:2px;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 11px;border-radius:6px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--card);color:var(--text)}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.demo{grid-template-columns:1fr}}
+.col{background:var(--card);border-radius:10px;padding:12px}
+.col h3{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.tools input[type=range]{accent-color:var(--accent);width:110px}
+.win{background:var(--panel);border-radius:8px;overflow:hidden}
+.hd{padding:8px 12px;font-weight:600;border-bottom:1px solid var(--line)}
+.row{padding:6px 12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.msg{padding:12px;line-height:1.55;min-height:260px}
+.msg p{margin-bottom:8px}
+.pic{background:#2b2118;border-radius:4px;display:block}
+.pic svg{display:block;width:100%;height:100%}
+.al-left{float:left;margin:2px 12px 6px 0}.al-right{float:right;margin:2px 0 6px 12px}.al-center{display:block;margin:8px auto}
+.msg::after{content:"";display:block;clear:both}
+.sigm{margin-top:10px;background:#14161b;border-radius:6px;padding:8px;color:#f08a4b;font:11px ui-monospace,monospace;clear:both}
+.chip{display:inline-flex;gap:8px;align-items:center;background:var(--field);border-radius:8px;padding:5px 8px;font-size:12px}
+.chip .pic{width:28px;height:28px}
+.rcv{border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.rcv.light{background:#fff;color:#1d1d1f}.rcv.dark{background:#1e1e1e;color:#e8e8e8}
+.rcv.mobile{max-width:300px;margin:auto}
+.rbar{padding:8px 12px;font-size:12px;border-bottom:1px solid #8883}
+.rbar b{display:block;font-size:13px}
+.rbody{padding:12px;line-height:1.55;font-size:13px;min-height:260px}
+.rbody p{margin-bottom:8px}
+.rbody::after{content:"";display:block;clear:both}
+.att{margin-top:10px;padding-top:8px;border-top:1px solid #8883}
+.att .chip{background:#8882;color:inherit}
+.warn{margin:8px 0 0;padding:7px 10px;border-radius:6px;background:#f0a84a22;color:#f0c27a;font-size:12px;line-height:1.4}
+.ok{background:#4cd9a022;color:#7fd1b9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+label.opt{display:block;cursor:pointer;border-radius:10px;padding:10px;border:2px solid transparent;background:var(--card)}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600}
+.head input,.opts input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.note{color:var(--muted);font-size:12px;line-height:1.45;margin-bottom:8px}
+.wf{display:flex;gap:6px;height:110px}
+.wf>div{background:var(--panel);border-radius:6px;padding:6px;flex:1;font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.wf i{display:block;background:var(--field);border-radius:3px;height:8px}
+.wf .tab{display:flex;gap:4px;flex-direction:row}.wf .tab span{background:var(--field);border-radius:4px;padding:2px 8px;color:var(--text)}.wf .tab span.on{background:var(--accent)}
+.opts{background:var(--card);border-radius:10px;padding:12px 14px}
+.opts label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;line-height:1.4}
+.opts small{color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center}
+.bar output{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+.bar input{background:var(--ctl);border:0;color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;width:260px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Voir le message tel que le destinataire le recevra, et placer les images dans le texte</h1>
+<p class="lead">Aujourd'hui les images sont de vraies pièces jointes : c'est le logiciel du destinataire qui décide où elles apparaissent (au bout du message dans Apple Mail, en pastille sous le message dans Gmail et Outlook). Impossible donc de les intégrer à une mise en page. La démo montre le problème et la solution : à gauche ce que tu écris, à droite ce que reçoit l'autre.</p>
+
+<div class="demo">
+  <div class="col">
+    <h3>Ce que tu écris</h3>
+    <div class="tools">
+      <div class="seg" id="mode"><button data-v="att" class="on">Pièce jointe (actuel)</button><button data-v="inl">Dans le texte</button></div>
+      <label>Taille <input type="range" id="size" min="25" max="100" value="50" step="25"><span id="sizev">50 %</span></label>
+      <div class="seg" id="align"><button data-v="left">Gauche</button><button data-v="center" class="on">Centre</button><button data-v="right">Droite</button></div>
+    </div>
+    <div class="win"><div class="hd">Nouveau message</div><div class="row">À  yann@exemple.fr</div><div class="row">Objet  Le Seau de Rivebois</div><div class="msg" id="edit"></div></div>
+  </div>
+  <div class="col">
+    <h3>Ce que reçoit le destinataire
+      <span class="seg" id="client"><button data-v="apple" class="on">Apple Mail</button><button data-v="gmail">Gmail</button><button data-v="outlook">Outlook</button><button data-v="text">Texte seul</button></span>
+      <span class="seg" id="theme"><button data-v="light" class="on">Clair</button><button data-v="dark">Sombre</button></span>
+      <span class="seg" id="width"><button data-v="desk" class="on">Ordinateur</button><button data-v="mobile">Téléphone</button></span>
+    </h3>
+    <div class="rcv light" id="rcv"></div>
+    <div id="warn"></div>
+  </div>
+</div>
+
+<h2>Où montrer l'aperçu pendant l'écriture ? (coche ce qui te plaît)</h2>
+<div class="grid">
+  <label class="opt"><div class="head"><input type="checkbox" value="A · Onglets Rédiger | Aperçu"><span>A · Onglets Rédiger | Aperçu</span></div><div class="note">Un interrupteur en haut du panneau : on bascule entre écrire et voir. Simple, prend toute la place.</div><div class="wf"><div><div class="tab"><span class="on">Rédiger</span><span>Aperçu</span></div><i></i><i></i><i style="width:60%"></i></div></div></label>
+  <label class="opt"><div class="head"><input type="checkbox" value="B · Côte à côte, en direct"><span>B · Côte à côte, en direct</span></div><div class="note">Le panneau se partage : texte à gauche, aperçu à droite qui se met à jour en tapant. Demande une fenêtre assez large.</div><div class="wf"><div><i></i><i></i><i style="width:60%"></i></div><div><i></i><i></i><i style="width:60%"></i></div></div></label>
+  <label class="opt"><div class="head"><input type="checkbox" value="C · Bouton Aperçu (⇧⌘P)"><span>C · Bouton « Aperçu » (⇧⌘P)</span></div><div class="note">Une feuille s'ouvre sur le panneau avec le rendu, le logiciel, clair/sombre et téléphone ; on la ferme et on continue d'écrire.</div><div class="wf"><div style="align-items:center;justify-content:center">Feuille d'aperçu</div></div></label>
+  <label class="opt"><div class="head"><input type="checkbox" value="D · Aperçu avant l'envoi"><span>D · Aperçu avant l'envoi</span></div><div class="note">En cliquant sur Envoyer, l'aperçu s'affiche avec « Envoyer » et « Modifier ». Peut se désactiver dans les Réglages.</div><div class="wf"><div style="align-items:center;justify-content:center">Envoyer › Aperçu › Confirmer</div></div></label>
+</div>
+
+<h2>Réglages de l'aperçu et des images</h2>
+<div class="opts">
+  <label><input type="checkbox" value="Choix du logiciel du destinataire (Apple Mail, Gmail, Outlook, texte seul)"><span>Choisir le logiciel du destinataire : Apple Mail, Gmail, Outlook, texte seul<br><small>Le rendu et les avertissements changent (ex. Outlook ignore certaines mises en page).</small></span></label>
+  <label><input type="checkbox" value="Clair / sombre du destinataire"><span>Voir en clair et en sombre (beaucoup de gens lisent en mode sombre)</span></label>
+  <label><input type="checkbox" value="Largeur téléphone"><span>Voir en largeur téléphone</span></label>
+  <label><input type="checkbox" value="Images dans le texte (taille, alignement)"><span>Images dans le texte : on les place au curseur, on règle taille (25 à 100 %) et alignement (gauche, centre, droite avec le texte autour)</span></label>
+  <label><input type="checkbox" value="Choix par image : dans le texte ou pièce jointe"><span>Choix par image : « dans le texte » ou « pièce jointe seule », au clic droit<br><small>Les images dans le texte ne sont plus listées comme pièces jointes.</small></span></label>
+  <label><input type="checkbox" value="Avertissements (poids, texte seul)"><span>Avertissements dans l'aperçu : poids total (alerte au-delà de 20 Mo), version texte seul<br><small>Les images dans le texte comptent dans le poids.</small></span></label>
+  <label><input type="checkbox" value="Taille réelle au clic sur l'image"><span>Clic sur une image : visionneuse taille réelle</span></label>
+</div>
+</div>
+
+<textarea id="copybox" readonly style="display:none;position:fixed;left:16px;right:16px;bottom:56px;height:70px;background:#2c2c31;color:#f5f5f7;border:1px solid #0a84ff;border-radius:8px;padding:8px;font:12px -apple-system,sans-serif;z-index:5"></textarea>
+<div class="bar">
+  <output id="out">Rien de coché</output>
+  <input id="note" placeholder="Une remarque">
+  <button id="copy">Copier ma sélection</button>
+</div>
+
+<script>
+const PIC=`<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice"><rect width="120" height="160" fill="#2b2118"/><rect x="8" y="8" width="104" height="144" fill="#c8643b"/><rect x="16" y="16" width="88" height="20" fill="#f0c26a"/><circle cx="60" cy="86" r="26" fill="#6b3a1e"/><rect x="40" y="104" width="40" height="36" fill="#3a2414"/><rect x="16" y="142" width="88" height="6" fill="#f0c26a"/></svg>`;
+const S={v:'att',size:50,align:'center',client:'apple',theme:'light',width:'desk'};
+const pic=(w,cls)=>`<div class="pic ${cls||''}" style="width:${w}px;height:${w*4/3}px">${PIC}</div>`;
+const TXT=`<p>Salut Yann,</p><p>J'ai fabriqué un petit jeu d'aventure à l'ancienne, façon années 90 : « Le Seau de Rivebois ». Un héros avec un seau, des choux, des poules, et beaucoup trop de fromage.</p>`;
+const TXT2=`<p>Pour jouer, rien à installer. Mettez le son, les voix valent le détour.</p><p>Stephan</p>`;
+const SIG=`<div class="sigm">Stephan LE GAC SAVOYE · Vidéographiste</div>`;
+function draw(){
+  const w=Math.round(240*S.size/100*0.8);
+  edit.innerHTML=TXT+(S.v==='inl'?pic(w,'al-'+S.align):'')+TXT2+(S.v==='att'?`<div class="chip"><div class="pic">${PIC}</div>le seau de rivebois.png · 2,4 Mo</div>`:'')+SIG;
+  rcv.className='rcv '+S.theme+(S.width==='mobile'?' mobile':'');
+  const iw=Math.round((S.width==='mobile'?200:240)*S.size/100*0.8);
+  const bar=`<div class="rbar"><b>Stephan Le Gac Savoye</b>Le Seau de Rivebois</div>`;
+  let body,warn='';
+  if(S.client==='text'){
+    body=`<div class="rbody" style="font-family:ui-monospace,monospace;font-size:12px">${TXT}${TXT2}<p>-- <br>Stephan LE GAC SAVOYE · Vidéographiste</p><p>${S.v==='inl'?'[image : le seau de rivebois.png]':'[pièce jointe : le seau de rivebois.png]'}</p></div>`;
+    warn=`<div class="warn">Texte seul : la mise en page et les images disparaissent, il ne reste que le texte et une mention du fichier.</div>`;
+  } else if(S.v==='inl'){
+    body=`<div class="rbody">${TXT}${pic(iw,'al-'+S.align)}${TXT2}${SIG}</div>`;
+    warn=`<div class="warn ok">L'image est à l'endroit voulu, à la taille choisie, dans les trois logiciels.</div>`;
+  } else if(S.client==='apple'){
+    body=`<div class="rbody">${TXT}${TXT2}${SIG}<div style="margin-top:10px">${pic(Math.round(iw*1.5))}</div></div>`;
+    warn=`<div class="warn">Apple Mail affiche l'image à la fin du message, en grand : tu ne choisis ni la place ni la taille.</div>`;
+  } else {
+    body=`<div class="rbody">${TXT}${TXT2}${SIG}<div class="att"><div class="chip"><div class="pic">${PIC}</div>le seau de rivebois.png</div></div></div>`;
+    warn=`<div class="warn">${S.client==='gmail'?'Gmail':'Outlook'} montre une simple pastille sous le message : l'image n'est pas dans ta mise en page.</div>`;
+  }
+  rcv.innerHTML=bar+body;document.getElementById('warn').innerHTML=warn;
+}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;draw()})}
+seg('mode','v');seg('align','align');seg('client','client');seg('theme','theme');seg('width','width');
+size.oninput=()=>{S.size=+size.value;sizev.textContent=S.size+' %';draw()};
+function update(){const on=[...document.querySelectorAll('input[type=checkbox]:checked')].map(i=>i.value);out.textContent=on.length?on.join(' | '):'Rien de coché';return on}
+document.addEventListener('change',update);
+draw();
+
+function copyText(t){const a=document.getElementById('copybox');a.value=t;a.style.display='block';a.focus();a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+ try{if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t)}catch(e){}
+ return ok}
+document.getElementById('copy').onclick=()=>{const on=update();const n=document.getElementById('note').value.trim();
+ const t='Aperçu destinataire et images, choix : '+(on.join(' | ')||'rien')+(n?'. Remarque : '+n:'');
+ const ok=copyText(t);const b=document.getElementById('copy');b.textContent=ok?'Copié':'Sélectionné : ⌘C pour copier';setTimeout(()=>b.textContent='Copier ma sélection',2500)};
+</script>
+</body>
+</html>

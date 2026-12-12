@@ -1,5 +1,25 @@
 import Foundation
 
+/// Une image placée dans le texte : elle part dans le message (`cid:`), pas comme pièce jointe. L'alignement est celui du paragraphe.
+public struct RichImage: Sendable, Equatable, Codable {
+    /// Content-ID de la pièce jointe qui porte l'image.
+    public var id: String
+    public var name: String
+    /// Largeur en pour cent de celle du texte (25 à 100).
+    public var width: Int
+
+    public init(id: String, name: String, width: Int = 50) {
+        self.id = id
+        self.name = name
+        self.width = min(max(width, 25), 100)
+    }
+
+    /// Caractère qui tient la place de l'image dans le texte.
+    public static let placeholder = "\u{FFFC}"
+    /// Largeur du texte d'un message, en pixels, sur laquelle le pourcentage s'applique.
+    public static let referenceWidth = 600
+}
+
 /// Un morceau de texte et sa mise en forme. `nil` : la valeur par défaut du message.
 public struct RichRun: Sendable, Equatable, Codable {
     public var text: String
@@ -12,9 +32,11 @@ public struct RichRun: Sendable, Equatable, Codable {
     public var font: String?
     public var size: Double?
     public var link: String?
+    /// Cette partie est une image (le texte est alors `RichImage.placeholder`).
+    public var image: RichImage?
 
     public init(_ text: String, bold: Bool = false, italic: Bool = false, underline: Bool = false, strike: Bool = false,
-                color: String? = nil, font: String? = nil, size: Double? = nil, link: String? = nil) {
+                color: String? = nil, font: String? = nil, size: Double? = nil, link: String? = nil, image: RichImage? = nil) {
         self.text = text
         self.bold = bold
         self.italic = italic
@@ -24,6 +46,7 @@ public struct RichRun: Sendable, Equatable, Codable {
         self.font = font
         self.size = size
         self.link = link
+        self.image = image
     }
 
     func sameStyle(as other: RichRun) -> Bool {
@@ -100,8 +123,15 @@ public enum RichText {
         align == .left ? "" : " style=\"text-align:\(align.rawValue)\""
     }
 
+    private static func imageHTML(_ image: RichImage) -> String {
+        let pixels = RichImage.referenceWidth * image.width / 100
+        return "<img src=\"cid:\(escape(image.id))\" alt=\"\(escape(image.name))\" width=\"\(pixels)\" "
+            + "style=\"width:\(pixels)px;max-width:100%;height:auto;border:0;display:inline-block\">"
+    }
+
     private static func runsHTML(_ runs: [RichRun]) -> String {
         merged(runs).map { run in
+            if let image = run.image { return imageHTML(image) }
             var html = escape(run.text)
             var style = ""
             if let color = run.color, isHex(color) { style += "color:\(color);" }
@@ -170,7 +200,7 @@ public enum RichText {
             default: lines.append(pad + p.text)
             }
         }
-        return lines.joined(separator: "\n")
+        return lines.joined(separator: "\n").replacingOccurrences(of: RichImage.placeholder, with: "[image]")
     }
 
     // MARK: Mise en page automatique

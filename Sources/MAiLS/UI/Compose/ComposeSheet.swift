@@ -61,10 +61,16 @@ struct ComposeSheet: View {
             if !vertical { Color.black.opacity(0.18).contentShape(Rectangle()).ignoresSafeArea() }
             VStack(spacing: 8) {
                 header
-                fields.zIndex(1)
-                if state.findOpen { findBar }
-                textCard
-                attachments
+                switch state.previewLayout {
+                case .write: writingColumn
+                case .preview: RecipientPreviewPane()
+                case .split:
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(spacing: 8) { writingColumn }.frame(maxWidth: .infinity)
+                        RecipientPreviewPane().frame(maxWidth: .infinity)
+                    }
+                    .frame(maxHeight: .infinity)
+                }
                 if let error = state.error {
                     Text(error).font(Theme.font(12)).foregroundStyle(Theme.warning)
                         .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
@@ -76,7 +82,8 @@ struct ComposeSheet: View {
             .opacity(dropping ? 0.18 : 1)
             .animation(.easeOut(duration: 0.15), value: dropping)
             .padding(12)
-            .frame(width: vertical ? nil : 640)
+            .frame(width: vertical ? nil : (state.previewLayout == .split ? 1080 : 640))
+            .animation(.easeOut(duration: 0.18), value: state.previewLayout)
             .frame(maxWidth: vertical ? .infinity : nil, maxHeight: vertical ? nil : .infinity)
             .frame(height: vertical ? verticalHeight : nil, alignment: .top)
             .clipped()
@@ -288,11 +295,26 @@ struct ComposeSheet: View {
         }
     }
 
+    /// Champs, texte et pièces jointes : tout ce qui sert à écrire.
+    @ViewBuilder private var writingColumn: some View {
+        fields.zIndex(1)
+        if state.findOpen { findBar }
+        textCard
+        attachments
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
             Text(L("compose.title")).font(Theme.font(15, .bold)).foregroundStyle(Theme.textStrong)
             Text(L("compose.subtitle")).font(Theme.font(11)).foregroundStyle(Theme.textMuted)
             Spacer()
+            Segmented(options: PreviewLayout.allCases, selection: state.previewLayout, label: { L("compose.preview.layout.\($0.rawValue)") }) {
+                state.previewLayout = $0
+            }
+            .help(L("compose.preview.help"))
+            // ⇧⌘P : écrire ⇄ aperçu.
+            Button("") { model.togglePreview() }
+                .keyboardShortcut("p", modifiers: [.command, .shift]).frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
             Button { model.closeCompose() } label: {
                 Image(systemName: "xmark").font(Theme.font(13)).foregroundStyle(Theme.textMuted)
                     .frame(width: 34, height: 34).contentShape(Rectangle())
@@ -344,7 +366,7 @@ struct ComposeSheet: View {
 
     private var textCard: some View {
         VStack(spacing: 0) {
-            FormatBar(format: state.format) { model.autoFormat() }
+            FormatBar(format: state.format, onAuto: { model.autoFormat() }, onImage: { model.insertImagesFromFiles() })
             Rectangle().fill(Theme.separator).frame(height: 0.5)
             ZStack(alignment: .topLeading) {
                 RichEditor(handle: bodyView, format: state.format, prompt: L("compose.body.prompt"),
@@ -522,10 +544,12 @@ struct ComposeSheet: View {
         guard AttachmentPrefs.shared.style != .none, let files = state.draft?.attachments else { return [] }
         return files.indices.compactMap { index in
             let file = files[index]
+            guard file.contentID == nil else { return nil }  // une image placée dans le texte n'est plus une pièce jointe
             return model.composeThumbs[AppModel.composeThumbKey(file)].map { thumb in
                 AttachmentPreviewStack.Item(id: "\(index)-\(file.filename)", name: file.filename, thumb: thumb,
                                             onOpen: { model.previewOutgoing(file) },
-                                            onRemove: { state.draft?.attachments.remove(at: index) })
+                                            onRemove: { state.draft?.attachments.remove(at: index) },
+                                            onInsert: file.mimeType.hasPrefix("image/") ? { model.insertInText(attachmentAt: index) } : nil)
             }
         }
     }
@@ -554,7 +578,7 @@ struct ComposeSheet: View {
     @ViewBuilder private var attachments: some View {
         if let files = state.draft?.attachments {
             let shown = Set(previewItems.map(\.id))
-            let rest = files.indices.filter { !shown.contains("\($0)-\(files[$0].filename)") }
+            let rest = files.indices.filter { files[$0].contentID == nil && !shown.contains("\($0)-\(files[$0].filename)") }
             if !rest.isEmpty {
                 WrapLayout(spacing: 8, centered: true) {
                     ForEach(rest, id: \.self) { index in chip(files[index], index) }
@@ -581,6 +605,11 @@ struct ComposeSheet: View {
         }
         .padding(.leading, 8).padding(.trailing, 12).padding(.vertical, 7)
         .rounded(Theme.floatingControl, radius: Theme.R.row)
+        .contextMenu {
+            if file.mimeType.hasPrefix("image/") {
+                Button(L("compose.image.insert")) { model.insertInText(attachmentAt: index) }
+            }
+        }
     }
 
     private var separator: some View { Rectangle().fill(Theme.separator).frame(height: 0.5) }
