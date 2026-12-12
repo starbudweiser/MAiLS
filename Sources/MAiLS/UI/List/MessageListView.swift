@@ -144,7 +144,11 @@ struct MessageListView: NSViewRepresentable {
                 self.suppressSelection = true
                 if many { table.deselectAll(nil) }
                 table.reloadData()
-                let advance = self.model.takeAdvanceSelection()
+                var advance = self.model.takeAdvanceSelection()
+                // Un autre rechargement a pu consommer l'ordre « passer au suivant » : si le message choisi a quitté la liste
+                // (plus aucun message ouvert, moins de lignes), le suivant s'ouvre quand même, jamais le voisin du dessus en silence.
+                let cleared = self.model.selectedUID == nil && self.model.selectedMessage == nil
+                if !advance, keepSelection, cleared, selected >= 0, count < oldCount { advance = true }
                 if advance, selected >= 0, count > 0 {
                     table.deselectAll(nil)  // sinon la même ligne reste « choisie » et le nouveau message ne s'ouvre pas
                     self.suppressSelection = false
@@ -155,7 +159,13 @@ struct MessageListView: NSViewRepresentable {
                 if keepSelection, selected >= 0 {
                     // Les nouveaux messages arrivent en haut : la ligne choisie descend d'autant.
                     let moved = selected + (count - oldCount)
-                    if moved >= 0, moved < count { table.selectRowIndexes(IndexSet(integer: moved), byExtendingSelection: false) }
+                    if moved >= 0, moved < count {
+                        table.selectRowIndexes(IndexSet(integer: moved), byExtendingSelection: false)
+                        // La ligne en surbrillance doit être celle qui est ouverte.
+                        self.suppressSelection = false
+                        await self.syncOpened(row: moved)
+                        self.suppressSelection = true
+                    }
                 } else if !keepSelection {
                     table.deselectAll(nil)
                     table.scrollRowToVisible(0)
@@ -165,6 +175,20 @@ struct MessageListView: NSViewRepresentable {
                 self.suppressSelection = false
                 self.model.setListCount(count)
             }
+        }
+
+        /// Ouvre la ligne en surbrillance si le lecteur montre autre chose (sélection déplacée sans notification).
+        private func syncOpened(row: Int) async {
+            guard let query else { return }
+            let gen = generation
+            let page = row / Self.pageSize
+            if pages[page] == nil {
+                let rows = (try? await model.store.page(query, offset: page * Self.pageSize, limit: Self.pageSize)) ?? []
+                guard gen == generation else { return }
+                pages[page] = rows
+            }
+            guard let table, table.selectedRow == row, let one = summary(at: row) else { return }
+            if model.selectedUID != one.uid || model.selectedMessage?.folderID != one.folderID || model.reader.isNone { model.open(one) }
         }
 
         /// Choisit une ligne dont la page n'est peut-être pas encore chargée : le message s'ouvre.
@@ -178,6 +202,7 @@ struct MessageListView: NSViewRepresentable {
             table.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: 0))
             table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             table.scrollRowToVisible(row)
+            if table.selectedRow == row, let one = summary(at: row), model.selectedUID != one.uid || model.reader.isNone { model.open(one) }
         }
 
         // MARK: Menu contextuel
@@ -350,6 +375,9 @@ struct MessageListView: NSViewRepresentable {
                 guard let self, gen == self.generation, let table = self.table else { return }
                 self.pages[page] = rows
                 self.inFlight.remove(page)
+                // Mémoire bornée : les pages loin de la zone lue (et de la ligne choisie) sont relâchées, relues au retour.
+                let keep = Set([page, max(0, table.selectedRow) / Self.pageSize])
+                for far in self.pages.keys where far != page && !keep.contains(far) && abs(far - page) > 4 { self.pages[far] = nil }
                 let range = (page * Self.pageSize)..<min(self.rowCount, (page + 1) * Self.pageSize)
                 table.reloadData(forRowIndexes: IndexSet(integersIn: range), columnIndexes: IndexSet(integer: 0))
             }

@@ -146,4 +146,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.11.2, publiée le 12/12/2026** : le vrai mail de Zohra (Outlook) intègre ses photos sous `image001.png` : une image de 150 Ko ou plus est toujours listée parmi les pièces jointes, quel que soit son nom (`ReadableMessage.bigImageSize`) ; trombone dans la barre d'actions du message (`attachmentsButton` dans `ReaderView.swift` : un fichier = Enregistrer, plusieurs = menu avec « Tout enregistrer… »). Structure du vrai mail relue dans la copie locale (`bodies.db`), pas rouvert dans la vraie appli ; menu du trombone non ouvert.
 
+**v1.11.3, publiée le 12/12/2026** : après une suppression ou un déplacement, le message suivant s'ouvre toujours (un rechargement qui avalait l'ordre « passer au suivant » laissait la ligne du dessus en surbrillance sans l'ouvrir : `syncOpened` dans `UI/List/MessageListView.swift`) ; la liste se recharge avant le recalcul des compteurs de dossiers, après 25 ms au lieu de 200 (`flushChanges`) ; pages de la liste relâchées loin de la zone lue. Essayé en dev sur Dovecot ; gain de vitesse non chronométré.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

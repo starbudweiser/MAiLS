@@ -337,15 +337,20 @@ final class AppModel {
     }
 
     private func flushChanges() async {
+        var first = true
         while !changedFolders.isEmpty {
-            try? await Task.sleep(for: .milliseconds(200))
+            // Premier changement : presque aucune attente (un déplacement ou un classement doit se voir tout de suite) ;
+            // les rafales d'une synchro suivantes sont regroupées.
+            try? await Task.sleep(for: first ? .milliseconds(25) : .milliseconds(200))
+            first = false
             let changed = changedFolders
             changedFolders = []
+            // La liste d'abord : les compteurs des dossiers et les filtres (lectures sur tous les dossiers) viennent après.
+            if changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
             await refreshAllFolders()
             await refreshFilterState()
             if attachmentsShown { reloadAttachments() }
             if inMode { await reloadMode() }
-            if changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
         }
         changeFlush = nil
     }
