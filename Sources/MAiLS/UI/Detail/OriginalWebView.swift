@@ -16,6 +16,8 @@ struct OriginalWebView: NSViewRepresentable {
     var onQuote: ((String) -> Void)?
     /// Clic sur un aperçu de pièce jointe (lien `mails-att://<rang>`).
     var onAttachment: ((Int) -> Void)?
+    /// Clic sur « Enregistrer » sous un aperçu (lien `mails-att://<rang>/save`).
+    var onSaveAttachment: ((Int) -> Void)?
     /// Aperçus des pièces jointes servis par `mails-thumb://<hôte>`, par hôte.
     var images: [String: Data] = [:]
     /// Appelé si l'affichage sûr est impossible (règle de blocage refusée par WebKit) : on n'affiche alors rien d'autre qu'un message.
@@ -40,6 +42,7 @@ struct OriginalWebView: NSViewRepresentable {
         context.coordinator.onFailure = onFailure
         context.coordinator.linksEnabled = linksEnabled
         context.coordinator.onAttachment = onAttachment
+        context.coordinator.onSaveAttachment = onSaveAttachment
         context.coordinator.thumbs.images = images
         (web as? SelectingWebView)?.onQuote = onQuote
         // Fond papier à l'écran seulement : le message, l'impression et le PDF gardent leur blanc.
@@ -52,6 +55,7 @@ struct OriginalWebView: NSViewRepresentable {
         var onFailure: @MainActor (String) -> Void = { _ in }
         var linksEnabled = true
         var onAttachment: ((Int) -> Void)?
+        var onSaveAttachment: ((Int) -> Void)?
         let thumbs = ThumbSchemeHandler()
         private var pendingHTML: String?
         private var shownHTML: String?
@@ -99,7 +103,7 @@ struct OriginalWebView: NSViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
                 if url.scheme == AttachmentPreviewHTML.scheme, let position = url.host.flatMap(Int.init) {
-                    onAttachment?(position)
+                    if url.path == "/save" { onSaveAttachment?(position) } else { onAttachment?(position) }
                     return .cancel
                 }
                 if linksEnabled { open(url) }

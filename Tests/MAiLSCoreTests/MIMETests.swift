@@ -262,3 +262,71 @@ struct SanitizerTests {
         #expect(!trick.html.lowercased().contains("onerror"))
     }
 }
+
+@Suite struct InlinePhotoAttachmentTests {
+    private func bytes(_ s: String) -> [UInt8] { Array(s.replacingOccurrences(of: "\n", with: "\r\n").utf8) }
+
+    /// Apple Mail joint les images « inline » avec un Content-ID : ce sont de vraies pièces jointes à pouvoir enregistrer.
+    @Test func namedPhotoIsListedButSmallLogoIsNot() {
+        let big = String(repeating: "QUFB", count: 7_000)  // environ 21 Ko décodés
+        let raw = """
+        Content-Type: multipart/mixed; boundary="m"
+
+        --m
+        Content-Type: text/html
+
+        <p>Test</p><img src="cid:photo@x"><img src="cid:logo@x"><img src="cid:sig@x">
+        --m
+        Content-Type: image/jpeg; name="broderie.jpg"
+        Content-Disposition: inline; filename="broderie.jpg"
+        Content-ID: <photo@x>
+        Content-Transfer-Encoding: base64
+
+        \(big)
+        --m
+        Content-Type: image/png; name="logo.png"
+        Content-Disposition: inline; filename="logo.png"
+        Content-ID: <logo@x>
+        Content-Transfer-Encoding: base64
+
+        iVBORw0KGgo=
+        --m
+        Content-Type: image/png; name="image001.png"
+        Content-Disposition: inline; filename="image001.png"
+        Content-ID: <sig@x>
+        Content-Transfer-Encoding: base64
+
+        \(big)
+        --m
+        Content-Type: image/jpeg; name="autre.jpg"
+        Content-Disposition: attachment; filename="autre.jpg"
+        Content-Transfer-Encoding: base64
+
+        QUFB
+        --m--
+        """
+        let names = ReadableMessage.make(from: bytes(raw)).attachments.map(\.filename)
+        #expect(names.contains("broderie.jpg") && names.contains("autre.jpg"))
+        #expect(!names.contains("logo.png") && !names.contains("image001.png"))
+    }
+
+    @Test func unreferencedInlineImageIsListed() {
+        let raw = """
+        Content-Type: multipart/mixed; boundary="m"
+
+        --m
+        Content-Type: text/plain
+
+        Voir la photo.
+        --m
+        Content-Type: image/png; name="p.png"
+        Content-Disposition: inline; filename="p.png"
+        Content-ID: <p@x>
+        Content-Transfer-Encoding: base64
+
+        iVBORw0KGgo=
+        --m--
+        """
+        #expect(ReadableMessage.make(from: bytes(raw)).attachments.map(\.filename) == ["p.png"])
+    }
+}

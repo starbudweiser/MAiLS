@@ -61,6 +61,9 @@ private struct MessageContent: View {
                                     paper: ColorPrefs.shared.paper.hex,
                                     onQuote: quoting ? { model.quoteExcerpt($0) } : nil,
                                     onAttachment: { model.previewAttachment(position: $0, in: message.attachments) },
+                                    onSaveAttachment: { position in
+                                        if let item = message.attachments.first(where: { $0.position == position }), let ref = model.ref(item) { model.save([ref]) }
+                                    },
                                     images: thumbImages,
                                     onFailure: { webFailure = $0 })
                         .background(Color.white)

@@ -42,11 +42,26 @@ public struct ReadableMessage: Sendable {
         var message = ReadableMessage(
             headers: parsed.headers, readingText: reading, links: links, originalHTML: original.html, hasHTML: hasHTML,
             blockedRemoteCount: original.blockedRemote, trackingPixelCount: original.trackingPixels,
-            attachments: parsed.attachments.filter { !$0.isInline }, truncated: parsed.truncated)
+            attachments: parsed.attachments.filter { listed($0, html: parsed.html) }, truncated: parsed.truncated)
         message.trackers = original.trackers
         message.remoteImages = original.remoteImages
         return message
     }
+
+    /// Les images intégrées au texte (`cid:`) ne sont pas des pièces jointes, sauf celles qu'on voudra enregistrer : une vraie photo nommée
+    /// (Apple Mail joint ainsi les images d'un message) ou une image que le texte n'appelle pas. Les petits logos de signature restent cachés.
+    static func listed(_ item: AttachmentInfo, html: String) -> Bool {
+        guard item.isInline else { return true }
+        guard item.contentType.hasPrefix("image/"), item.filename != "attachment" else { return false }
+        let referenced = item.contentID.map { html.localizedCaseInsensitiveContains("cid:\($0)") } ?? false
+        if !referenced { return true }
+        return item.size >= photoSize && item.filename.range(of: signatureName, options: [.regularExpression, .caseInsensitive]) == nil
+    }
+
+    /// Au-delà, une image intégrée est plutôt une photo qu'un logo.
+    static let photoSize = 15_000
+    /// Noms que les messageries donnent aux images de signature (Outlook : `image001.png`, `Outlook-xxxx.png`) et aux pictogrammes.
+    static let signatureName = "^(image|img)[0-9]{3}\\.|^outlook-|logo|signature|spacer|pixel|banner|facebook|linkedin|twitter|instagram|youtube"
 
     private static func plainLinks(in text: String, limit: Int = 30) -> [HTMLText.Link] {
         guard let re = try? NSRegularExpression(pattern: "https?://[^\\s<>\"')\\]]+") else { return [] }

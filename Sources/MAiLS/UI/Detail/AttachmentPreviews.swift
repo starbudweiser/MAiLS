@@ -97,13 +97,15 @@ enum AttachmentPreviewHTML {
                     shown.append("""
                         <a href="\(scheme)://\(item.position)" style="display:block;max-width:560px;margin:0 auto 14px;text-decoration:none">\
                         <img src="\(src)" alt="" style="display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.25)">\
-                        <div style="\(caption)">\(name)\(pages)</div></a>
+                        <div style="\(caption)">\(name)\(pages)</div></a>\
+                        \(saveLink(item.position))
                         """)
                 } else {
                     shown.append("""
                         <a href="\(scheme)://\(item.position)" style="display:inline-block;vertical-align:top;width:150px;margin:0 7px 14px;text-decoration:none">\
                         <img src="\(src)" alt="" style="display:block;width:150px;height:auto;max-height:196px;object-fit:contain;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.25)">\
-                        <div style="\(caption);overflow-wrap:anywhere">\(name)\(pages)</div></a>
+                        <div style="\(caption);overflow-wrap:anywhere">\(name)\(pages)</div></a>\
+                        \(saveLink(item.position))
                         """)
                 }
             } else if !AttachmentKind(filename: item.filename).previewable || item.size > AttachmentKind.previewLimit {
@@ -116,6 +118,12 @@ enum AttachmentPreviewHTML {
             <div style="clear:both;margin:20px auto 8px;padding-top:14px;border-top:1px dashed rgba(43,38,25,.2);max-width:720px;text-align:center">\
             \(body)\(notes.joined())</div>
             """
+    }
+
+    /// « Enregistrer » sous l'aperçu : le lien `mails-att://<rang>/save` est intercepté par la vue web.
+    private static func saveLink(_ position: Int) -> String {
+        "<div style=\"font:11px -apple-system,sans-serif;text-align:center;margin:-8px 0 14px\">"
+            + "<a href=\"\(scheme)://\(position)/save\" style=\"color:#2f5f8f\">\(escape(L("att.save")))</a></div>"
     }
 
     private static func escape(_ s: String) -> String {
