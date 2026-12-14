@@ -148,4 +148,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.11.3, publiée le 12/12/2026** : après une suppression ou un déplacement, le message suivant s'ouvre toujours (un rechargement qui avalait l'ordre « passer au suivant » laissait la ligne du dessus en surbrillance sans l'ouvrir : `syncOpened` dans `UI/List/MessageListView.swift`) ; la liste se recharge avant le recalcul des compteurs de dossiers, après 25 ms au lieu de 200 (`flushChanges`) ; pages de la liste relâchées loin de la zone lue. Essayé en dev sur Dovecot ; gain de vitesse non chronométré.
 
+**v1.12.0, publiée le 14/12/2026 : lignes à la couleur de l'étiquette** (maquette `maquettes/lignes_etiquettes.html`) : Réglages › Couleurs : Aucune, Voile (par défaut), Liseré, Soutenue, Pleine ; ligne choisie à la couleur de l'étiquette (par défaut) ou de sélection habituelle ; nom de l'étiquette masquable (`LabelRowStyle`, `LabelRowColors` dans `UI/ColorStyle.swift`, `RowLook` dans `UI/List/MessageListView.swift`). Vu en dev en sombre (Voile, Liseré, Soutenue) ; pas vus : Pleine, sable, disposition verticale.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

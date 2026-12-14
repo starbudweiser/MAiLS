@@ -1269,3 +1269,14 @@
 "compose.image.toAttachment" = "Remettre en pièce jointe";
 "compose.image.insert" = "Insérer dans le texte";
 "compose.image.insertFile" = "Insérer une image dans le texte…";
+
+"colors.labelRows" = "Lignes étiquetées";
+"colors.labelRows.none" = "Aucune";
+"colors.labelRows.veil" = "Voile";
+"colors.labelRows.edge" = "Liseré";
+"colors.labelRows.strong" = "Soutenue";
+"colors.labelRows.full" = "Pleine";
+"colors.labelRows.selection" = "Ligne étiquetée choisie";
+"colors.labelRows.selection.label" = "Couleur de l'étiquette";
+"colors.labelRows.selection.usual" = "Couleur habituelle";
+"colors.labelRows.name" = "Nom de l'étiquette sur la ligne";

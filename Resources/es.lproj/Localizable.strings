@@ -1269,3 +1269,14 @@
 "compose.image.toAttachment" = "Volver a adjuntar";
 "compose.image.insert" = "Insertar en el texto";
 "compose.image.insertFile" = "Insertar una imagen en el texto…";
+
+"colors.labelRows" = "Filas etiquetadas";
+"colors.labelRows.none" = "Ninguno";
+"colors.labelRows.veil" = "Velo";
+"colors.labelRows.edge" = "Borde";
+"colors.labelRows.strong" = "Intenso";
+"colors.labelRows.full" = "Lleno";
+"colors.labelRows.selection" = "Fila etiquetada elegida";
+"colors.labelRows.selection.label" = "Color de la etiqueta";
+"colors.labelRows.selection.usual" = "Color habitual";
+"colors.labelRows.name" = "Nombre de la etiqueta en la fila";

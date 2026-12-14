@@ -498,8 +498,26 @@ private final class ListTableView: NSTableView {
 private final class MessageRowView: NSTableRowView {
     override var isEmphasized: Bool { get { false } set {} }
 
+    private var cellLook: RowLook { subviews.compactMap { $0 as? MessageCellView }.first?.look ?? RowLook() }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        let look = cellLook
+        guard !isSelected, let fill = look.background else { return }
+        // Un point d'écart entre deux lignes colorées.
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0, dy: 1), xRadius: Theme.R.row, yRadius: Theme.R.row)
+        fill.setFill()
+        shape.fill()
+        guard let edge = look.edge else { return }
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        edge.setFill()
+        NSRect(x: 0, y: 0, width: 4, height: bounds.height).fill()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
     override func drawSelection(in dirtyRect: NSRect) {
-        ColorPrefs.shared.selection.fill.setFill()
+        (cellLook.solid?.fill ?? ColorPrefs.shared.selection.fill).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Theme.R.row, yRadius: Theme.R.row).fill()
     }
 
@@ -517,6 +535,45 @@ private final class MessageRowView: NSTableRowView {
     }
 
     override var isFlipped: Bool { true }
+}
+
+/// Couleurs d'une ligne : ordinaire, teintée par son étiquette, ou pleine (choisie, ou style « pleine »).
+struct RowLook {
+    /// Fond plein et son encre sombre.
+    var solid: (fill: NSColor, ink: NSColor)?
+    /// Étiquette d'une ligne colorée mais pas pleine.
+    var tint: SelectionTint?
+    var background: NSColor?
+    var edge: NSColor?
+    var colored = false
+
+    /// Fond d'une pastille ou d'un avatar : seul le style « doux » (fond translucide) change sur une ligne teintée.
+    func chip(_ style: ColorStyle, _ usual: NSColor) -> NSColor { tint != nil && style == .soft ? LabelRowColors.chip : usual }
+
+    @MainActor static func make(label: FlagLabel?, chosen: Bool) -> RowLook {
+        let prefs = ColorPrefs.shared
+        let tint = prefs.labelRows == .none ? nil : label.map(LabelLook.tint)
+        var look = RowLook()
+        look.colored = tint != nil
+        if chosen {
+            if let tint, prefs.labelSelection {
+                look.solid = (tint.fill, tint.ink)
+            } else {
+                look.solid = (prefs.selection.fill, prefs.selection.ink)
+            }
+            return look
+        }
+        guard let tint else { return look }
+        if prefs.labelRows == .full {
+            look.solid = (tint.fill, tint.ink)
+            look.background = tint.fill
+        } else {
+            look.tint = tint
+            look.background = LabelRowColors.fill(tint, style: prefs.labelRows)
+            if prefs.labelRows == .edge { look.edge = LabelRowColors.edge(tint) }
+        }
+        return look
+    }
 }
 
 /// Rangée d'un message : avatar aux initiales (point d'accent si non lu), expéditeur et date, objet.
@@ -537,30 +594,35 @@ final class MessageCellView: NSTableCellView {
     private let labelPill = LabelPillView()
     private let stripe = NSBox()
     private var unread = false
+    private var flagLabel: FlagLabel?
+    private(set) var look = RowLook()
     /// Sur la ligne choisie, le texte passe en sombre sur le pastel.
     var chosen = false { didSet { tint() } }
 
     private func tint() {
-        avatar.chosen = chosen
-        badge.chosen = chosen
-        labelPill.chosen = chosen
-        if chosen {
-            let ink = ColorPrefs.shared.selection.ink
+        look = RowLook.make(label: flagLabel, chosen: chosen)
+        avatar.look = look
+        badge.look = look
+        labelPill.look = look
+        if let ink = look.solid?.ink {
             fromField.textColor = ink
             subjectField.textColor = ink.withAlphaComponent(0.85)
-            dateField.textColor = ink.withAlphaComponent(0.7)
+            dateField.textColor = ink.withAlphaComponent(0.75)
         } else {
-            fromField.textColor = NSColor(unread ? Theme.textStrong : Theme.textMuted)
-            subjectField.textColor = NSColor(unread ? Theme.text : Theme.textSubtle)
-            dateField.textColor = NSColor(Theme.textSubtle)
+            let colored = look.tint != nil
+            fromField.textColor = unread ? NSColor(Theme.textStrong) : colored ? LabelRowColors.quiet : NSColor(Theme.textMuted)
+            subjectField.textColor = unread ? NSColor(Theme.text) : colored ? LabelRowColors.quiet : NSColor(Theme.textSubtle)
+            dateField.textColor = colored ? LabelRowColors.quiet : NSColor(Theme.textSubtle)
         }
+        superview?.needsDisplay = true
         // Ligne large : « objet · début du texte », le début du texte plus discret.
         if wide, let previewText {
             let line = NSMutableAttributedString(string: subjectText, attributes: [
                 .font: NSFont.systemFont(ofSize: 13, weight: unread ? .semibold : .regular),
                 .foregroundColor: subjectField.textColor ?? .labelColor,
             ])
-            let quiet = chosen ? ColorPrefs.shared.selection.ink.withAlphaComponent(0.6) : NSColor(Theme.textSubtle).withAlphaComponent(0.8)
+            let quiet = look.solid?.ink.withAlphaComponent(0.7)
+                ?? (look.tint != nil ? LabelRowColors.quiet.withAlphaComponent(0.9) : NSColor(Theme.textSubtle).withAlphaComponent(0.8))
             line.append(NSAttributedString(string: "  ·  " + previewText, attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: quiet]))
             subjectField.attributedStringValue = line
         } else {
@@ -606,6 +668,9 @@ final class MessageCellView: NSTableCellView {
         avatar.isHidden = true
         badge.show(.normal)
         labelPill.show(nil, due: nil)
+        flagLabel = nil
+        unread = false
+        tint()
         setAccessibilityLabel(nil)
     }
 
@@ -630,6 +695,7 @@ final class MessageCellView: NSTableCellView {
         fromField.font = .systemFont(ofSize: 13, weight: unread ? .bold : .medium)
         subjectField.font = .systemFont(ofSize: 13)
         dateField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        flagLabel = s.flags.label
         tint()
         let person = showRecipient ? (recipient ?? sender) : sender
         avatar.isHidden = false
@@ -650,7 +716,7 @@ final class MessageCellView: NSTableCellView {
         let top = (bounds.height - side) / 2
         let pad: CGFloat = 10
         let width = bounds.width
-        stripe.frame = NSRect(x: 1, y: 11, width: 4, height: 36)
+        stripe.frame = NSRect(x: look.edge == nil ? 1 : 5, y: 11, width: 4, height: 36)
         avatar.frame = NSRect(x: 8, y: top, width: side, height: side)
         avatar.needsDisplay = true
         let dateWidth = min(110, ceil((dateField.stringValue as NSString).size(withAttributes: [.font: dateField.font as Any]).width) + 6)
@@ -660,9 +726,9 @@ final class MessageCellView: NSTableCellView {
         let badgeWidth = badge.fittingWidth
         badge.frame = NSRect(x: textX, y: 32, width: badgeWidth, height: 16)
         var subjectX = badgeWidth > 0 ? textX + badgeWidth + 6 : textX
-        let pillWidth = min(labelPill.fittingWidth, max(0, (width - subjectX - pad) * 0.6))
+        let pillWidth = min(labelPill.fittingWidth, max(0, (width - subjectX - pad) * 0.75))
         labelPill.frame = NSRect(x: subjectX, y: 32, width: pillWidth, height: 16)
-        if pillWidth > 0 { subjectX += pillWidth + 6 }
+        if pillWidth > 0 { subjectX += pillWidth + 10 }
         subjectField.frame = NSRect(x: subjectX, y: 31, width: max(0, width - subjectX - pad), height: 18)
     }
 
@@ -670,7 +736,7 @@ final class MessageCellView: NSTableCellView {
     private func layoutWide() {
         let h = bounds.height, width = bounds.width, pad: CGFloat = 12
         let side = IconPrefs.shared.size.avatar + 4
-        stripe.frame = NSRect(x: 1, y: (h - 30) / 2, width: 4, height: 30)
+        stripe.frame = NSRect(x: look.edge == nil ? 1 : 5, y: (h - 30) / 2, width: 4, height: 30)
         avatar.frame = NSRect(x: 8, y: (h - side) / 2, width: side, height: side)
         avatar.needsDisplay = true
         let textX = 8 + side + 10
@@ -721,8 +787,8 @@ private extension Array {
 private final class BadgeView: NSView {
     private var verdict = Verdict.normal
     private(set) var text: String?
-    /// Sur la ligne choisie : encre sombre sur le pastel.
-    var chosen = false { didSet { if chosen != oldValue { needsDisplay = true } } }
+    /// Sur une ligne pleine : encre sombre sur le pastel.
+    var look = RowLook() { didSet { needsDisplay = true } }
 
     override var isFlipped: Bool { true }
 
@@ -747,11 +813,10 @@ private final class BadgeView: NSView {
         guard let text else { return }
         let suspect = verdict == .suspect
         let style = ColorPrefs.shared.style(.list)
-        let look = style.tile(suspect ? Theme.red : Theme.orange)
-        let ink = ColorPrefs.shared.selection.ink
-        (chosen ? ink.withAlphaComponent(0.14) : NSColor(look.fill)).setFill()
+        let tile = style.tile(suspect ? Theme.red : Theme.orange)
+        (look.solid?.ink.withAlphaComponent(0.14) ?? look.chip(style, NSColor(tile.fill))).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
-        let color = chosen ? ink : NSColor(look.ink)
+        let color = look.solid?.ink ?? NSColor(tile.ink)
         (text as NSString).draw(at: NSPoint(x: 6, y: 2), withAttributes: [.font: Self.font, .foregroundColor: color])
     }
 }
@@ -761,8 +826,8 @@ private final class AvatarView: NSView {
     private var initials = ""
     private var colorIndex = 0
     private var unread = false
-    /// Sur la ligne choisie : cercle et lettres dans l'encre sombre de la couleur de sélection.
-    var chosen = false { didSet { if chosen != oldValue { needsDisplay = true } } }
+    /// Sur une ligne pleine : cercle et lettres dans l'encre sombre du pastel.
+    var look = RowLook() { didSet { needsDisplay = true } }
 
     override var isFlipped: Bool { true }
 
@@ -777,19 +842,20 @@ private final class AvatarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let diameter = bounds.width - 4
         let circle = NSRect(x: 2, y: 2, width: diameter, height: diameter)
-        let look = ColorPrefs.shared.style(.list).tile(Theme.palette[colorIndex])
-        let selection = ColorPrefs.shared.selection
-        (chosen ? selection.ink.withAlphaComponent(0.14) : NSColor(look.fill)).setFill()
+        let style = ColorPrefs.shared.style(.list)
+        let tile = style.tile(Theme.palette[colorIndex])
+        let solid = look.solid
+        (solid?.ink.withAlphaComponent(0.14) ?? look.chip(style, NSColor(tile.fill))).setFill()
         NSBezierPath(ovalIn: circle).fill()
-        let letters = chosen ? selection.ink : NSColor(look.ink)
+        let letters = solid?.ink ?? NSColor(tile.ink)
         let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12 * diameter / 32, weight: .bold), .foregroundColor: letters]
         let size = (initials as NSString).size(withAttributes: attributes)
         (initials as NSString).draw(at: NSPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2), withAttributes: attributes)
         guard unread else { return }
         // Le cerne prend la couleur du fond de la ligne ; sur le pastel, le point passe à l'encre sombre.
-        (chosen ? selection.fill : NSColor(Theme.card)).setFill()
+        (solid?.fill ?? look.background ?? NSColor(Theme.card)).setFill()
         NSBezierPath(ovalIn: NSRect(x: bounds.width - 12, y: 0, width: 12, height: 12)).fill()
-        (chosen ? selection.ink : NSColor(Theme.accent)).setFill()
+        (solid?.ink ?? (look.tint != nil ? NSColor(Theme.textStrong) : NSColor(Theme.accent))).setFill()
         NSBezierPath(ovalIn: NSRect(x: bounds.width - 10, y: 2, width: 8, height: 8)).fill()
     }
 }

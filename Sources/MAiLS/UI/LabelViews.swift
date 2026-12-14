@@ -4,6 +4,19 @@ import SwiftUI
 
 /// Couleurs des étiquettes : celles des drapeaux d'Apple Mail, passées en pastel par `ColorPrefs` (maquette `maquettes/priorites_sons.html`).
 enum LabelLook {
+    /// Pastel de la ligne : la même famille que les couleurs de sélection.
+    static func tint(_ label: FlagLabel) -> SelectionTint {
+        switch label {
+        case .reply: .sky
+        case .pay: .peach
+        case .waiting: .apricot
+        case .read: .mint
+        case .important: .rose
+        case .personal: .lavender
+        case .someday: .pearl
+        }
+    }
+
     static func vivid(_ label: FlagLabel) -> Int {
         switch label {
         case .reply: 0x0A84FF
@@ -69,7 +82,9 @@ struct LabelRows: View {
 final class LabelPillView: NSView {
     private var label: FlagLabel?
     private var due: (text: String, soon: Bool)?
-    var chosen = false { didSet { if chosen != oldValue { needsDisplay = true } } }
+    var look = RowLook() { didSet { needsDisplay = true } }
+    /// Sur une ligne colorée, le nom peut être retiré : seule l'échéance reste.
+    private var showsName: Bool { !look.colored || ColorPrefs.shared.labelName }
 
     override var isFlipped: Bool { true }
 
@@ -84,7 +99,6 @@ final class LabelPillView: NSView {
     func show(_ label: FlagLabel?, due: Int64?) {
         self.label = label
         self.due = label != nil ? due.map { LabelLook.dueText($0) } : nil
-        isHidden = label == nil
         needsDisplay = true
     }
 
@@ -95,30 +109,32 @@ final class LabelPillView: NSView {
 
     var fittingWidth: CGFloat {
         guard label != nil else { return 0 }
-        var width = 7 + 10 + 4 + nameWidth + 7
-        if let due { width += 6 + (due.soon ? 10 : 0) + ceil((due.text as NSString).size(withAttributes: [.font: Self.dueFont]).width) }
+        var width = showsName ? 7 + 10 + 4 + nameWidth + 7 : 0
+        if let due { width += (showsName ? 6 : 0) + (due.soon ? 10 : 0) + ceil((due.text as NSString).size(withAttributes: [.font: Self.dueFont]).width) }
         return width
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let label else { return }
         let style = ColorPrefs.shared.style(.list)
-        let look = (style == .neutral ? ColorStyle.soft : style).tile(LabelLook.color(label))
-        let ink = ColorPrefs.shared.selection.ink
-        let pillWidth = 7 + 10 + 4 + nameWidth + 7
-        (chosen ? ink.withAlphaComponent(0.12) : NSColor(look.fill)).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: pillWidth, height: bounds.height), xRadius: 8, yRadius: 8).fill()
-        let color = chosen ? ink : NSColor(look.ink)
-        if let flag = NSImage(systemSymbolName: "flag.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 8.5, weight: .semibold).applying(.init(paletteColors: [color]))) {
-            flag.draw(in: NSRect(x: 7, y: (bounds.height - 10) / 2, width: 10, height: 10))
+        let tile = (style == .neutral ? ColorStyle.soft : style).tile(LabelLook.color(label))
+        let pillWidth = showsName ? 7 + 10 + 4 + nameWidth + 7 : 0
+        if showsName {
+            let fill = look.solid?.ink.withAlphaComponent(0.12) ?? (look.tint != nil ? LabelRowColors.chip : NSColor(tile.fill))
+            let color = look.solid?.ink ?? look.tint.map(LabelRowColors.chipInk) ?? NSColor(tile.ink)
+            fill.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: pillWidth, height: bounds.height), xRadius: 8, yRadius: 8).fill()
+            if let flag = NSImage(systemSymbolName: "flag.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 8.5, weight: .semibold).applying(.init(paletteColors: [color]))) {
+                flag.draw(in: NSRect(x: 7, y: (bounds.height - 10) / 2, width: 10, height: 10))
+            }
+            (LabelNames.name(label) as NSString).draw(at: NSPoint(x: 21, y: 1.5), withAttributes: [.font: Self.font, .foregroundColor: color])
         }
-        (LabelNames.name(label) as NSString).draw(at: NSPoint(x: 21, y: 1.5), withAttributes: [.font: Self.font, .foregroundColor: color])
         guard let due else { return }
-        var x = pillWidth + 6
-        let muted = chosen ? ink.withAlphaComponent(0.75) : NSColor(Theme.textMuted)
+        var x = showsName ? pillWidth + 6 : 0
+        let muted = look.solid?.ink.withAlphaComponent(0.75) ?? (look.tint != nil ? LabelRowColors.quiet : NSColor(Theme.textMuted))
         if due.soon {
-            Theme.hex(0xEEB0AD).setFill()
+            (look.solid?.ink ?? Theme.hex(0xEEB0AD)).setFill()
             NSBezierPath(ovalIn: NSRect(x: x, y: bounds.height / 2 - 3, width: 6, height: 6)).fill()
             x += 10
         }

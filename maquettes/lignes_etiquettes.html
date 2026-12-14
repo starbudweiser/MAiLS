@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lignes à la couleur de l'étiquette</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#131316;color:#f5f5f7;font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:16px 16px 90px}
+h1{font-size:16px;margin-bottom:4px}
+h2{font-size:12px;color:#98989f;font-weight:600;margin:14px 0 6px}
+.lead{color:#98989f;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+label.opt{flex:1;min-width:200px;background:#1c1c1f;border-radius:8px;padding:9px 11px;cursor:pointer;line-height:1.4}
+label.opt:has(input:checked){background:#2b3a50}
+label.opt b{display:block}
+label.opt span{color:#b4b4bb;font-size:12px}
+input[type=radio],input[type=checkbox]{accent-color:#9cc3f0;margin:0 6px 0 0}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:12px;margin-top:14px}
+.theme{border-radius:8px;padding:8px}
+.theme h3{font-size:12px;padding:2px 8px 8px;display:flex;justify-content:space-between;font-weight:600}
+.row{display:flex;align-items:center;gap:12px;height:40px;margin:2px 0;padding:0 12px;border-radius:8px;cursor:pointer;position:relative;overflow:hidden}
+.dot{position:absolute;left:36px;top:5px;width:8px;height:8px;border-radius:4px}
+.av{width:30px;height:30px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.from{width:150px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subj{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill{flex:none;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;display:flex;gap:4px;align-items:center}
+.pill svg{width:9px;height:9px;fill:currentColor}
+.date{flex:none;width:38px;text-align:right;font-size:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#1c1c1f;padding:10px 16px;display:flex;gap:12px;align-items:center}
+.bar output{flex:1;color:#b4b4bb}
+.bar button{background:#9cc3f0;color:#14233a;border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+#copybox{display:none;position:fixed;left:16px;right:16px;bottom:56px;height:60px;background:#2c2c31;color:#f5f5f7;border:0;border-radius:8px;padding:8px;font:12px -apple-system,sans-serif}
+</style>
+</head>
+<body>
+<h1>La ligne prend la couleur pastel de son étiquette</h1>
+<p class="lead">Coche les choix, clique une ligne pour voir son état sélectionné. Le chiffre en tête de chaque thème est le contraste du texte le moins lisible (4,5 au minimum).</p>
+
+<h2>Ligne étiquetée, non sélectionnée</h2>
+<div class="choices" id="style">
+  <label class="opt"><input type="radio" name="s" value="A" checked><b style="display:inline">A · Voile</b><span style="display:block">Teinte légère sur toute la ligne. Reposant.</span></label>
+  <label class="opt"><input type="radio" name="s" value="B"><b style="display:inline">B · Voile et liseré</b><span style="display:block">Teinte très légère et barre de couleur à gauche.</span></label>
+  <label class="opt"><input type="radio" name="s" value="C"><b style="display:inline">C · Teinte soutenue</b><span style="display:block">Couleur bien visible, texte clair conservé.</span></label>
+  <label class="opt"><input type="radio" name="s" value="D"><b style="display:inline">D · Pastel plein</b><span style="display:block">Comme la sélection actuelle, texte sombre. Très présent.</span></label>
+</div>
+
+<h2>Ligne étiquetée, sélectionnée</h2>
+<div class="choices" id="sel">
+  <label class="opt"><input type="radio" name="x" value="1" checked><b style="display:inline">1 · Pastel plein de l'étiquette</b><span style="display:block">La sélection garde le sens de la couleur. Avec A, B ou C.</span></label>
+  <label class="opt"><input type="radio" name="x" value="2"><b style="display:inline">2 · Couleur de sélection habituelle</b><span style="display:block">Ta couleur des réglages (ici pêche, proche de « À payer »).</span></label>
+</div>
+
+<h2>Pastille</h2>
+<div class="choices">
+  <label class="opt" style="flex:none"><input type="checkbox" id="pill" checked>Garder la pastille avec le nom (la couleur seule ne suffit pas à tout le monde)</label>
+</div>
+
+<div class="themes" id="themes"></div>
+
+<textarea id="copybox" readonly></textarea>
+<div class="bar"><output id="out"></output><button id="copy">Copier mon choix</button></div>
+
+<script>
+const L={reply:['À répondre','#9cc3f0','#14233a'],pay:['À payer','#efbfa2','#3a1c0c'],wait:['En attente','#e8c996','#33240c'],read:['À lire','#acd6b4','#15301b'],imp:['Important','#eeb0ad','#3a1614'],perso:['Perso','#bcb9ec','#201e42'],some:['Un jour','#c3c3ca','#1c1c1f']};
+const ROWS=[
+ ['GP','Google Payments','Google Cloud Platform & APIs : nous avons bien reçu votre paiement',null,true,'14:58'],
+ ['CR','« Collège Raoul Dufy » via PRONOTE','Bulletin de LE GAC SAVOYE Ewenn, période Trimestre 1','imp',false,'14:09'],
+ ['AF','Amazon.fr','Expédié : « DR248CL DR248 Unité de… » et 1 autre article',null,false,'13:14'],
+ ['ZO','Zohra','Peux-tu me confirmer pour la broderie ?','reply',true,'12:40'],
+ ['ED','EDF','Votre facture de décembre est disponible','pay',true,'11:02'],
+ ['MA','MAIF','Votre dossier est en cours d’instruction','wait',false,'10:15'],
+ ['LN','La Newsletter','Les dix lectures de la semaine','read',false,'09:30'],
+ ['CM','Claire Martin','Photos du week-end','perso',false,'mar.'],
+ ['SK','Søren','Un voyage à prévoir au printemps','some',false,'lun.']];
+const T={dark:{name:'Sombre',card:'#1c1c1f',strong:'#ffffff',text:'#f5f5f7',muted:'#98989f',subtle:'#8a8a92',lift:'#d1d1d6',av:'#2c2c31',avInk:'#c3c3ca',sel:'#efbfa2',accent:'#0a84ff',a:{A:.17,B:.10,C:.34},bar:1},
+ light:{name:'Clair sable',card:'#f7f1e3',strong:'#1c180e',text:'#2b2619',muted:'#5c533d',subtle:'#5f553e',lift:'#3d3626',av:'#e1d6bd',avInk:'#2b2619',sel:'#f2cfb9',accent:'#0369a1',a:{A:.42,B:.24,C:.70},bar:2}};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const mix=(f,b,a)=>hex(rgb(f).map((v,i)=>v*a+rgb(b)[i]*(1-a)));
+const lum=h=>rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+const cr=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+const FLAG='<svg viewBox="0 0 10 10"><path d="M1 0h1.4v10H1zM2.4.8c2.400-1.200 3.800 1 6.600 0v5c-2.800 1-4.200-1.200-6.600 0z"/></svg>';
+let chosen=1;
+const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+function draw(){
+ const style=val('s'),sel=val('x'),pill=document.getElementById('pill').checked;
+ document.getElementById('themes').innerHTML='';
+ for(const [key,t] of Object.entries(T)){
+  let min=99,html='';
+  ROWS.forEach(([ini,from,subj,lab,unread,date],i)=>{
+   const l=lab&&L[lab],on=i===chosen;
+   let bg=t.card,f=unread?t.strong:t.muted,s=unread?t.text:t.subtle,d=t.subtle,flat=null,stripe='';
+   if(l&&!on){
+    if(style==='D'){bg=key==='dark'?l[1]:mix(l[1],t.card,.85);flat=l[2]}
+    else{bg=mix(l[1],t.card,t.a[style]);if(!unread){f=t.lift;s=t.lift}d=t.lift;if(style==='B')stripe=`<i style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${key==='dark'?l[1]:mix(l[1],l[2],.65)}"></i>`}
+   }
+   if(on){ if(l&&sel==='1'){bg=l[1];flat=l[2]} else {bg=t.sel;flat='#3a1c0c'} }
+   if(flat){f=flat;s=mix(flat,bg,.88);d=mix(flat,bg,.82)}
+   min=Math.min(min,cr(f,bg),cr(s,bg),cr(d,bg));
+   let pbg,pink;
+   if(l){ if(flat){pbg=mix(flat,bg,.13);pink=flat} else if(key==='dark'){pbg=mix(l[1],bg,.2);pink=mix(l[1],'#ffffff',.8)} else {pbg=mix(l[1],bg,.75);pink=l[2]} min=Math.min(min,cr(pink,pbg)) }
+   const avbg=flat?mix(flat,bg,.13):t.av,avink=flat||t.avInk;
+   html+=`<div class="row" data-i="${i}" style="background:${bg}">${stripe}${unread?`<span class="dot" style="background:${flat||t.accent}"></span>`:''}
+    <span class="av" style="background:${avbg};color:${avink}">${ini}</span>
+    <span class="from" style="color:${f};font-weight:${unread?700:500}">${from}</span>
+    <span class="subj" style="color:${s};font-weight:${unread?700:400}">${subj}</span>
+    ${l&&pill?`<span class="pill" style="background:${pbg};color:${pink}">${FLAG}${l[0]}</span>`:''}
+    <span class="date" style="color:${d}">${date}</span></div>`;
+  });
+  const el=document.createElement('div');el.className='theme';el.style.background=t.card;
+  el.innerHTML=`<h3 style="color:${t.muted}"><span>${t.name}</span><span>contraste mini ${min.toFixed(1).replace('.',',')} : 1</span></h3>${html}`;
+  document.getElementById('themes').append(el);
+ }
+ document.getElementById('out').textContent=choice();
+}
+const choice=()=>`Lignes étiquetées : style ${val('s')}, sélection ${val('x')}, pastille ${document.getElementById('pill').checked?'gardée':'retirée'}`;
+document.addEventListener('change',draw);
+document.getElementById('themes').addEventListener('click',e=>{const r=e.target.closest('.row');if(r){chosen=+r.dataset.i;draw()}});
+document.getElementById('copy').onclick=()=>{const a=document.getElementById('copybox');a.value=choice();a.style.display='block';a.select();try{document.execCommand('copy')}catch(e){}};
+draw();
+</script>
+</body>
+</html>

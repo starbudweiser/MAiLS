@@ -1269,3 +1269,14 @@
 "compose.image.toAttachment" = "Make it an attachment again";
 "compose.image.insert" = "Insert in the text";
 "compose.image.insertFile" = "Insert an image in the text…";
+
+"colors.labelRows" = "Labelled rows";
+"colors.labelRows.none" = "None";
+"colors.labelRows.veil" = "Veil";
+"colors.labelRows.edge" = "Edge";
+"colors.labelRows.strong" = "Stronger";
+"colors.labelRows.full" = "Full";
+"colors.labelRows.selection" = "Selected labelled row";
+"colors.labelRows.selection.label" = "Label colour";
+"colors.labelRows.selection.usual" = "Usual colour";
+"colors.labelRows.name" = "Label name on the row";

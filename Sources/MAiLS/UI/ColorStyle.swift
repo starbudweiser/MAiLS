@@ -124,6 +124,53 @@ enum SelectionTint: String, CaseIterable {
     }
 }
 
+/// Ligne d'un message étiqueté (maquette `maquettes/lignes_etiquettes.html`) : quatre rendus, ou aucun.
+enum LabelRowStyle: String, CaseIterable {
+    case none, veil, edge, strong, full
+
+    var label: String { L("colors.labelRows.\(rawValue)") }
+
+    /// Part de la couleur dans le fond de la ligne, en sombre et sur le sable.
+    var strength: (dark: CGFloat, light: CGFloat) {
+        switch self {
+        case .veil: (0.17, 0.42)
+        case .edge: (0.10, 0.24)
+        case .strong: (0.28, 0.70)
+        case .none, .full: (0, 0)
+        }
+    }
+}
+
+/// Couleurs d'une ligne étiquetée qui garde son texte clair (ou sombre sur le sable).
+enum LabelRowColors {
+    private static func dynamic(_ dark: @escaping () -> NSColor, _ light: @escaping () -> NSColor) -> NSColor {
+        NSColor(name: nil) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark() : light() }
+    }
+
+    /// Fond opaque : la carte mêlée au pastel.
+    static func fill(_ tint: SelectionTint, style: LabelRowStyle) -> NSColor {
+        let strength = style.strength
+        func mix(_ card: Int, _ fraction: CGFloat) -> NSColor {
+            Theme.hex(card).blended(withFraction: fraction, of: tint.pastel) ?? Theme.hex(card)
+        }
+        return dynamic({ mix(0x1C1C1F, strength.dark) }, { mix(0xF7F1E3, strength.light) })
+    }
+
+    /// Barre de gauche du style « liseré », un peu plus soutenue sur le sable.
+    static func edge(_ tint: SelectionTint) -> NSColor {
+        dynamic({ tint.pastel }, { tint.pastel.blended(withFraction: 0.35, of: tint.ink) ?? tint.pastel })
+    }
+
+    /// Texte discret (message lu, date, début du texte) : éclairci pour rester lisible sur la teinte.
+    static let quiet = dynamic({ Theme.hex(0xD1D1D6) }, { Theme.hex(0x3D3626) })
+    /// Fond des pastilles et de l'avatar sur une ligne teintée.
+    static let chip = dynamic({ NSColor.black.withAlphaComponent(0.24) }, { NSColor.white.withAlphaComponent(0.55) })
+
+    static func chipInk(_ tint: SelectionTint) -> NSColor {
+        dynamic({ tint.pastel.blended(withFraction: 0.2, of: .white) ?? tint.pastel }, { tint.ink })
+    }
+}
+
 enum ColorZone: String, CaseIterable {
     case sidebar, list, interface
 }
@@ -156,6 +203,21 @@ final class ColorPrefs {
         didSet { UserDefaults.standard.set(selection.rawValue, forKey: "colors.selection") }
     }
 
+    /// Ligne d'un message étiqueté : voile par défaut.
+    var labelRows = UserDefaults.standard.string(forKey: "colors.labelRows").flatMap(LabelRowStyle.init) ?? .veil {
+        didSet { UserDefaults.standard.set(labelRows.rawValue, forKey: "colors.labelRows") }
+    }
+
+    /// Ligne étiquetée choisie : à la couleur de l'étiquette, sinon à la couleur de sélection habituelle.
+    var labelSelection = UserDefaults.standard.object(forKey: "colors.labelRows.selection") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(labelSelection, forKey: "colors.labelRows.selection") }
+    }
+
+    /// Nom de l'étiquette sur la ligne colorée (l'échéance reste dans les deux cas).
+    var labelName = UserDefaults.standard.object(forKey: "colors.labelRows.name") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(labelName, forKey: "colors.labelRows.name") }
+    }
+
     /// Teinte de fond de la colonne de gauche ; aucune par défaut.
     var sidebarTint = UserDefaults.standard.string(forKey: "colors.sidebarTint").flatMap(SelectionTint.init) {
         didSet { UserDefaults.standard.set(sidebarTint?.rawValue, forKey: "colors.sidebarTint") }
@@ -175,7 +237,7 @@ final class ColorPrefs {
     var sidebarSelected: Color { sidebarTint?.chosenRow ?? Theme.selected }
 
     /// Change à chaque réglage : la liste (AppKit) se redessine.
-    var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue]).joined(separator: "-") }
+    var signature: String { (ColorZone.allCases.map { style($0).rawValue } + [selection.rawValue, labelRows.rawValue, "\(labelSelection)", "\(labelName)"]).joined(separator: "-") }
 }
 
 /// Fond des messages à l'écran : blanc d'origine, crème ou beige.
@@ -217,6 +279,23 @@ struct ColorSettingsRows: View {
             }
             separator
             line(L("colors.selection")) { selectionPicker }
+            separator
+            line(L("colors.labelRows")) {
+                Segmented(options: LabelRowStyle.allCases, selection: prefs.labelRows, label: { $0.label }, onSelect: { prefs.labelRows = $0 })
+            }
+            if prefs.labelRows != .none {
+                separator
+                line(L("colors.labelRows.selection")) {
+                    Segmented(options: [true, false], selection: prefs.labelSelection,
+                              label: { $0 ? L("colors.labelRows.selection.label") : L("colors.labelRows.selection.usual") },
+                              onSelect: { prefs.labelSelection = $0 })
+                }
+                separator
+                line(L("colors.labelRows.name")) {
+                    Toggle(L("colors.labelRows.name"), isOn: $prefs.labelName)
+                        .labelsHidden().toggleStyle(.switch).tint(ColorStyle.switchTint)
+                }
+            }
             separator
             line(L("colors.sidebarTint")) { sidebarPicker }
             if prefs.sidebarTint != nil {
