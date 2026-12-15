@@ -94,18 +94,22 @@ enum AttachmentPreviewHTML {
                 let src = "\(imageScheme)://\(imageHost(key, item.position))/apercu.png"
                 let pages = thumb.pages.map { " · " + escape(L("att.page", $0)) } ?? ""
                 if style == .large {
+                    // Côte à côte quand il y en a plusieurs (270 px au plus chacun), seul : jusqu'à 560 px.
+                    let cap = thumbs.count > 1 ? 270 : 560
                     shown.append("""
-                        <a href="\(scheme)://\(item.position)" style="display:block;max-width:560px;margin:0 auto 14px;text-decoration:none">\
+                        <div style="display:inline-block;vertical-align:top;width:\(thumbs.count > 1 ? "calc(50% - 16px)" : "100%");max-width:\(cap)px;margin:0 7px 14px">\
+                        <a href="\(scheme)://\(item.position)" style="display:block;text-decoration:none">\
                         <img src="\(src)" alt="" style="display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.25)">\
-                        <div style="\(caption)">\(name)\(pages)</div></a>\
-                        \(saveLink(item.position))
+                        <div style="\(caption);overflow-wrap:anywhere">\(name)\(pages)</div></a>\
+                        \(saveLink(item.position))</div>
                         """)
                 } else {
                     shown.append("""
-                        <a href="\(scheme)://\(item.position)" style="display:inline-block;vertical-align:top;width:150px;margin:0 7px 14px;text-decoration:none">\
+                        <div style="display:inline-block;vertical-align:top;width:150px;margin:0 7px 14px">\
+                        <a href="\(scheme)://\(item.position)" style="display:block;text-decoration:none">\
                         <img src="\(src)" alt="" style="display:block;width:150px;height:auto;max-height:196px;object-fit:contain;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.25)">\
                         <div style="\(caption);overflow-wrap:anywhere">\(name)\(pages)</div></a>\
-                        \(saveLink(item.position))
+                        \(saveLink(item.position))</div>
                         """)
                 }
             } else if !AttachmentKind(filename: item.filename).previewable || item.size > AttachmentKind.previewLimit {
@@ -113,7 +117,7 @@ enum AttachmentPreviewHTML {
             }
         }
         guard !shown.isEmpty else { return "" }
-        let body = style == .large ? shown.joined() : "<div style=\"text-align:center\">\(shown.joined())</div>"
+        let body = "<div style=\"text-align:center\">\(shown.joined())</div>"
         return """
             <div style="clear:both;margin:20px auto 8px;padding-top:14px;border-top:1px dashed rgba(43,38,25,.2);max-width:720px;text-align:center">\
             \(body)\(notes.joined())</div>
@@ -122,7 +126,7 @@ enum AttachmentPreviewHTML {
 
     /// « Enregistrer » sous l'aperçu : le lien `mails-att://<rang>/save` est intercepté par la vue web.
     private static func saveLink(_ position: Int) -> String {
-        "<div style=\"font:11px -apple-system,sans-serif;text-align:center;margin:-8px 0 14px\">"
+        "<div style=\"font:11px -apple-system,sans-serif;text-align:center;margin:2px 0 0\">"
             + "<a href=\"\(scheme)://\(position)/save\" style=\"color:#2f5f8f\">\(escape(L("att.save")))</a></div>"
     }
 
@@ -150,7 +154,7 @@ struct AttachmentPreviewStack: View {
 
     var body: some View {
         if style == .large {
-            VStack(spacing: 14) { ForEach(items) { large($0) } }.frame(maxWidth: .infinity)
+            WrapLayout(spacing: 14, centered: true) { ForEach(items) { large($0) } }.frame(maxWidth: .infinity)
         } else if style == .thumbs {
             WrapLayout(spacing: 14, centered: true) { ForEach(items) { small($0) } }.frame(maxWidth: .infinity)
         }
@@ -160,16 +164,18 @@ struct AttachmentPreviewStack: View {
         item.name + (item.thumb.pages.map { " · " + L("att.page", $0) } ?? "")
     }
 
-    /// Souple : 560 pt au plus, jamais plus large que la colonne (sinon tout le lecteur s'élargirait).
+    /// Côte à côte, à la ligne quand la colonne est pleine : 270 pt de large au plus chacun s'il y en a plusieurs,
+    /// 560 pt seul ; la hauteur reste bornée par `maxHeight`.
     private func large(_ item: Item) -> some View {
         let size = item.thumb.image.size
+        let ratio = size.height / max(size.width, 1)
+        var width = min(items.count > 1 ? 270 : 560, size.width)
+        if width * ratio > maxHeight { width = maxHeight / max(ratio, 0.01) }
         return VStack(spacing: 6) {
-            picture(item)
-                .aspectRatio(size, contentMode: .fit)
-                .frame(maxWidth: min(560, size.width), maxHeight: maxHeight)
+            picture(item).frame(width: width, height: width * ratio)
             Text(caption(item)).font(Theme.font(11)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.middle)
+                .frame(width: width)
         }
-        .frame(maxWidth: 560)
     }
 
     private func small(_ item: Item) -> some View {

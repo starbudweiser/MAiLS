@@ -150,4 +150,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.12.0, publiée le 14/12/2026 : lignes à la couleur de l'étiquette** (maquette `maquettes/lignes_etiquettes.html`) : Réglages › Couleurs : Aucune, Voile (par défaut), Liseré, Soutenue, Pleine ; ligne choisie à la couleur de l'étiquette (par défaut) ou de sélection habituelle ; nom de l'étiquette masquable (`LabelRowStyle`, `LabelRowColors` dans `UI/ColorStyle.swift`, `RowLook` dans `UI/List/MessageListView.swift`). Vu en dev en sombre (Voile, Liseré, Soutenue) ; pas vus : Pleine, sable, disposition verticale.
 
+**v1.12.1, publiée le 15/12/2026** : aperçus de pièces jointes côte à côte (`AttachmentPreviewStack` et `AttachmentPreviewHTML` dans `UI/Detail/AttachmentPreviews.swift` : 270 pt au plus chacun s'il y en a plusieurs, retour à la ligne, 560 pt seul ; « Enregistrer » ne chevauche plus la légende en Original). Vu en dev en Lecture et en Original ; pas vu : le panneau d'écriture.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.
