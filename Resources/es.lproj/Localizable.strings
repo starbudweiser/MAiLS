@@ -488,7 +488,7 @@
 "agent.error" = "El servidor local no se ha iniciado: %@";
 "agent.rights" = "Qué puede hacer el agente";
 "agent.read.title" = "Leer y buscar";
-"agent.read.detail" = "Carpetas, mensajes, adjuntos enumerados (no descargados).";
+"agent.read.detail" = "Carpetas, mensajes, adjuntos enumerados (no descargados). El mensaje que seleccione se puede leer, esté en la carpeta que esté.";
 "agent.organize.title" = "Ordenar";
 "agent.organize.detail" = "Marcar leído o no leído, archivar, mover, mover a la papelera. Cada movimiento se puede deshacer durante unos segundos.";
 "agent.confirm.title" = "Preguntarme antes de cada acción";

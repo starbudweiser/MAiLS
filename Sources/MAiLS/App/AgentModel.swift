@@ -154,7 +154,8 @@ final class AgentModel {
                 return try await app.performForAgent(action, folderID: folderID, uids: uids)
             },
             confirm: { [weak self] event in await self?.ask(event) ?? false },
-            log: { [weak self] event in await self?.record(event) })
+            log: { [weak self] event in await self?.record(event) },
+            selection: { [weak app] in await app?.selectedMessage })
     }
 
     private func record(_ event: AgentEvent) {

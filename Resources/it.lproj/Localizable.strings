@@ -488,7 +488,7 @@
 "agent.error" = "Il server locale non si è avviato: %@";
 "agent.rights" = "Cosa può fare l’agente";
 "agent.read.title" = "Leggere e cercare";
-"agent.read.detail" = "Cartelle, messaggi, allegati elencati (non scaricati).";
+"agent.read.detail" = "Cartelle, messaggi, allegati elencati (non scaricati). Il messaggio selezionato è leggibile, in qualunque cartella si trovi.";
 "agent.organize.title" = "Riordinare";
 "agent.organize.detail" = "Segnare letto o non letto, archiviare, spostare, spostare nel cestino. Ogni spostamento si può annullare per qualche secondo.";
 "agent.confirm.title" = "Chiedimi prima di ogni azione";

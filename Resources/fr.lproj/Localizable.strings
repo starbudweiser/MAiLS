@@ -488,7 +488,7 @@
 "agent.error" = "Le serveur local n’a pas démarré : %@";
 "agent.rights" = "Ce que l’agent peut faire";
 "agent.read.title" = "Lire et chercher";
-"agent.read.detail" = "Dossiers, messages, pièces jointes listées (pas téléchargées).";
+"agent.read.detail" = "Dossiers, messages, pièces jointes listées (pas téléchargées). Le message que vous sélectionnez est lisible, quel que soit son dossier.";
 "agent.organize.title" = "Ranger";
 "agent.organize.detail" = "Marquer lu ou non lu, archiver, déplacer, mettre à la corbeille. Chaque déplacement reste annulable quelques secondes.";
 "agent.confirm.title" = "Me demander avant chaque action";

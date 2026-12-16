@@ -105,4 +105,25 @@ private struct EchoMailbox: AgentMailbox {
         #expect(!reply.isError && reply.text.contains(Data(raw).base64EncodedString()))
         #expect(await mail.call("read_message_source", arguments: ["folder": .string("Private"), "uid": .number(7)]).isError)
     }
+
+    @Test func theSelectedMessageIsReadableEvenFromAHiddenFolder() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("agent-\(UUID().uuidString).db").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let store = try MailStore(path: path)
+        let account = try await store.ensureAccount(label: "a", host: "h", port: 993, username: "u")
+        _ = try await store.ensureFolder(accountID: account, path: "INBOX", role: "inbox")
+        _ = try await store.ensureFolder(accountID: account, path: "Private", role: nil)
+        let hidden = try #require(try await store.folderSummaries(accountID: account).first { $0.path == "Private" })
+        let picked = MessageSummary(uid: 7, subject: "x", sentAt: 0, flags: [], folderID: hidden.id)
+        let rights: AgentPermissions = { var r = AgentPermissions(); r.enabled = true; return r }()
+        let raw = Array("Subject: x\r\n\r\nbonjour".utf8)
+        let mail = AgentMail(store: store, accountID: account, host: .init(
+            permissions: { rights }, bytes: { _, _ in raw }, perform: { _, _, _ in 0 }, confirm: { _ in false }, log: { _ in },
+            selection: { picked }))
+        #expect(await mail.call("selected_message", arguments: [:]).text.contains("\"selected\":true"))
+        let read = await mail.call("read_message_source", arguments: ["folder": .string("Private"), "uid": .number(7)])
+        #expect(!read.isError && read.text.contains(Data(raw).base64EncodedString()))
+        #expect(await mail.call("read_message_source", arguments: ["folder": .string("Private"), "uid": .number(8)]).isError)
+        #expect(await mail.call("list_messages", arguments: ["folder": .string("Private")]).isError)
+    }
 }

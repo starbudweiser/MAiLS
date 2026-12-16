@@ -488,7 +488,7 @@
 "agent.error" = "The local server did not start: %@";
 "agent.rights" = "What the agent can do";
 "agent.read.title" = "Read and search";
-"agent.read.detail" = "Folders, messages, attachments listed (not downloaded).";
+"agent.read.detail" = "Folders, messages, attachments listed (not downloaded). The message you select is readable, whatever its folder.";
 "agent.organize.title" = "Organise";
 "agent.organize.detail" = "Mark read or unread, archive, move, move to the trash. Each move can be undone for a few seconds.";
 "agent.confirm.title" = "Ask me before each action";

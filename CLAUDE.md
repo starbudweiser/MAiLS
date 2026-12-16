@@ -152,4 +152,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.12.1, publiée le 15/12/2026** : aperçus de pièces jointes côte à côte (`AttachmentPreviewStack` et `AttachmentPreviewHTML` dans `UI/Detail/AttachmentPreviews.swift` : 270 pt au plus chacun s'il y en a plusieurs, retour à la ligne, 560 pt seul ; « Enregistrer » ne chevauche plus la légende en Original). Vu en dev en Lecture et en Original ; pas vu : le panneau d'écriture.
 
+**v1.12.2, publiée le 16/12/2026** : accès agent, outil `selected_message` (« Réponse reçue » de CAREERDeSK lit le message choisi). Ce message est lisible quel que soit son dossier (`read_message`, `read_message_source`), choix de Stéphan ; le reste des dossiers non visibles reste fermé. `build_all.sh MAiLS` installe désormais la version locale (il ne construisait que la version Dev).
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.
