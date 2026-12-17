@@ -1281,10 +1281,13 @@
 "colors.labelRows.selection.usual" = "Colore abituale";
 "colors.labelRows.name" = "Nome dell’etichetta sulla riga";
 "folder.new" = "Nuova cartella…";
-"folder.new.inside" = "Nuova sottocartella…";
 "folder.new.title" = "Nuova cartella";
-"folder.new.title.inside" = "Nuova sottocartella di «%@»";
+"folder.new.title.inside" = "Nuova cartella in «%@»";
 "folder.new.prompt" = "Nome della cartella";
 "folder.new.create" = "Crea";
 "folder.new.badChar" = "Il nome non può contenere %@.";
 "folder.new.failed" = "Impossibile creare la cartella: %@";
+"folder.rename" = "Rinomina…";
+"folder.rename.title" = "Rinomina «%@»";
+"folder.rename.confirm" = "Rinomina";
+"folder.rename.failed" = "Impossibile rinominare la cartella: %@";

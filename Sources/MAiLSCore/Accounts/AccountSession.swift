@@ -58,6 +58,13 @@ public actor AccountSession {
         let continuation: CheckedContinuation<Void, Error>
     }
     private var folderCreates: [FolderCreateRequest] = []
+    private struct FolderRenameRequest {
+        let from: String
+        let to: String
+        let delimiter: String
+        let continuation: CheckedContinuation<Void, Error>
+    }
+    private var folderRenames: [FolderRenameRequest] = []
     private var bodyRequests: [BodyRequest] = []
     private var syncQueue: [SyncRequest] = []
 
@@ -249,6 +256,36 @@ public actor AccountSession {
         }
     }
 
+    /// Renomme un dossier (et ses sous-dossiers) sur le serveur, puis ici. Refusé pour un dossier principal ; le serveur peut refuser.
+    public func renameFolder(from old: String, to new: String, delimiter: String) async throws {
+        guard !folderPaths.values.contains(old) else { throw MoteurError.commandFailed("RENAME : dossier principal") }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            folderRenames.append(FolderRenameRequest(from: old, to: new, delimiter: delimiter, continuation: continuation))
+            signalWork()
+        }
+    }
+
+    private func serve(_ request: FolderRenameRequest, _ session: IMAPSession, current: inout String?) async throws {
+        do {
+            if let open = current, open == request.from || open.hasPrefix(request.from + request.delimiter) {
+                current = nil  // un dossier ouvert ne se renomme pas : on se replace sur la Réception
+                if let inbox = folderPaths[.inbox] { _ = try await session.examine(inbox); current = inbox }
+            }
+            try await session.renameFolder(from: request.from, to: request.to)
+            try await store.renameFolder(accountID: accountID, from: request.from, to: request.to, delimiter: request.delimiter)
+            openedPaths = Set(openedPaths.map { $0 == request.from || $0.hasPrefix(request.from + request.delimiter) ? request.to + $0.dropFirst(request.from.count) : $0 })
+            try await discoverFolders(session)
+            request.continuation.resume()
+        } catch let error as MoteurError {
+            request.continuation.resume(throwing: error)
+            if case .commandFailed = error { return }
+            throw error
+        } catch {
+            request.continuation.resume(throwing: error)
+            throw error
+        }
+    }
+
     private func serve(_ request: FolderCreateRequest, _ session: IMAPSession) async throws {
         do {
             try await session.createFolder(request.path)
@@ -292,6 +329,9 @@ public actor AccountSession {
         let creates = folderCreates
         folderCreates = []
         for r in creates { r.continuation.resume(throwing: error) }
+        let renames = folderRenames
+        folderRenames = []
+        for r in renames { r.continuation.resume(throwing: error) }
         let pending = bodyRequests
         bodyRequests = []
         for r in pending { r.continuation.resume(throwing: error) }
@@ -480,6 +520,10 @@ public actor AccountSession {
             }
             if !folderDeletes.isEmpty {
                 try await serve(folderDeletes.removeFirst(), session, current: &current)
+                continue
+            }
+            if !folderRenames.isEmpty {
+                try await serve(folderRenames.removeFirst(), session, current: &current)
                 continue
             }
             if !folderCreates.isEmpty {

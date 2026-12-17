@@ -9,6 +9,13 @@ struct FolderCreation: Identifiable {
     var parentPath: String?
     var parentName: String?
     var delimiter: String
+    /// Renommer ce dossier existant plutôt qu'en créer un.
+    var renaming: FolderSummary?
+    var initialName: String { renaming.map { Self.lastComponent($0) } ?? "" }
+
+    static func lastComponent(_ folder: FolderSummary) -> String {
+        MailboxText.decode(folder.path.components(separatedBy: folder.delimiter).last ?? folder.path)
+    }
 }
 
 extension AppModel {
@@ -17,18 +24,27 @@ extension AppModel {
         folders.first.flatMap { accountID(ofFolder: $0.id) } ?? accounts.first?.id ?? nil
     }
 
-    /// « Nouveau dossier… » à la racine du compte affiché.
+    /// « Nouveau dossier… » : dans le dossier choisi s'il y en a un (un dossier perso), sinon à la racine du compte affiché.
     func askNewFolder() {
+        if let selected = selectedFolder, selected.role == nil { return askNewFolder(inside: selected.path, delimiter: selected.delimiter) }
         guard let account = treeAccountID else { return }
         let delimiter = folders.compactMap { $0.role == nil ? $0.delimiter : nil }.first ?? folders.first?.delimiter ?? "/"
         folderCreation = FolderCreation(accountID: account, parentPath: nil, parentName: nil, delimiter: delimiter)
     }
 
-    /// « Nouveau sous-dossier… » : `path` est le nom brut du parent (dossier réel ou simple niveau de l'arbre).
+    /// Dans le dossier `path` (nom brut ; un dossier réel ou un simple niveau de l'arbre).
     func askNewFolder(inside path: String, delimiter: String?) {
         guard let account = treeAccountID else { return }
         folderCreation = FolderCreation(
             accountID: account, parentPath: path, parentName: MailboxText.decode(path), delimiter: delimiter ?? folders.first?.delimiter ?? "/")
+    }
+
+    /// « Renommer… » un dossier perso (jamais les cinq principaux ni les Indésirables).
+    func canRenameFolder(_ folder: FolderSummary) -> Bool { !Self.isMainFolder(folder) && folder.role != "junk" }
+
+    func askRename(_ folder: FolderSummary) {
+        guard canRenameFolder(folder), let account = accountID(ofFolder: folder.id) else { return }
+        folderCreation = FolderCreation(accountID: account, parentPath: nil, parentName: nil, delimiter: folder.delimiter, renaming: folder)
     }
 
     /// Le nom saisi est-il utilisable ? (non vide, sans le séparateur de hiérarchie, sans caractère de contrôle)
@@ -50,15 +66,32 @@ extension AppModel {
         guard !trimmed.isEmpty, Self.folderNameIssue(trimmed, delimiter: request.delimiter) == nil,
               let session = sessions[request.accountID] else { return }
         folderCreation = nil
+        if let folder = request.renaming { return renameFolder(folder, to: trimmed, request: request, session: session) }
         let raw = (request.parentPath.map { $0 + request.delimiter } ?? "") + MailboxText.encode(trimmed)
         Task {
             do {
                 try await session.createFolder(path: raw)
                 await refreshAllFolders()
+                keepVisible(raw)
                 if let parent = request.parentPath { expand(parent) }
                 if let created = foldersByAccount[request.accountID]?.first(where: { $0.path == raw }) { selectFolder(created.id) }
             } catch {
                 actionFailure = L("folder.new.failed", String(describing: error))
+            }
+        }
+    }
+
+    private func renameFolder(_ folder: FolderSummary, to name: String, request: FolderCreation, session: AccountSession) {
+        guard name != FolderCreation.lastComponent(folder) else { return }
+        let prefix = folder.path.range(of: request.delimiter, options: .backwards).map { String(folder.path[..<$0.upperBound]) } ?? ""
+        let new = prefix + MailboxText.encode(name)
+        Task {
+            do {
+                try await session.renameFolder(from: folder.path, to: new, delimiter: request.delimiter)
+                movePaths(from: folder.path, to: new, delimiter: request.delimiter)
+                await refreshAllFolders()
+            } catch {
+                actionFailure = L("folder.rename.failed", String(describing: error))
             }
         }
     }

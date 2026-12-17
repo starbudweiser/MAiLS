@@ -336,6 +336,18 @@ public final class MailStore: Sendable {
         }
     }
 
+    /// Renomme un dossier et ses sous-dossiers ici (après `RENAME` sur le serveur) en gardant leurs messages et leurs épingles.
+    public func renameFolder(accountID: Int64, from old: String, to new: String, delimiter: String) async throws {
+        try await pool.write { db in
+            try db.execute(
+                sql: """
+                    UPDATE folders SET path = ?1 || substr(path, length(?2) + 1)
+                    WHERE account_id = ?3 AND (path = ?2 OR substr(path, 1, length(?2) + length(?4)) = ?2 || ?4)
+                    """,
+                arguments: [new, old, accountID, delimiter])
+        }
+    }
+
     /// Retire un dossier local et ses messages (après sa suppression sur le serveur).
     public func removeFolder(accountID: Int64, path: String) async throws {
         try await pool.write { db in

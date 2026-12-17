@@ -146,6 +146,21 @@ final class AppModel {
     private(set) var tree: [FolderNode] = []
     /// Chemins bruts des niveaux dépliés (retenus d'un lancement à l'autre).
     private(set) var expandedPaths: Set<String> = []
+    /// Dossiers créés dans MAiLS : ils restent visibles même vides (sinon « masquer les dossiers vides » les ferait disparaître).
+    private(set) var createdPaths: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "createdFolders") ?? [])
+    /// Après un renommage : les niveaux dépliés et les dossiers gardés visibles suivent le nouveau nom.
+    func movePaths(from old: String, to new: String, delimiter: String) {
+        func moved(_ path: String) -> String { path == old || path.hasPrefix(old + delimiter) ? new + path.dropFirst(old.count) : path }
+        expandedPaths = Set(expandedPaths.map(moved))
+        createdPaths = Set(createdPaths.map(moved))
+        UserDefaults.standard.set(Array(createdPaths.suffix(300)), forKey: "createdFolders")
+        persistExpanded()
+    }
+
+    func keepVisible(_ path: String) {
+        createdPaths.insert(path)
+        UserDefaults.standard.set(Array(createdPaths.suffix(300)), forKey: "createdFolders")
+    }
     var hideEmptyFolders = false {
         didSet { if oldValue != hideEmptyFolders { UserDefaults.standard.set(hideEmptyFolders, forKey: Self.hideEmptyKey) } }
     }
@@ -515,7 +530,7 @@ final class AppModel {
         folders.filter(\.pinned).sorted { $0.displayPath.localizedStandardCompare($1.displayPath) == .orderedAscending }
     }
     var treeRows: [FolderRow] {
-        let keep = selectedFolder.flatMap { $0.role == nil ? Set([$0.path]) : nil } ?? []
+        let keep = (selectedFolder.flatMap { $0.role == nil ? Set([$0.path]) : nil } ?? []).union(createdPaths)
         return FolderTree.rows(tree, expanded: expandedPaths, hideEmpty: hideEmptyFolders, keeping: keep)
     }
     var treeFolderCount: Int { folders.filter { $0.role == nil }.count }

@@ -77,6 +77,11 @@ extension IMAPSession {
         try await run(.create(MailboxName(Array(path.utf8)), []), "CREATE")
     }
 
+    /// Renomme un dossier du serveur (`RENAME`), sous-dossiers compris : il ne doit plus être ouvert sur cette connexion.
+    public func renameFolder(from old: String, to new: String) async throws {
+        try await run(.rename(from: MailboxName(Array(old.utf8)), to: MailboxName(Array(new.utf8)), parameters: [:]), "RENAME")
+    }
+
     /// Supprime un dossier du serveur (`DELETE`) : il doit être vide de sous-dossiers, et ne plus être ouvert sur cette connexion.
     public func deleteFolder(_ path: String) async throws {
         try await run(.delete(MailboxName(Array(path.utf8))), "DELETE")

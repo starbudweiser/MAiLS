@@ -1281,10 +1281,13 @@
 "colors.labelRows.selection.usual" = "Color habitual";
 "colors.labelRows.name" = "Nombre de la etiqueta en la fila";
 "folder.new" = "Nueva carpeta…";
-"folder.new.inside" = "Nueva subcarpeta…";
 "folder.new.title" = "Nueva carpeta";
-"folder.new.title.inside" = "Nueva subcarpeta de «%@»";
+"folder.new.title.inside" = "Nueva carpeta en «%@»";
 "folder.new.prompt" = "Nombre de la carpeta";
 "folder.new.create" = "Crear";
 "folder.new.badChar" = "El nombre no puede contener %@.";
 "folder.new.failed" = "No se pudo crear la carpeta: %@";
+"folder.rename" = "Renombrar…";
+"folder.rename.title" = "Renombrar «%@»";
+"folder.rename.confirm" = "Renombrar";
+"folder.rename.failed" = "No se pudo renombrar la carpeta: %@";

@@ -115,6 +115,8 @@ struct MAiLSApp: App {
                 Button(L("menu.removeAccount")) { model.showRemoveConfirmation = true }.disabled(model.account == nil)
                 Divider()
                 Button(L("folder.new")) { model.askNewFolder() }.keyboardShortcut("n", modifiers: [.command, .option]).disabled(model.account == nil)
+                Button(L("folder.rename")) { if let folder = model.selectedFolder { model.askRename(folder) } }
+                    .disabled(model.selectedFolder.map { !model.canRenameFolder($0) } ?? true)
                 Divider()
                 Button(L("favorites.menu")) { model.importAppleFavorites() }.disabled(model.account == nil)
             }

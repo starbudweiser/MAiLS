@@ -803,8 +803,10 @@ private struct TreeRowView: View {
         .modifier(MessageDrop(folder: row.folder, expand: row.hasChildren && !row.isExpanded ? { model.toggleExpanded(row.id) } : nil))
         .help(fullPath)
         .contextMenu {
-            Button(L("folder.new.inside")) { model.askNewFolder(inside: row.folder?.path ?? row.id, delimiter: row.folder?.delimiter) }
-            Button(L("folder.new")) { model.askNewFolder() }
+            Button(L("folder.new")) { model.askNewFolder(inside: row.folder?.path ?? row.id, delimiter: row.folder?.delimiter) }
+            if let folder = row.folder, model.canRenameFolder(folder) {
+                Button(L("folder.rename")) { model.askRename(folder) }
+            }
             Divider()
             if let folder = row.folder {
                 Button(folder.pinned ? L("sidebar.unpin") : L("sidebar.pin")) { model.togglePin(folder) }
