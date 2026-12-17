@@ -69,13 +69,24 @@ extension AppModel {
         if let folder = request.renaming { return renameFolder(folder, to: trimmed, request: request, session: session) }
         let raw = (request.parentPath.map { $0 + request.delimiter } ?? "") + MailboxText.encode(trimmed)
         Task {
+            @MainActor func reveal() -> Bool {
+                keepVisible(raw)
+                if let parent = request.parentPath { expand(parent) }
+                guard let folder = foldersByAccount[request.accountID]?.first(where: { $0.path == raw }) else { return false }
+                selectFolder(folder.id)
+                return true
+            }
             do {
                 try await session.createFolder(path: raw)
                 await refreshAllFolders()
-                keepVisible(raw)
-                if let parent = request.parentPath { expand(parent) }
-                if let created = foldersByAccount[request.accountID]?.first(where: { $0.path == raw }) { selectFolder(created.id) }
+                _ = reveal()
             } catch {
+                // Le dossier existe déjà (souvent masqué parce que vide) : on le montre au lieu d'afficher un refus.
+                if String(describing: error).contains("ALREADYEXISTS") {
+                    await refreshAllFolders()
+                    if reveal() { return showSendToast(L("folder.new.exists", trimmed)) }
+                    return actionFailure = L("folder.new.existsHidden", trimmed)
+                }
                 actionFailure = L("folder.new.failed", String(describing: error))
             }
         }

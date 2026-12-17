@@ -1291,3 +1291,5 @@
 "folder.rename.title" = "Rinomina «%@»";
 "folder.rename.confirm" = "Rinomina";
 "folder.rename.failed" = "Impossibile rinominare la cartella: %@";
+"folder.new.exists" = "La cartella «%@» esisteva già: eccola.";
+"folder.new.existsHidden" = "Il server dice che «%@» esiste già ma non la elenca. Forse è in un altro ramo o va rinominata da un'altra app.";

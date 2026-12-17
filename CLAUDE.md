@@ -158,4 +158,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.12.4, publiée le 17/12/2026** : un seul « Nouveau dossier… » (dans le dossier choisi ; bouton « + » et Compte › Nouveau dossier… : dans le dossier perso choisi, sinon à la racine) ; les dossiers créés restent visibles même vides (`createdPaths` dans `AppModel`, sinon « masquer les dossiers vides » les cachait) ; « Renommer… » (clic droit et Compte, `RENAME` IMAP, `AccountSession.renameFolder`, `MailStore.renameFolder` garde messages et épingles, refusé pour les principaux et les Indésirables). Essayé en dev sur Dovecot par le menu ; pas vus : bouton « + » et clic droit ; **jamais sur iCloud**.
 
+**v1.12.5, publiée le 18/12/2026** : recréer un dossier qui existe déjà (`ALREADYEXISTS`, souvent caché car vide) ne donne plus de refus : le dossier est montré, sélectionné et gardé visible (`reveal` dans `AppModel+NewFolder.swift`) ; message dédié si le serveur ne le liste pas. Essayé en dev sur Dovecot ; pas vu sur iCloud.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

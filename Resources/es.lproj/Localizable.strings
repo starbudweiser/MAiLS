@@ -1291,3 +1291,5 @@
 "folder.rename.title" = "Renombrar «%@»";
 "folder.rename.confirm" = "Renombrar";
 "folder.rename.failed" = "No se pudo renombrar la carpeta: %@";
+"folder.new.exists" = "La carpeta «%@» ya existía: aquí está.";
+"folder.new.existsHidden" = "El servidor dice que «%@» ya existe, pero no la lista. Quizá esté en otra rama o haya que renombrarla desde otra aplicación.";

@@ -1291,3 +1291,5 @@
 "folder.rename.title" = "Rename “%@”";
 "folder.rename.confirm" = "Rename";
 "folder.rename.failed" = "The folder could not be renamed: %@";
+"folder.new.exists" = "The folder “%@” already existed: here it is.";
+"folder.new.existsHidden" = "The server says “%@” already exists but doesn't list it. It may be in another branch, or need renaming from another app.";

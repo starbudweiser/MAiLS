@@ -1291,3 +1291,5 @@
 "folder.rename.title" = "Renommer « %@ »";
 "folder.rename.confirm" = "Renommer";
 "folder.rename.failed" = "Le dossier n’a pas pu être renommé : %@";
+"folder.new.exists" = "Le dossier « %@ » existait déjà : le voici.";
+"folder.new.existsHidden" = "Le serveur dit que « %@ » existe déjà, mais ne le liste pas. Il est peut-être dans une autre branche, ou à renommer depuis un autre logiciel.";
