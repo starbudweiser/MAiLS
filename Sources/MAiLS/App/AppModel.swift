@@ -103,6 +103,8 @@ final class AppModel {
     var pendingBulkRole: String?
     var pendingDelete: DeleteRequest?
     var pendingFolderDelete: FolderSummary?
+    /// Feuille « Nouveau dossier » ouverte (méthodes dans AppModel+NewFolder.swift).
+    var folderCreation: FolderCreation?
     /// Boîte « Pièces jointes » (méthodes dans AppModel+Attachments.swift).
     private(set) var attachmentsShown = false
     var attachmentGroup = AttachmentGroup.all
@@ -532,6 +534,12 @@ final class AppModel {
 
     func toggleExpanded(_ path: String) {
         if expandedPaths.contains(path) { expandedPaths.remove(path) } else { expandedPaths.insert(path) }
+        persistExpanded()
+    }
+
+    /// Déplie un niveau (après y avoir créé un dossier).
+    func expand(_ path: String) {
+        expandedPaths.insert(path)
         persistExpanded()
     }
 

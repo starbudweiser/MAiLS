@@ -1280,3 +1280,11 @@
 "colors.labelRows.selection.label" = "Label colour";
 "colors.labelRows.selection.usual" = "Usual colour";
 "colors.labelRows.name" = "Label name on the row";
+"folder.new" = "New Folder…";
+"folder.new.inside" = "New Subfolder…";
+"folder.new.title" = "New folder";
+"folder.new.title.inside" = "New subfolder of “%@”";
+"folder.new.prompt" = "Folder name";
+"folder.new.create" = "Create";
+"folder.new.badChar" = "The name can't contain %@.";
+"folder.new.failed" = "The folder could not be created: %@";

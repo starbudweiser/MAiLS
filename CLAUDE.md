@@ -154,4 +154,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.12.2, publiée le 16/12/2026** : accès agent, outil `selected_message` (« Réponse reçue » de CAREERDeSK lit le message choisi). Ce message est lisible quel que soit son dossier (`read_message`, `read_message_source`), choix de Stéphan ; le reste des dossiers non visibles reste fermé. `build_all.sh MAiLS` installe désormais la version locale (il ne construisait que la version Dev).
 
+**v1.12.3, publiée le 17/12/2026** : création de dossiers (`App/AppModel+NewFolder.swift`, `UI/Sidebar/NewFolderSheet.swift`, `IMAPSession.createFolder`, `AccountSession.createFolder`, `MailboxText.encode` en UTF-7 modifié) : bouton « + » de la section Dossiers, clic droit sur un dossier (sous-dossier ou racine), menu Compte › Nouveau dossier… (⌥⌘N) ; noms sans séparateur ni « / » ni « \\ ». Essayé en dev sur Dovecot par le menu (« Été 2026 ») ; pas vus : le bouton « + » et le clic droit (impossibles en arrière-plan) ; **jamais sur iCloud**.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

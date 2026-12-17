@@ -540,6 +540,7 @@ private struct TreeHeader: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            iconButton("folder.badge.plus", help: L("folder.new")) { model.askNewFolder() }
             iconButton("arrow.up.to.line", help: L("sidebar.collapseAll")) { model.collapseAll() }
             iconButton(model.hideEmptyFolders ? "eye.slash" : "eye", help: model.hideEmptyFolders ? L("sidebar.showEmpty") : L("sidebar.hideEmpty")) {
                 model.hideEmptyFolders.toggle()
@@ -802,6 +803,9 @@ private struct TreeRowView: View {
         .modifier(MessageDrop(folder: row.folder, expand: row.hasChildren && !row.isExpanded ? { model.toggleExpanded(row.id) } : nil))
         .help(fullPath)
         .contextMenu {
+            Button(L("folder.new.inside")) { model.askNewFolder(inside: row.folder?.path ?? row.id, delimiter: row.folder?.delimiter) }
+            Button(L("folder.new")) { model.askNewFolder() }
+            Divider()
             if let folder = row.folder {
                 Button(folder.pinned ? L("sidebar.unpin") : L("sidebar.pin")) { model.togglePin(folder) }
                 if model.canDeleteFolder(folder, hasChildren: row.hasChildren) {

@@ -72,6 +72,11 @@ extension IMAPSession {
         try await run(.uidExpunge(.set(set)), "UID EXPUNGE")
     }
 
+    /// Crée un dossier sur le serveur (`CREATE`) ; `path` est le nom brut complet, parents compris.
+    public func createFolder(_ path: String) async throws {
+        try await run(.create(MailboxName(Array(path.utf8)), []), "CREATE")
+    }
+
     /// Supprime un dossier du serveur (`DELETE`) : il doit être vide de sous-dossiers, et ne plus être ouvert sur cette connexion.
     public func deleteFolder(_ path: String) async throws {
         try await run(.delete(MailboxName(Array(path.utf8))), "DELETE")

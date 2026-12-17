@@ -26,4 +26,13 @@ struct MailboxTextTests {
         #expect(MailboxText.decode("Brouillon &AMk") == "Brouillon &AMk")  // pas de « - » final
         #expect(MailboxText.decode("A&!!!-B") == "A&!!!-B")  // pas de la base 64
     }
+
+    @Test func encodageAllerRetour() {
+        #expect(MailboxText.encode("Été") == "&AMk-t&AOk-")
+        #expect(MailboxText.encode("R&D") == "R&-D")
+        #expect(MailboxText.encode("Factures 2026") == "Factures 2026")
+        for name in ["Été", "R&D", "日本語", "😀 fête", "Mixte é&è ü"] {
+            #expect(MailboxText.decode(MailboxText.encode(name)) == name)
+        }
+    }
 }

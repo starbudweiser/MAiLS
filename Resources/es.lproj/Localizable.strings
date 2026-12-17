@@ -1280,3 +1280,11 @@
 "colors.labelRows.selection.label" = "Color de la etiqueta";
 "colors.labelRows.selection.usual" = "Color habitual";
 "colors.labelRows.name" = "Nombre de la etiqueta en la fila";
+"folder.new" = "Nueva carpeta…";
+"folder.new.inside" = "Nueva subcarpeta…";
+"folder.new.title" = "Nueva carpeta";
+"folder.new.title.inside" = "Nueva subcarpeta de «%@»";
+"folder.new.prompt" = "Nombre de la carpeta";
+"folder.new.create" = "Crear";
+"folder.new.badChar" = "El nombre no puede contener %@.";
+"folder.new.failed" = "No se pudo crear la carpeta: %@";

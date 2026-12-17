@@ -1280,3 +1280,11 @@
 "colors.labelRows.selection.label" = "Couleur de l'étiquette";
 "colors.labelRows.selection.usual" = "Couleur habituelle";
 "colors.labelRows.name" = "Nom de l'étiquette sur la ligne";
+"folder.new" = "Nouveau dossier…";
+"folder.new.inside" = "Nouveau sous-dossier…";
+"folder.new.title" = "Nouveau dossier";
+"folder.new.title.inside" = "Nouveau sous-dossier de « %@ »";
+"folder.new.prompt" = "Nom du dossier";
+"folder.new.create" = "Créer";
+"folder.new.badChar" = "Le nom ne peut pas contenir %@.";
+"folder.new.failed" = "Le dossier n’a pas pu être créé : %@";

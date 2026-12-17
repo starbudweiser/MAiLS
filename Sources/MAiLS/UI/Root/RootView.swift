@@ -73,6 +73,7 @@ struct RootView: View {
                     message: L("delete.message", request.count), confirm: L("delete.confirm"), cancel: L("remove.cancel"),
                     onConfirm: { model.deleteForever() }, onCancel: { model.pendingDelete = nil })
             }
+            if let request = model.folderCreation { NewFolderSheet(request: request).id(request.id) }
             if let folder = model.pendingFolderDelete {
                 ConfirmDialog(
                     title: L("folder.delete.title", folder.displayPath), message: L("folder.delete.message"),

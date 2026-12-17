@@ -53,6 +53,11 @@ public actor AccountSession {
         let continuation: CheckedContinuation<Void, Error>
     }
     private var folderDeletes: [FolderDeleteRequest] = []
+    private struct FolderCreateRequest {
+        let path: String
+        let continuation: CheckedContinuation<Void, Error>
+    }
+    private var folderCreates: [FolderCreateRequest] = []
     private var bodyRequests: [BodyRequest] = []
     private var syncQueue: [SyncRequest] = []
 
@@ -236,6 +241,29 @@ public actor AccountSession {
         }
     }
 
+    /// Crée un dossier sur le serveur, puis relit la liste pour l'enregistrer ici. Le serveur peut refuser (nom déjà pris, droits).
+    public func createFolder(path: String) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            folderCreates.append(FolderCreateRequest(path: path, continuation: continuation))
+            signalWork()
+        }
+    }
+
+    private func serve(_ request: FolderCreateRequest, _ session: IMAPSession) async throws {
+        do {
+            try await session.createFolder(request.path)
+            try await discoverFolders(session)
+            request.continuation.resume()
+        } catch let error as MoteurError {
+            request.continuation.resume(throwing: error)
+            if case .commandFailed = error { return }  // refus ponctuel : la connexion reste bonne
+            throw error
+        } catch {
+            request.continuation.resume(throwing: error)
+            throw error
+        }
+    }
+
     private func serve(_ request: FolderDeleteRequest, _ session: IMAPSession, current: inout String?) async throws {
         do {
             if current == request.path {  // un dossier ouvert ne se supprime pas : on se replace sur la Réception
@@ -261,6 +289,9 @@ public actor AccountSession {
         let deletes = folderDeletes
         folderDeletes = []
         for r in deletes { r.continuation.resume(throwing: error) }
+        let creates = folderCreates
+        folderCreates = []
+        for r in creates { r.continuation.resume(throwing: error) }
         let pending = bodyRequests
         bodyRequests = []
         for r in pending { r.continuation.resume(throwing: error) }
@@ -449,6 +480,10 @@ public actor AccountSession {
             }
             if !folderDeletes.isEmpty {
                 try await serve(folderDeletes.removeFirst(), session, current: &current)
+                continue
+            }
+            if !folderCreates.isEmpty {
+                try await serve(folderCreates.removeFirst(), session)
                 continue
             }
             if try await runPendingOps(session, features: features) {

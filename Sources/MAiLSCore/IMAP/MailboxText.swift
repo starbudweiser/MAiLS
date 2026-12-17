@@ -31,6 +31,26 @@ public enum MailboxText {
         return out
     }
 
+    /// Nom saisi par l'utilisateur → nom brut du serveur (UTF-7 modifié) : « Été » devient « &AMk-t&AOk- ».
+    public static func encode(_ text: String) -> String {
+        var out = ""
+        var pending: [UInt16] = []
+        func flush() {
+            guard !pending.isEmpty else { return }
+            let bytes = pending.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
+            let b64 = Data(bytes).base64EncodedString().replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "/", with: ",")
+            out += "&" + b64 + "-"
+            pending = []
+        }
+        for scalar in text.unicodeScalars {
+            if scalar == "&" { flush(); out += "&-" }
+            else if scalar.value >= 0x20 && scalar.value <= 0x7E { flush(); out.unicodeScalars.append(scalar) }
+            else { pending.append(contentsOf: Array(String(scalar).utf16)) }
+        }
+        flush()
+        return out
+    }
+
     private static func utf16(fromBase64 body: String) -> String? {
         var base64 = body.replacingOccurrences(of: ",", with: "/")
         while base64.count % 4 != 0 { base64 += "=" }
