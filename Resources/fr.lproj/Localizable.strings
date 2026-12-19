@@ -1293,3 +1293,10 @@
 "folder.rename.failed" = "Le dossier n’a pas pu être renommé : %@";
 "folder.new.exists" = "Le dossier « %@ » existait déjà : le voici.";
 "folder.new.existsHidden" = "Le serveur dit que « %@ » existe déjà, mais ne le liste pas. Il est peut-être dans une autre branche, ou à renommer depuis un autre logiciel.";
+"agent.share" = "Partager avec l'agent (lecture)";
+"agent.unshare" = "Ne plus partager avec l'agent";
+"agent.shared.title" = "Messages partagés";
+"agent.shared.detail" = "Clic droit sur un mail › « Partager avec l'agent (lecture) ». MAiLS copie une consigne : collez-la dans la session ouverte de votre agent (Claude Code, Antigravity, Gemini CLI…), qui lit le mail par l'outil shared_messages. Lecture seule, tous dossiers, oublié à la fermeture.";
+"agent.shared.count" = "%d partagé(s)";
+"agent.shared.clear" = "Tout retirer";
+"agent.share.prompt" = "Lis le message que je viens de partager avec toi : outil shared_messages du serveur MCP « mails », puis read_message.";

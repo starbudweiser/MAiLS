@@ -9,6 +9,8 @@ public actor AgentMail: AgentMailbox {
         public var perform: @Sendable (MailAction, Int64, [UInt32]) async throws -> Int
         /// Message choisi dans la fenêtre de MAiLS (`selected_message`).
         public var selection: @Sendable () async -> MessageSummary?
+        /// Messages que l'utilisateur a partagés avec l'agent (clic droit › Partager), lisibles quel que soit leur dossier.
+        public var shared: @Sendable () async -> [MessageSummary]
         /// Demande l'accord de l'utilisateur avant une action.
         public var confirm: @Sendable (AgentEvent) async -> Bool
         public var log: @Sendable (AgentEvent) async -> Void
@@ -18,13 +20,15 @@ public actor AgentMail: AgentMailbox {
                     perform: @escaping @Sendable (MailAction, Int64, [UInt32]) async throws -> Int,
                     confirm: @escaping @Sendable (AgentEvent) async -> Bool,
                     log: @escaping @Sendable (AgentEvent) async -> Void,
-                    selection: @escaping @Sendable () async -> MessageSummary? = { nil }) {
+                    selection: @escaping @Sendable () async -> MessageSummary? = { nil },
+                    shared: @escaping @Sendable () async -> [MessageSummary] = { [] }) {
             self.permissions = permissions
             self.bytes = bytes
             self.perform = perform
             self.confirm = confirm
             self.log = log
             self.selection = selection
+            self.shared = shared
         }
     }
 
@@ -53,6 +57,7 @@ public actor AgentMail: AgentMailbox {
             list += [
                 AgentTool(name: "list_folders", description: "Folders the user made visible, with counts.", schema: #"{"type":"object","properties":{}}"#),
                 AgentTool(name: "selected_message", description: "The message the user has selected in MAiLS, whatever its folder. read_message and read_message_source accept it.", schema: #"{"type":"object","properties":{}}"#),
+                AgentTool(name: "shared_messages", description: "Messages the user shared with you from MAiLS (right-click), whatever their folder. read_message and read_message_source accept them.", schema: #"{"type":"object","properties":{}}"#),
                 AgentTool(name: "list_messages", description: "Most recent messages of a folder.",
                           schema: "{\"type\":\"object\",\"properties\":{\(folder),\"limit\":{\"type\":\"integer\"}},\"required\":[\"folder\"]}"),
                 AgentTool(name: "search_messages", description: "Full-text search in visible folders. Supports from:, to:, is:unread.",
@@ -81,7 +86,7 @@ public actor AgentMail: AgentMailbox {
     public func call(_ name: String, arguments: [String: AgentValue]) async -> AgentReply {
         let rights = await host.permissions()
         guard rights.enabled else { return AgentReply("Agent access is turned off.", isError: true) }
-        let reading = ["list_folders", "list_messages", "search_messages", "read_message", "read_message_source", "selected_message"].contains(name)
+        let reading = ["list_folders", "list_messages", "search_messages", "read_message", "read_message_source", "selected_message", "shared_messages"].contains(name)
         guard let kind = kind(name, arguments) else { return AgentReply("Unknown tool.", isError: true) }
         var event = AgentEvent(kind: kind)
         guard reading ? rights.read : rights.organize else {
@@ -125,11 +130,22 @@ public actor AgentMail: AgentMailbox {
                 await host.log(event)
                 return json(row(message, one).merging(["selected": true]) { _, new in new })
             }
+            if name == "shared_messages" {
+                let rows = await host.shared().compactMap { message in all.first { $0.id == message.folderID }.map { row(message, $0) } }
+                event.count = rows.count
+                await host.log(event)
+                return json(rows)
+            }
             var picked: FolderSummary?
             if ["read_message", "read_message_source"].contains(name), case .number(let uid)? = arguments["uid"],
                let message = await host.selection(), Double(message.uid) == Double(uid),
                let one = all.first(where: { $0.id == message.folderID }), arguments["folder"] == .string(one.displayPath) {
                 picked = one
+            } else if ["read_message", "read_message_source"].contains(name), case .number(let uid)? = arguments["uid"] {
+                // Un message partagé : l'accord de l'utilisateur vaut pour lui seul.
+                for message in await host.shared() where Double(message.uid) == Double(uid) {
+                    if let one = all.first(where: { $0.id == message.folderID }), arguments["folder"] == .string(one.displayPath) { picked = one }
+                }
             }
             guard let source = folder("folder") ?? picked else { return await refuse(&event, .hidden, "Folder not visible.") }
             event.detail = source.displayPath
@@ -209,7 +225,7 @@ public actor AgentMail: AgentMailbox {
         case "list_folders": .listFolders
         case "list_messages": .listMessages
         case "search_messages": .search
-        case "read_message", "read_message_source", "selected_message": .readMessage
+        case "read_message", "read_message_source", "selected_message", "shared_messages": .readMessage
         case "mark_read": arguments["read"] == .bool(false) ? .markUnread : .markRead
         case "archive_messages": .archive
         // « delete_messages » n'efface jamais : il met à la corbeille, comme le geste de l'utilisateur.

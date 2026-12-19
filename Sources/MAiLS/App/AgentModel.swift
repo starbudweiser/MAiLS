@@ -16,10 +16,13 @@ final class AgentModel {
             UserDefaults.standard.set(try? JSONEncoder().encode(permissions), forKey: Self.defaultsKey)
             if permissions.enabled != oldValue.enabled { restart() }
             if !permissions.enabled || !permissions.organize { answer(false) }
+            if !permissions.enabled || !permissions.read { shared = [] }
         }
     }
     private(set) var journal: [AgentEvent] = []
     private(set) var pending: AgentEvent?
+    /// Messages partagés en lecture par clic droit : gardés en mémoire seulement, vidés à la fermeture et à la coupure de l'accès.
+    private(set) var shared: [MessageSummary] = []
     private(set) var error: String?
     private(set) var token = ""
     /// Ce qui vient d'être fait sur la clé, affiché quelques secondes sous ses boutons.
@@ -106,8 +109,29 @@ final class AgentModel {
         try? secrets.deletePassword(for: Self.tokenKey)
         token = ""
         journal = []
+        shared = []
         show(L("agent.revoke.done"))
     }
+
+    static let maxShared = 50
+
+    /// Le menu n'apparaît que si l'accès est permis, en lecture, et prêt.
+    var canShare: Bool { permissions.enabled && permissions.read && server != nil }
+
+    func isShared(_ message: MessageSummary) -> Bool { shared.contains { $0.folderID == message.folderID && $0.uid == message.uid } }
+
+    func share(_ messages: [MessageSummary]) {
+        for message in messages where !isShared(message) { shared.append(message) }
+        if shared.count > Self.maxShared { shared.removeFirst(shared.count - Self.maxShared) }
+        // L'agent de la session ouverte (Claude Code, Antigravity, Gemini…) lit à la demande : la consigne est prête à coller.
+        copy(L("agent.share.prompt"))
+    }
+
+    func unshare(_ messages: [MessageSummary]) {
+        shared.removeAll { one in messages.contains { $0.folderID == one.folderID && $0.uid == one.uid } }
+    }
+
+    func unshareAll() { shared = [] }
 
     func copyCommand() {
         copy(command)
@@ -155,7 +179,8 @@ final class AgentModel {
             },
             confirm: { [weak self] event in await self?.ask(event) ?? false },
             log: { [weak self] event in await self?.record(event) },
-            selection: { [weak app] in await app?.selectedMessage })
+            selection: { [weak app] in await app?.selectedMessage },
+            shared: { [weak self] in await self?.shared ?? [] })
     }
 
     private func record(_ event: AgentEvent) {

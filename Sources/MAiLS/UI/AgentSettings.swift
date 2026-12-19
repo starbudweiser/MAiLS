@@ -35,6 +35,16 @@ struct AgentSettingsTab: View {
                     }
                     divider
                     row {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L("agent.shared.title"))
+                            Text(L("agent.shared.detail")).font(Theme.font(11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 12)
+                        Pill(text: L("agent.shared.count", agent.shared.count), color: Theme.textMuted)
+                        Button(L("agent.shared.clear")) { agent.unshareAll() }.buttonStyle(FlatButtonStyle()).disabled(agent.shared.isEmpty)
+                    }
+                    divider
+                    row {
                         Text(L("agent.never.title"))
                         Spacer()
                         Pill(text: L("agent.never"), color: Theme.textMuted)

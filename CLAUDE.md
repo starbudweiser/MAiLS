@@ -160,4 +160,6 @@ Pastille des non-lus avec MAiLS quittée validée par Stéphan le 07/12/2026 (3 
 
 **v1.12.5, publiée le 18/12/2026** : recréer un dossier qui existe déjà (`ALREADYEXISTS`, souvent caché car vide) ne donne plus de refus : le dossier est montré, sélectionné et gardé visible (`reveal` dans `AppModel+NewFolder.swift`) ; message dédié si le serveur ne le liste pas. Essayé en dev sur Dovecot ; pas vu sur iCloud.
 
+**v1.12.6, publiée le 19/12/2026** : clic droit › « Partager avec l'agent (lecture) » (`AgentModel.share`, `canShare`, outil `shared_messages` dans `MAiLSCore/Agent/AgentMail.swift`) : les mails partagés sont lisibles par l'agent quel que soit leur dossier (`read_message`, `read_message_source`), gardés en mémoire seulement (50 au plus) ; le partage copie une consigne à coller dans la session ouverte de l'agent (Claude Code, Antigravity, Gemini CLI), MAiLS ne pouvant pas écrire dans cette session. Réglages › Agent : ligne « Messages partagés » explicative. Pas vu à l'écran (clic droit impossible en arrière-plan), jamais essayé avec un vrai agent.
+
 Pas de commercialisation (décision du 08/12/2026) : seul le lien « Soutenir » de la fenêtre À propos reste. Les standards de qualité et de sécurité restent ceux d’un produit diffusé.

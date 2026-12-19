@@ -224,6 +224,13 @@ struct MessageListView: NSViewRepresentable {
                     entry.target = self
                     menu.addItem(entry)
                 }
+                if model.agent.canShare {
+                    menu.addItem(.separator())
+                    let all = model.bulk.allSatisfy(model.agent.isShared)
+                    let entry = NSMenuItem(title: all ? L("agent.unshare") : L("agent.share"), action: #selector(toggleShare), keyEquivalent: "")
+                    entry.target = self
+                    menu.addItem(entry)
+                }
                 return
             }
             // Le menu agit sur la ligne cliquée : elle devient la ligne choisie.
@@ -247,6 +254,10 @@ struct MessageListView: NSViewRepresentable {
             if model.senderToBlock != nil { item(L("filter.block.menu"), #selector(block)) }
             if model.selectedIsSuspect { item(L("filter.alert.legit"), #selector(markSafe)) }
             item(model.selectedIsAd ? L("filter.notAd") : L("filter.isAd"), #selector(toggleAd))
+            if model.agent.canShare, let one = model.selectedMessage {
+                menu.addItem(.separator())
+                item(model.agent.isShared(one) ? L("agent.unshare") : L("agent.share"), #selector(toggleShare))
+            }
         }
 
         private func addLater(_ menu: NSMenu) {
@@ -359,6 +370,10 @@ struct MessageListView: NSViewRepresentable {
         @objc private func unsubscribe() { model.unsubscribe() }
         @objc private func block() { model.requestBlock() }
         @objc private func toggleAd() { model.toggleAd() }
+        @objc private func toggleShare() {
+            let targets = model.hasBulk ? model.bulk : model.selectedMessage.map { [$0] } ?? []
+            if targets.allSatisfy(model.agent.isShared) { model.agent.unshare(targets) } else { model.agent.share(targets) }
+        }
         @objc private func markSafe() { model.judge(.normal) }
 
         private func summary(at row: Int) -> MessageSummary? {

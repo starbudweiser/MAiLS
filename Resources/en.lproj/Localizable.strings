@@ -1293,3 +1293,10 @@
 "folder.rename.failed" = "The folder could not be renamed: %@";
 "folder.new.exists" = "The folder “%@” already existed: here it is.";
 "folder.new.existsHidden" = "The server says “%@” already exists but doesn't list it. It may be in another branch, or need renaming from another app.";
+"agent.share" = "Share with agent (read-only)";
+"agent.unshare" = "Stop sharing with agent";
+"agent.shared.title" = "Shared messages";
+"agent.shared.detail" = "Right-click a message › \"Share with agent (read-only)\". MAiLS copies an instruction: paste it into your agent's open session (Claude Code, Antigravity, Gemini CLI…), which reads the message with the shared_messages tool. Read-only, any folder, forgotten when MAiLS quits.";
+"agent.shared.count" = "%d shared";
+"agent.shared.clear" = "Remove all";
+"agent.share.prompt" = "Read the message I just shared with you: use the shared_messages tool of the \"mails\" MCP server, then read_message.";

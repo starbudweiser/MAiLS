@@ -1293,3 +1293,10 @@
 "folder.rename.failed" = "Impossibile rinominare la cartella: %@";
 "folder.new.exists" = "La cartella «%@» esisteva già: eccola.";
 "folder.new.existsHidden" = "Il server dice che «%@» esiste già ma non la elenca. Forse è in un altro ramo o va rinominata da un'altra app.";
+"agent.share" = "Condividi con l'agente (lettura)";
+"agent.unshare" = "Smetti di condividere con l'agente";
+"agent.shared.title" = "Messaggi condivisi";
+"agent.shared.detail" = "Clic destro su un messaggio › «Condividi con l'agente (lettura)». MAiLS copia un'istruzione: incollala nella sessione aperta del tuo agente (Claude Code, Antigravity, Gemini CLI…), che legge il messaggio con lo strumento shared_messages. Sola lettura, qualsiasi cartella, dimenticato alla chiusura.";
+"agent.shared.count" = "%d condiviso/i";
+"agent.shared.clear" = "Rimuovi tutti";
+"agent.share.prompt" = "Leggi il messaggio che ho appena condiviso con te: strumento shared_messages del server MCP «mails», poi read_message.";
