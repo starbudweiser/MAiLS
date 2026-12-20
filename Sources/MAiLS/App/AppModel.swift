@@ -363,7 +363,9 @@ final class AppModel {
             let changed = changedFolders
             changedFolders = []
             // La liste d'abord : les compteurs des dossiers et les filtres (lectures sur tous les dossiers) viennent après.
-            if changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
+            // Une boîte (« À traiter », Reportés…), un filtre ou une recherche couvrent tous les dossiers : tout changement les concerne.
+            let wide = query.map { $0.folderID == nil && $0.folderIDs == nil } ?? false
+            if wide || changed.contains(where: { $0 == query?.folderID || query?.folderIDs?.contains($0) == true }) { listRevision += 1 }
             await refreshAllFolders()
             await refreshFilterState()
             if attachmentsShown { reloadAttachments() }
@@ -901,10 +903,8 @@ final class AppModel {
         // Dans la Corbeille et les Indésirables, « Corbeille » veut dire supprimer pour de bon (après confirmation).
         if role == "trash", canDeleteForever { return true }
         if hasBulk { return canMoveBulk(toRole: role) }
-        guard !showSignatures, selectedMessage != nil, let target = folder(role: role), let current = messageFolder else { return false }
-        // « Replacer dans la Réception » n'a de sens que depuis l'archive, la corbeille ou les indésirables.
-        if role == "inbox" { return ["archive", "trash", "junk"].contains(current.role) }
-        return target.id != current.id
+        guard !showSignatures, let row = selectedMessage, let folderID = row.folderID ?? selectedFolderID else { return false }
+        return target(role, from: folderID) != nil
     }
 
     func move(toRole role: String) {
@@ -912,23 +912,9 @@ final class AppModel {
         if modes.current == .flux, role == "archive" || role == "trash" { return fluxMove(role: role) }
         if role == "trash", canDeleteForever { return askDeleteForever() }
         if hasBulk { return moveBulk(toRole: role) }
-        guard canMove(toRole: role), let session, let target = folder(role: role), let folderID = messageFolderID,
-              let uid = selectedMessage?.uid
-        else { return }
-        let row = selectedMessage
-        if role == "inbox", let row { trustRestored([row], from: folderID) }
-        Sounds.play(role == "trash" || role == "junk" ? .trash : role == "archive" ? .archive : .move)
+        guard canMove(toRole: role), let row = selectedMessage else { return }
         advanceSelection = true
-        clearSelection()
-        Task {
-            let uids = await rowUIDs(row, folderID: folderID, uid: uid)
-            guard let ids = try? await session.perform(.move(to: target.path), folderID: folderID, uids: uids, delay: Self.undoDelay),
-                  !ids.isEmpty
-            else { return }
-            undoableMoves.append(ids)
-            try? await Task.sleep(for: Self.undoDelay)
-            undoableMoves.removeAll { $0 == ids }
-        }
+        moveRows([row], toRole: role)
     }
 
     /// Action demandée par un agent, déjà autorisée. Un déplacement reste annulable comme ceux de l'utilisateur.

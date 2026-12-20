@@ -13,7 +13,7 @@ extension AppModel {
     var bulkIsRead: Bool { bulk.allSatisfy { $0.flags.contains(.seen) } }
 
     /// Dossier d'arrivée de ce rôle pour le compte d'un message, s'il n'y est pas déjà.
-    private func target(_ role: String, from folderID: Int64) -> (account: Int64, path: String)? {
+    func target(_ role: String, from folderID: Int64) -> (account: Int64, path: String)? {
         guard let account = accountID(ofFolder: folderID), let all = foldersByAccount[account],
               let current = all.first(where: { $0.id == folderID }), let goal = all.first(where: { $0.role == role }),
               goal.id != current.id
@@ -53,7 +53,11 @@ extension AppModel {
             return
         }
         pendingBulkRole = nil
-        let rows = bulk
+        moveRows(bulk, toRole: role)
+    }
+
+    /// Déplace ces messages, chacun avec la session et les dossiers de son propre compte (une boîte « À traiter » mêle les comptes).
+    func moveRows(_ rows: [MessageSummary], toRole role: String) {
         if role == "inbox" { trustRestored(rows, from: messageFolderID) }
         Sounds.play(role == "trash" || role == "junk" ? .trash : role == "archive" ? .archive : .move)
         Task {

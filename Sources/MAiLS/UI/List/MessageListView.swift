@@ -224,6 +224,10 @@ struct MessageListView: NSViewRepresentable {
                     entry.target = self
                     menu.addItem(entry)
                 }
+                if !model.showSignatures {
+                    if !menu.items.isEmpty { menu.addItem(.separator()) }
+                    addLabels(menu)
+                }
                 if model.agent.canShare {
                     menu.addItem(.separator())
                     let all = model.bulk.allSatisfy(model.agent.isShared)
@@ -260,14 +264,16 @@ struct MessageListView: NSViewRepresentable {
             }
         }
 
-        private func addLater(_ menu: NSMenu) {
-            func submenu(_ title: String, _ entries: [NSMenuItem]) {
-                let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-                let child = NSMenu()
-                entries.forEach { $0.target = self; child.addItem($0) }
-                parent.submenu = child
-                menu.addItem(parent)
-            }
+        private func submenu(_ title: String, _ entries: [NSMenuItem], in menu: NSMenu) {
+            let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let child = NSMenu()
+            entries.forEach { $0.target = self; child.addItem($0) }
+            parent.submenu = child
+            menu.addItem(parent)
+        }
+
+        /// Étiquettes et échéances : pour le message choisi comme pour une sélection multiple.
+        private func addLabels(_ menu: NSMenu) {
             let current = model.selectedLabel
             var labels = FlagLabel.allCases.map { label in
                 let entry = NSMenuItem(title: LabelNames.name(label), action: #selector(setLabel(_:)), keyEquivalent: "")
@@ -288,7 +294,12 @@ struct MessageListView: NSViewRepresentable {
                 labels.append(NSMenuItem(title: L("label.done"), action: #selector(labelDone), keyEquivalent: ""))
                 labels.append(NSMenuItem(title: L("label.remove"), action: #selector(removeLabel), keyEquivalent: ""))
             }
-            submenu(L("label.menu"), labels)
+            submenu(L("label.menu"), labels, in: menu)
+        }
+
+        private func addLater(_ menu: NSMenu) {
+            func submenu(_ title: String, _ entries: [NSMenuItem]) { self.submenu(title, entries, in: menu) }
+            addLabels(menu)
             let custom = NSMenuItem(title: L("outbox.preset.custom"), action: #selector(pickSnooze), keyEquivalent: "")
             submenu(L("later.snooze"), model.snoozeChoices.map { choice in
                 let entry = NSMenuItem(title: L("outbox.preset.\(choice.preset)"), action: #selector(snooze(_:)), keyEquivalent: "")
