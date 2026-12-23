@@ -54,7 +54,7 @@
 "about.version" = "Version %@ (%@)";
 "about.tagline" = "A macOS mail client: simple, readable, safe and light.";
 "about.authors" = "Stéphan Le Gac Savoye";
-"about.license" = "All rights reserved.";
+"about.license" = "MIT License.";
 "about.disclaimer" = "MAiLS changes your mail only when you ask it to.";
 "about.credit" = "Made with Claude Code.";
 "about.support" = "Support the project";

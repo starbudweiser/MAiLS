@@ -54,7 +54,7 @@
 "about.version" = "Versione %@ (%@)";
 "about.tagline" = "Client di posta per macOS: semplice, leggibile, sicuro e leggero.";
 "about.authors" = "Stéphan Le Gac Savoye";
-"about.license" = "Tutti i diritti riservati.";
+"about.license" = "Licenza MIT.";
 "about.disclaimer" = "MAiLS modifica la tua posta solo quando lo chiedi.";
 "about.credit" = "Fatto con Claude Code.";
 "about.support" = "Sostieni il progetto";
