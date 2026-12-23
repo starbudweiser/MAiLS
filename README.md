@@ -5,7 +5,7 @@ A native macOS mail client written in Swift 6, for iCloud, Gmail and other IMAP 
 ## About
 
 - **Authors:** Stéphan Le Gac Savoye, made with Claude Code (Anthropic).
-- **License:** all rights reserved.
+- **License:** MIT. © 2026 Starbudweiser.
 - **Disclaimer:** provided as is, without warranty.
 - Open *About MAiLS* in the app menu for the version and credits.
 
