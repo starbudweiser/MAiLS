@@ -30,6 +30,13 @@ d.add(title(S, ("La fenêtre", "The window")) +
              ("Pièces jointes", "Aperçu avec Coup d'œil, enregistrement un par un ou tout ensemble. Pas d'aperçu pour les programmes.", "Attachments", "Quick Look preview, save one by one or all at once. No preview for programs."),
              ("Résumé et traduction", "Le résumé demande Apple Intelligence. La traduction est celle de macOS. Rien ne quitte le Mac.", "Summary and translation", "Summaries need Apple Intelligence. Translation is the macOS one. Nothing leaves the Mac.")]), S)
 
+d.add(title(S, ("La réception", "The Inbox")) +
+      shot_marked("reception", [(3, 20), (33, 86), (90, 37), (63, 4)],
+                  [("Boîtes, filtres et section « À traiter ».", "Mailboxes, filters and the To do section."),
+                   ("La liste, avec les étiquettes et les pastilles Pub ou Suspect.", "The list, with labels and the Ad or Suspicious tags."),
+                   ("Le message ouvert, ses actions et l'aperçu des pièces jointes.", "The open message, its actions and attachment previews."),
+                   ("L'atelier de signatures.", "The signature studio.")]), S)
+
 # 3
 S = ("Ranger", "File")
 d.opener("3", ("Ranger", "Filing"), ("Les touches, les étiquettes et ce qui peut attendre.", "Keys, labels and what can wait."), "sort.jpg", S)
@@ -60,6 +67,10 @@ d.add(title(S, ("Étiquettes, reports, suggestions", "Labels, snoozes, suggestio
       text("Flux, Personnes et Tableau s'activent dans Réglages › Modes. ⌘1 à ⌘4 en changent, Échap revient à la liste, ⌘K ouvre la palette.",
            "Flow, People and Board are turned on in Settings › Modes. ⌘1 to ⌘4 switch, Esc goes back to the list, ⌘K opens the palette."), S)
 
+d.add(title(S, ("Le Tableau", "The Board")) +
+      shot("tableau", ("Chaque message dans sa colonne. Glissez une carte quand la situation change.",
+                       "Each message in its column. Drag a card when things change.")), S)
+
 # 4
 S = ("Écrire", "Write")
 d.opener("4", ("Écrire et envoyer", "Writing and sending"), ("Le panneau d'écriture, l'envoi et les signatures.", "The writing panel, sending and signatures."), "write.jpg", S, right=True)
@@ -74,6 +85,10 @@ d.add(title(S, ("Un message", "A message")) +
       text("La barre du panneau règle police, couleurs, listes, liens et alignement. Une image peut se placer dans le texte. Selon le réglage, l'envoi s'annule pendant 10, 20 ou 30 secondes ; il peut aussi être programmé. Les messages en attente sont dans la boîte d'envoi, et ne partent que si MAiLS est ouverte.",
            "The panel bar sets fonts, colours, lists, links and alignment. A picture can sit inside the text. Depending on the setting, you can undo a send for 10, 20 or 30 seconds, or schedule it. Waiting messages sit in the Outbox and only leave while MAiLS is open."), S)
 
+d.add(title(S, ("Répondre", "Replying")) +
+      shot("ecrire", ("Le panneau d'écriture glisse à droite. Le message cité reste à part, replié.",
+                      "The writing panel slides in from the right. The quoted message stays apart, collapsed.")), S)
+
 d.add(title(("Écrire", "Write"), ("L'atelier (⇧⌘G)", "The studio (⇧⌘G)")) +
       steps([("Choisissez un modèle, Classic (14) ou Design (12).", "Pick a template, Classic (14) or Design (12)."),
              ("Remplissez vos coordonnées, vos réseaux, une photo à recadrer, un logo, une bannière.", "Fill in your details and networks, add a photo you can crop, a logo and a banner."),
@@ -81,6 +96,10 @@ d.add(title(("Écrire", "Write"), ("L'atelier (⇧⌘G)", "The studio (⇧⌘G)"
              ("Utilisez-la dans MAiLS, ou « Exporter » vers Apple Mail, Gmail, Outlook, Thunderbird, iPhone et iPad.", "Use it in MAiLS, or Export it to Apple Mail, Gmail, Outlook, Thunderbird, iPhone and iPad.")]) +
       note(("Les images voyagent avec la signature : rien n'est chargé depuis un serveur.",
             "Images travel with the signature: nothing is loaded from a server.")), S)
+
+d.add(title(("Écrire", "Write"), ("L'aperçu", "The preview")) +
+      shot("signatures", ("Vos informations à gauche, l'aperçu chez le destinataire à droite.",
+                          "Your details on the left, the recipient's view on the right.")), ("Écrire", "Write"))
 
 # 5
 S = ("Protéger", "Protect")
@@ -94,6 +113,10 @@ d.add(title(S, ("Courrier douteux", "Doubtful mail")) +
       h3(("Accès pour un agent IA", "AI agent access")) +
       text("Désactivé au départ (Réglages › Agent), limité à ce Mac, avec une clé. Vous choisissez les dossiers ; le message sélectionné et ceux que vous partagez restent lisibles. Il ne peut ni envoyer ni effacer définitivement. Un e-mail peut contenir un texte écrit pour piloter un agent, et un agent hébergé en ligne reçoit les messages qu'il lit.",
            "Off by default (Settings › Agent), limited to this Mac, with a key. You choose the folders; the selected message and the ones you share stay readable. It cannot send or erase for good. An e-mail can contain text written to steer an agent, and a cloud-hosted agent receives what it reads."), S)
+
+d.add(title(S, ("Un message suspect", "A suspicious message")) +
+      shot("suspect", ("Les raisons sont listées, le lien est désactivé, et vous décidez.",
+                       "The reasons are listed, the link is disabled, and you decide.")), S)
 
 d.chapter("6", ("Réglages et licence", "Settings and license"))
 d.add(title(("Licence", "License"), ("Réglages et licence", "Settings and license")) +

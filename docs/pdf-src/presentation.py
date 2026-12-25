@@ -22,6 +22,10 @@ d.add(title(SEC, ("Quatre points forts", "Four strong points")) +
              ("3", ("modes en plus de la liste classique", "modes on top of the classic list"))]),
       SEC)
 
+d.add(title(SEC, ("La fenêtre", "The window")) +
+      shot("reception", ("Dossiers, liste et message ouvert avec ses pièces jointes. Les données sont inventées.",
+                         "Folders, list and open message with its attachments. The data is made up.")), SEC)
+
 d.add(title(("Pourquoi", "Why"), ("Pour qui ?", "Who is it for?")) +
       text(["MAiLS s'adresse à ceux qui trient beaucoup de courrier et préfèrent le faire sans quitter le clavier. Les gros comptes y gardent leurs centaines de dossiers : « Aller à un dossier » retrouve le bon, et les dossiers épinglés restent sous la main.",
             "Aucun compte en ligne supplémentaire n'est demandé : MAiLS parle à votre fournisseur, et vérifie une fois par jour sur GitHub s'il existe une nouvelle version."],
@@ -47,6 +51,9 @@ d.add(title(SEC, ("Trois modes et des étiquettes", "Three modes and labels")) +
             "Modes are off when you install. The classic list is always there.")),
       SEC)
 
+d.add(title(SEC, ("Le Tableau", "The Board")) +
+      shot("tableau", ("À répondre, À lire, En attente, Fait.", "To reply, To read, Waiting, Done.")), SEC)
+
 d.opener("3", ("Écrire", "Write"),
          ("Mise en page, aperçu chez le destinataire, envoi annulable ou programmé, et un atelier de signatures.",
           "Formatting, recipient preview, undo or scheduled send, and a signature studio."),
@@ -59,10 +66,16 @@ d.add(title(SEC, ("Rédiger et envoyer", "Compose and send")) +
              ("PDF", "⇧⌘E exporte un message en PDF paginé, au texte sélectionnable, en retirant les blocs inutiles.", "PDF", "⇧⌘E exports a message to a paginated PDF with selectable text, leaving out the blocks you choose.")]),
       SEC)
 
+d.add(title(SEC, ("Répondre", "Replying")) +
+      shot("ecrire", ("Le panneau d'écriture, avec le message cité replié.", "The writing panel, with the quoted message collapsed.")), SEC)
+
 d.opener("4", ("Protéger", "Protect"),
          ("Le courrier douteux est signalé. Vous gardez la décision.",
           "Doubtful mail is flagged. The decision stays yours."),
          "protect.jpg", SEC, right=True)
+
+d.add(title(SEC, ("Un message suspect", "A suspicious message")) +
+      shot("suspect", ("Les raisons sont listées et le lien est désactivé.", "The reasons are listed and the link is disabled.")), SEC)
 
 d.add(title(SEC, ("Sécurité et agent IA", "Safety and AI agent")) +
       bullets([("Connexions chiffrées seulement, appli dans le bac à sable de macOS.", "Encrypted connections only, app in the macOS sandbox."),
