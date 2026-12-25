@@ -1,0 +1,128 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>MAiLS · Présentation / Overview</title><style>
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #fff; color: #26231e; font: 11.6pt/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif; }
+:root { --paper: #f6f2ea; --ink: #26231e; --ink2: #4f493f; --line: #ddd5c8; --accent: #25639b; --dark: #131316; --card: #fffdf9; }
+.serif { font-family: "Iowan Old Style", "Palatino", "Hoefler Text", Georgia, serif; }
+.m { color: var(--accent); }
+.nm { text-transform: none; white-space: nowrap; }
+.side { display: flex; gap: 6mm; align-items: flex-start; }
+.side > .shot { flex: none; }
+.ident { display: flex; gap: 5mm; align-items: center; margin: 0 0 10px; }
+.ident img { width: 16mm; height: 16mm; }
+.page { position: relative; width: 297mm; height: 210mm; overflow: hidden; page-break-after: always; break-after: page; background: var(--paper); padding: 16mm 15mm 14mm 15mm; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.rh { position: absolute; left: 15mm; right: 15mm; top: 7mm; display: flex; justify-content: space-between; font-size: 7.8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.rf { position: absolute; left: 15mm; right: 15mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 7.8pt; color: var(--ink2); }
+.rf b { color: var(--ink); }
+.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12mm; position: relative; }
+.bi::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: .5pt solid var(--line); }
+.bi > .col { min-width: 0; }
+.tag { display: inline-block; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); margin-bottom: 3px; }
+.kick { font-size: 8.4pt; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+h1, h2, h3, h4 { font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-weight: 600; line-height: 1.12; margin: 0; letter-spacing: -.005em; }
+h2 { font-size: 25pt; margin-bottom: 8px; }
+h3 { font-size: 15.5pt; margin: 12px 0 5px; }
+h4 { font-size: 12pt; margin: 9px 0 3px; font-family: -apple-system, "SF Pro Text", Helvetica, sans-serif; font-weight: 700; }
+p { margin: 0 0 8px; }
+.lead { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 14.5pt; line-height: 1.45; color: #2e2a23; }
+.drop::first-letter { float: left; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 40pt; line-height: .82; padding: 3px 6px 0 0; color: var(--accent); font-weight: 600; }
+ul, ol { margin: 0 0 6px; padding-left: 15px; }
+li { margin: 1.5px 0; }
+code, .mono { font-family: "SF Mono", Menlo, monospace; font-size: 9.6pt; }
+code { background: #ece6da; border-radius: 3px; padding: 0 3px; }
+kbd { font-family: "SF Mono", Menlo, monospace; font-size: 9pt; background: #fff; border: .6pt solid #cfc6b6; border-bottom-width: 1.2pt; border-radius: 3px; padding: 0 4px; }
+pre { background: #1b1b1e; color: #e8e6e3; border-radius: 7px; padding: 8px 10px; font: 9pt/1.45 "SF Mono", Menlo, monospace; white-space: pre-wrap; margin: 4px 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 10.4pt; margin: 4px 0 8px; }
+th { text-align: left; font-weight: 700; font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); border-bottom: 1pt solid var(--ink); padding: 3px 6px 3px 0; }
+td { padding: 4.4px 7px 4.4px 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+td:first-child { font-weight: 600; padding-right: 14px; }
+.note { background: var(--card); border-left: 2.4pt solid var(--accent); border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 8px 0 10px; font-size: 10.8pt; }
+.note.dark { background: var(--dark); color: #eceae6; border-left-color: #0a84ff; }
+.pull { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 19pt; line-height: 1.22; font-style: italic; color: var(--ink); border-top: 2pt solid var(--accent); padding-top: 8px; margin: 6px 0 10px; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0 8mm; margin: 8px 0 10px; }
+.stat { border-top: 1.4pt solid var(--ink); padding-top: 5px; }
+.stat .v { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 27pt; line-height: 1; font-weight: 600; white-space: nowrap; }
+.stat .v small { font-size: 12pt; color: var(--ink2); font-weight: 400; }
+.stat .l { font-size: 9.6pt; color: var(--ink2); margin-top: 3px; }
+figure { margin: 6px 0 8px; }
+figure img, figure svg { display: block; max-width: 100%; }
+figcaption { font-size: 9pt; color: var(--ink2); font-style: italic; margin-top: 5px; }
+.shot { border-radius: 9px; overflow: hidden; box-shadow: 0 1.2mm 4mm rgba(38,35,30,.22), 0 0 0 .4pt rgba(38,35,30,.25); background: #000; }
+.shot img { width: 100%; }
+.full { grid-column: 1 / -1; }
+.band { position: absolute; left: 0; right: 0; background: var(--dark); color: #fff; }
+.card { background: var(--card); border: .5pt solid var(--line); border-radius: 9px; padding: 8px 10px; }
+.card h4 { margin-top: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }
+.sw { border-radius: 8px; padding: 8px 8px 6px; font-size: 8.6pt; border: .5pt solid rgba(0,0,0,.12); }
+.sw b { display: block; font-size: 10pt; }
+.pillx { display: inline-block; border-radius: 99px; background: #ece6da; padding: 1px 9px; font-size: 8pt; font-weight: 600; }
+.mk { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 9.6pt; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 1.4pt #fff; }
+.legend { counter-reset: lg; list-style: none; padding: 0; margin: 0; font-size: 10.4pt; }
+.legend li { position: relative; padding-left: 22px; margin: 4px 0; }
+.legend li::before { counter-increment: lg; content: counter(lg); position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 8.6pt; font-weight: 700; line-height: 15px; text-align: center; }
+
+/* couverture */
+.cover { padding: 0; background: var(--paper); }
+.cover .art { position: absolute; left: 127mm; top: 0; width: 170mm; height: 210mm; object-fit: cover; }
+.cover .plate { position: absolute; left: 15mm; top: 15mm; bottom: 15mm; width: 100mm; padding: 10mm 0 0; display: flex; flex-direction: column; }
+.cover h1 { font-size: 60pt; letter-spacing: -.02em; line-height: 1; margin: 6px 0 8px; }
+.cover .kind { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 22pt; font-style: italic; line-height: 1.18; margin-bottom: 10px; }
+.cover .sub p { font-size: 11.6pt; color: #3a352d; margin-bottom: 5px; }
+.cover .meta { margin-top: auto; font-size: 8.8pt; color: var(--ink2); border-top: .6pt solid var(--line); padding-top: 6px; }
+.cover .meta b { color: var(--ink); }
+
+/* ouverture de chapitre */
+.opener { padding: 0; }
+.opener .art { position: absolute; left: 0; top: 0; width: 112mm; height: 210mm; object-fit: cover; }
+.opener .txt { position: absolute; left: 126mm; right: 15mm; top: 34mm; bottom: 14mm; }
+.opener .num { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 96pt; line-height: .85; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+.opener.right .art { left: auto; right: 0; }
+.opener .one { min-width: 0; }
+.opener.right .txt { left: 15mm; right: 126mm; }
+
+/* sommaire */
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12mm; }
+.toc .it { display: grid; grid-template-columns: 17mm 1fr auto; align-items: baseline; padding: 4.4px 0; border-bottom: .5pt solid var(--line); }
+.toc .it .n { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 17pt; color: var(--accent); }
+.toc .it .t { font-size: 11.4pt; font-weight: 600; }
+.toc .it .p { font-size: 9.6pt; color: var(--ink2); }
+.dark-page { background: var(--dark); color: #eceae6; }
+.dark-page .rh, .dark-page .rf { color: #8d8a85; }
+.dark-page .rf b { color: #fff; }
+.dark-page h2, .dark-page h3 { color: #fff; }
+.dark-page td { border-color: #2e2e33; }
+.dark-page th { color: #9a978f; border-color: #55534e; }
+</style></head><body>
+<section class="page cover"><img class="art" src="../img/cover-presentation.jpg" alt="">
+<div class="plate"><div class="kick">DESKTOP MAC TOOLKIT</div><h1><span class="nm">MA<span class="m">i</span>LS</span></h1>
+<div class="kind">Présentation<br><span style="color:#5f594d">Overview</span></div>
+<div class="sub"><p>Un client de messagerie pour Mac, rapide au clavier, qui ne change votre courrier que lorsque vous le demandez.</p><p style="color:#4f493f">A keyboard-friendly mail client for the Mac that changes your mail only when you ask it to.</p></div>
+<div class="meta"><b>Version 1.12.7</b> · 25 décembre 2026 · December 25, 2026<br>Stéphan Le Gac Savoye &amp; Claude Code (Anthropic) · MIT · github.com/starbudweiser/MAiLS</div></div></section>
+<section class="page "><div class="kick">Sommaire · Contents</div><h2>Sommaire <span style="color:#5f594d;font-style:italic">/ Contents</span></h2><div class="toc" style="margin-top:10px"><div class="it"><span class="n">1</span><span class="t">Ce que fait <span class="nm">MA<span class="m">i</span>LS</span><br><span style="font-weight:400;color:#5f594d">What <span class="nm">MA<span class="m">i</span>LS</span> does</span></span><span class="p">3</span></div><div class="it"><span class="n">2</span><span class="t">Lire et trier<br><span style="font-weight:400;color:#5f594d">Read and sort</span></span><span class="p">6</span></div><div class="it"><span class="n">3</span><span class="t">Écrire<br><span style="font-weight:400;color:#5f594d">Write</span></span><span class="p">8</span></div><div class="it"><span class="n">4</span><span class="t">Protéger<br><span style="font-weight:400;color:#5f594d">Protect</span></span><span class="p">10</span></div></div><div style="margin-top:10mm;height:78mm;border-radius:10px;background:#e6d6bd url(../img/cover-presentation.jpg) center/cover no-repeat"></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>2</b></div></section>
+<section class="page opener"><img class="art" src="../img/start.jpg" alt="">
+<div class="txt"><div class="num">1</div><div class="one"><div class="col">
+<div class="kick">Présentation · Overview</div><h2 style="font-size:30pt">Ce que fait <span class="nm">MA<span class="m">i</span>LS</span></h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">What <span class="nm">MA<span class="m">i</span>LS</span> does</h2>
+<p class="lead">iCloud, Gmail et les autres comptes IMAP dans une fenêtre claire, avec de grands arbres de dossiers.</p><p class="lead" style="color:#5f594d">iCloud, Gmail and other IMAP accounts in one clear window, large folder trees included.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm">MA<span class="m">i</span>LS</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Présentation · Overview</div><h2>Quatre points forts</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Four strong points</h2></div></div><div class="bi "><div class="col" lang="fr"><div class="grid2"><div class="card"><h4 style="margin-top:0">Tout au clavier</h4><p style="margin:0">Archiver, jeter, étiqueter, répondre : une touche suffit. La palette ⌘K fait le reste.</p></div><div class="card"><h4 style="margin-top:0">Prudent avec vos messages</h4><p style="margin:0">La synchronisation et la lecture ne modifient rien. Un déplacement attend 8 secondes et s'annule.</p></div><div class="card"><h4 style="margin-top:0">Méfiant par défaut</h4><p style="margin:0">Hameçonnage signalé avec ses raisons, images de suivi jamais chargées, vue d'origine sans JavaScript.</p></div><div class="card"><h4 style="margin-top:0">Sur votre Mac</h4><p style="margin:0">Filtrage, suggestions de dossiers et reports restent en local. Le mot de passe va dans le Trousseau.</p></div></div></div><div class="col" lang="en"><div class="grid2"><div class="card"><h4 style="margin-top:0">Keyboard first</h4><p style="margin:0">Archive, delete, label, reply: one key each. The ⌘K palette does the rest.</p></div><div class="card"><h4 style="margin-top:0">Careful with your mail</h4><p style="margin:0">Syncing and reading change nothing. A move waits 8 seconds and can be undone.</p></div><div class="card"><h4 style="margin-top:0">Wary by default</h4><p style="margin:0">Phishing flagged with its reasons, tracking images never loaded, original view without JavaScript.</p></div><div class="card"><h4 style="margin-top:0">On your Mac</h4><p style="margin:0">Filtering, folder suggestions and snoozes stay local. The password goes into the Keychain.</p></div></div></div></div><div class="bi "><div class="col" lang="fr"><div class="stats"><div class="stat"><div class="v">4</div><div class="l">langues : français, anglais, espagnol, italien</div></div><div class="stat"><div class="v">14 + 12</div><div class="l">modèles de signature, Classic et Design</div></div><div class="stat"><div class="v">3</div><div class="l">modes en plus de la liste classique</div></div></div></div><div class="col" lang="en"><div class="stats"><div class="stat"><div class="v">4</div><div class="l">languages: English, French, Spanish, Italian</div></div><div class="stat"><div class="v">14 + 12</div><div class="l">signature templates, Classic and Design</div></div><div class="stat"><div class="v">3</div><div class="l">modes on top of the classic list</div></div></div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>4</b></div></section>
+<section class="page "><div class="rh"><span><span class="nm">MA<span class="m">i</span>LS</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Pourquoi · Why</div><h2>Pour qui ?</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Who is it for?</h2></div></div><div class="bi "><div class="col" lang="fr"><span class="tag">Français</span><p class=""><span class="nm">MA<span class="m">i</span>LS</span> s'adresse à ceux qui trient beaucoup de courrier et préfèrent le faire sans quitter le clavier. Les gros comptes y gardent leurs centaines de dossiers : « Aller à un dossier » retrouve le bon, et les dossiers épinglés restent sous la main.</p><p class="">Aucun compte en ligne supplémentaire n'est demandé : <span class="nm">MA<span class="m">i</span>LS</span> parle à votre fournisseur, et vérifie une fois par jour sur GitHub s'il existe une nouvelle version.</p></div><div class="col" lang="en"><span class="tag">English</span><p class=""><span class="nm">MA<span class="m">i</span>LS</span> is for people who sort a lot of mail and would rather not leave the keyboard. Large accounts keep their hundreds of folders: Go to a folder finds the right one, and pinned folders stay close.</p><p class="">There is no extra online account to create. <span class="nm">MA<span class="m">i</span>LS</span> talks to your provider, and checks GitHub once a day for a new version.</p></div></div><div class="bi "><div class="col" lang="fr"><div class="note">Outlook et Hotmail ne sont pas encore pris en charge, et la connexion par la page de Google est réservée aux testeurs inscrits. Les autres comptes Gmail passent par un mot de passe d'application.</div></div><div class="col" lang="en"><div class="note">Outlook and Hotmail are not supported yet, and signing in through Google's page is limited to listed testers. Other Gmail accounts use an app password.</div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>5</b></div></section>
+<section class="page opener right"><img class="art" src="../img/sort.jpg" alt="">
+<div class="txt"><div class="num">2</div><div class="one"><div class="col">
+<div class="kick">Présentation · Overview</div><h2 style="font-size:30pt">Lire et trier</h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">Read and sort</h2>
+<p class="lead">Une liste qui se vide : actions au clavier, étiquettes, reports et trois modes au choix.</p><p class="lead" style="color:#5f594d">A list you can empty: keyboard actions, labels, snoozes and three optional modes.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm">MA<span class="m">i</span>LS</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Présentation · Overview</div><h2>Trois modes et des étiquettes</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Three modes and labels</h2></div></div><div class="bi "><div class="col" lang="fr"><table><tr><th>Outil</th><th>Ce qu'il apporte</th></tr><tr><td>Flux</td><td>Un message non lu à la fois, à traiter puis passer au suivant.</td></tr><tr><td>Personnes</td><td>Tous les échanges avec un correspondant au même endroit.</td></tr><tr><td>Tableau</td><td>À répondre, À lire, En attente, Fait.</td></tr><tr><td>Étiquettes</td><td>Drapeaux de couleur d'Apple Mail, avec échéance, visibles sur l'iPhone.</td></tr><tr><td>Plus tard</td><td>Reporter un message ou demander un rappel sans réponse.</td></tr></table></div><div class="col" lang="en"><table><tr><th>Tool</th><th>What it gives you</th></tr><tr><td>Flow</td><td>One unread message at a time: deal with it, move on.</td></tr><tr><td>People</td><td>Everything exchanged with one person in one place.</td></tr><tr><td>Board</td><td>To reply, To read, Waiting, Done.</td></tr><tr><td>Labels</td><td>Apple Mail colour flags with due dates, visible on iPhone.</td></tr><tr><td>Later</td><td>Snooze a message or ask for a reminder if nobody replies.</td></tr></table></div></div><div class="bi "><div class="col" lang="fr"><div class="note">Les modes sont désactivés à l'installation. La liste classique reste toujours là.</div></div><div class="col" lang="en"><div class="note">Modes are off when you install. The classic list is always there.</div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>7</b></div></section>
+<section class="page opener"><img class="art" src="../img/write.jpg" alt="">
+<div class="txt"><div class="num">3</div><div class="one"><div class="col">
+<div class="kick">Présentation · Overview</div><h2 style="font-size:30pt">Écrire</h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">Write</h2>
+<p class="lead">Mise en page, aperçu chez le destinataire, envoi annulable ou programmé, et un atelier de signatures.</p><p class="lead" style="color:#5f594d">Formatting, recipient preview, undo or scheduled send, and a signature studio.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm">MA<span class="m">i</span>LS</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Présentation · Overview</div><h2>Rédiger et envoyer</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Compose and send</h2></div></div><div class="bi "><div class="col" lang="fr"><div class="grid2"><div class="card"><h4 style="margin-top:0">Aperçu avant envoi</h4><p style="margin:0">⇧⌘P montre le message comme le recevra le destinataire, et avertit s'il est trop lourd.</p></div><div class="card"><h4 style="margin-top:0">Envoi annulable</h4><p style="margin:0">10, 20 ou 30 secondes pour se raviser, ou une date d'envoi. Rien ne repart en double après une coupure.</p></div><div class="card"><h4 style="margin-top:0">Signatures</h4><p style="margin:0">Modèles avec photo, logo et réseaux, exportables vers d'autres logiciels de messagerie.</p></div><div class="card"><h4 style="margin-top:0">PDF</h4><p style="margin:0">⇧⌘E exporte un message en PDF paginé, au texte sélectionnable, en retirant les blocs inutiles.</p></div></div></div><div class="col" lang="en"><div class="grid2"><div class="card"><h4 style="margin-top:0">Preview before sending</h4><p style="margin:0">⇧⌘P shows the message as the recipient will get it, and warns if it is too large.</p></div><div class="card"><h4 style="margin-top:0">Undo send</h4><p style="margin:0">10, 20 or 30 seconds to change your mind, or a send date. Nothing goes twice after a dropped connection.</p></div><div class="card"><h4 style="margin-top:0">Signatures</h4><p style="margin:0">Templates with photo, logo and networks, exportable to other mail apps.</p></div><div class="card"><h4 style="margin-top:0">PDF</h4><p style="margin:0">⇧⌘E exports a message to a paginated PDF with selectable text, leaving out the blocks you choose.</p></div></div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>9</b></div></section>
+<section class="page opener right"><img class="art" src="../img/protect.jpg" alt="">
+<div class="txt"><div class="num">4</div><div class="one"><div class="col">
+<div class="kick">Présentation · Overview</div><h2 style="font-size:30pt">Protéger</h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">Protect</h2>
+<p class="lead">Le courrier douteux est signalé. Vous gardez la décision.</p><p class="lead" style="color:#5f594d">Doubtful mail is flagged. The decision stays yours.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm">MA<span class="m">i</span>LS</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Présentation · Overview</div><h2>Sécurité et agent IA</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Safety and AI agent</h2></div></div><div class="bi "><div class="col" lang="fr"><ul><li>Connexions chiffrées seulement, appli dans le bac à sable de macOS.</li><li>Supprimer veut dire déplacer dans la corbeille. L'effacement définitif demande confirmation.</li><li>Un accès pour agent IA (MCP), désactivé au départ et limité à ce Mac. Il ne peut pas envoyer de courrier.</li><li>Aucun filtre n'attrape tout : un message sans avertissement n'est pas forcément sûr.</li></ul></div><div class="col" lang="en"><ul><li>Encrypted connections only, app in the macOS sandbox.</li><li>Delete means move to Trash. Permanent erasing asks for confirmation.</li><li>An access for AI agents (MCP), off by default and limited to this Mac. It cannot send mail.</li><li>No filter catches everything: a message with no warning is not necessarily safe.</li></ul></div></div><div class="bi "><div class="col" lang="fr"><div class="ident"><img src="../../assets/icon-set/icon-1024.png" alt=""><div class="lead" style="font-size:13pt"><span class="nm">MA<span class="m">i</span>LS</span> fait partie du DESKTOP MAC TOOLKIT. Libre et gratuit, licence MIT. macOS 15 ou plus, Apple Silicon.</div></div></div><div class="col" lang="en"><div class="ident"><img src="../../assets/icon-set/icon-1024.png" alt=""><div class="lead" style="font-size:13pt"><span class="nm">MA<span class="m">i</span>LS</span> is part of the DESKTOP MAC TOOLKIT. Free and open source, MIT license. macOS 15 or later, Apple silicon.</div></div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.12.7</span><b>11</b></div></section>
+</body></html>
