@@ -588,7 +588,7 @@
 "default.is" = "MAiLS ouvre les liens « mailto: ».";
 "default.today" = "Aujourd’hui : %@. macOS vous demandera de confirmer.";
 "default.choose" = "Choisir MAiLS…";
-"default.failed" = "macOS réserve ce réglage à Mail : choisis MAiLS dans Mail › Réglages › Général.";
+"default.failed" = "macOS réserve ce réglage à Mail : choisissez MAiLS dans Mail › Réglages › Général.";
 "default.nosend.title" = "Liens « mailto: »";
 "default.nosend.detail" = "Ils ouvrent un message à relire avant de l’envoyer.";
 "mailto.title" = "Écrire un message";
@@ -1016,7 +1016,7 @@
 "sig.export.failed" = "Enregistrement impossible : %@";
 "sig.export.mailSubject" = "Signature « %@ »";
 "reader.images.loading" = "Chargement des images…";
-"reader.images.help" = "Cliquer pour afficher les images. L'expéditeur pourra savoir que tu as ouvert ce message.";
+"reader.images.help" = "Cliquer pour afficher les images. L'expéditeur pourra savoir que vous avez ouvert ce message.";
 "default.openMail" = "Ouvrir Mail";
 
 "colors.selection" = "Message sélectionné";
@@ -1262,7 +1262,7 @@
 "compose.preview.attachments" = "Pièces jointes";
 "compose.preview.warn.heavy" = "Message lourd : %d Mo. Beaucoup de messageries refusent au-delà de 20 à 25 Mo.";
 "compose.preview.warn.plainOnly" = "Ce message part en texte seul, sans mise en page.";
-"compose.preview.warn.loose" = "%@ place les images jointes à sa façon, pas dans ton texte.";
+"compose.preview.warn.loose" = "%@ place les images jointes à sa façon, pas dans votre texte.";
 "compose.preview.warn.textOnly" = "Texte seul : plus de mise en page ni d’images, seulement le texte et la liste des fichiers.";
 "compose.image.real" = "Taille réelle";
 "compose.image.size" = "Taille de l'image";

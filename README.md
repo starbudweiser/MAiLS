@@ -39,7 +39,7 @@ The Signatures button in the toolbar (or ⇧⌘G) slides the signature studio ov
 
 ## Agent access (MCP)
 
-Settings › Agent lets an AI agent connect to MAiLS over the Model Context Protocol. It is off by default. The server listens on this Mac only, asks for a key kept in the Keychain, and runs only while MAiLS is open. You choose the folders it sees. Reading and searching are allowed once it is on; marking, archiving and moving are a separate switch, with a confirmation before each action unless you turn it off. It cannot delete, send or read passwords. Keep in mind that an e-mail can contain text written to steer an agent, and that a cloud-hosted agent receives the messages it reads.
+Settings › Agent lets an AI agent connect to MAiLS over the Model Context Protocol. It is off by default. The server listens on this Mac only, asks for a key kept in the Keychain, and runs only while MAiLS is open. You choose the folders it sees. Two exceptions: the message you have selected is always readable, and so are the messages you share with the agent by right-clicking them. Reading and searching are allowed once it is on; marking, archiving, moving and trashing are a separate switch, with a confirmation before each action unless you turn it off. It cannot delete anything for good, send mail or read passwords. Keep in mind that an e-mail can contain text written to steer an agent, and that a cloud-hosted agent receives the messages it reads.
 
 ## Filing suggestions
 
@@ -51,7 +51,7 @@ Right-click a message to see up to three folders suggested from the way you have
 
 ## Default email app
 
-Settings can make MAiLS the default app for `mailto:` links. Such a link opens a message for you to review before sending.
+A `mailto:` link opens a message in MAiLS for you to review before sending. Settings has a button to make MAiLS the default app for these links, but macOS refuses that change to sandboxed apps: choose MAiLS in Mail › Settings › General instead.
 
 ## Window and Dock
 
@@ -126,7 +126,9 @@ Write, reply, reply to all and forward, with attachments and your signature. MAi
 | `U` | Unsubscribe |
 | `J` / `K` | Next / previous message |
 | `C` or `⌘N` | New message |
-| `R` / `A` / `F` | Reply / reply all / forward |
+| `R` / `A` | Reply / reply all (forward is `⇧⌘F`) |
+| `F` then a digit | Label the message |
+| `⇧F` then a digit / `⌥F` | Set a due date / mark as done |
 | `⇧⌘D` | Send |
 | `E` | Archive |
 | `#` or `⌫` | Move to Trash |
